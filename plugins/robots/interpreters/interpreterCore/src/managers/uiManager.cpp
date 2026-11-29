@@ -14,6 +14,7 @@
 
 #include "uiManager.h"
 
+#include <QtCore/QHash>
 #include <QtCore/QTimer>
 #include <QtCore/QSet>
 #include <QtWidgets/QAction>
@@ -42,10 +43,6 @@ const int lowerMediumResolutionBorder = 1024;
 const int upperMediumResolutionBorder = 1280;
 
 using namespace interpreterCore;
-
-static const QColor backgrondColor = QPalette().color(QPalette::Background);
-static const QColor editModeColor = QPalette().color(QPalette::Background);
-static const QColor debugModeColor = qRgb(152, 251, 152);
 
 UiManager::UiManager(QAction &debugModeAction, QAction &editModeAction, qReal::gui::MainWindowDockInterface &mainWindow,
 	qReal::SystemEvents &systemEvents, kitBase::EventsForKitPluginInterface &kitPluginEvents,
@@ -160,9 +157,9 @@ void UiManager::onActiveTabChanged(const qReal::TabInfo &tab)
 
 void UiManager::onRobotModelChanged(kitBase::robotModel::RobotModelInterface &model)
 {
-	for (QAction *const action : mToolBarWidgets.keys()) {
-		const kitBase::robotModel::RobotModelInterface *bindedModel = mToolBarWidgets[action];
-		action->setVisible(!bindedModel || bindedModel == &model);
+	for (auto it = mToolBarWidgets.cbegin(); it != mToolBarWidgets.cend(); ++it) {
+		const kitBase::robotModel::RobotModelInterface *bindedModel = it.value();
+		it.key()->setVisible(!bindedModel || bindedModel == &model);
 	}
 
 	auto subscribeShell = [this, &model]() {
@@ -214,6 +211,9 @@ void UiManager::toggleModeButtons()
 		mTabBar->setVisible(mCurrentTab != qReal::TabInfo::TabType::other);
 	}
 
+	const QColor backgrondColor = QPalette().color(QPalette::Background);
+	const QColor editModeColor = QPalette().color(QPalette::Background);
+	const QColor debugModeColor = qRgb(152, 251, 152);
 	const QColor color = mCurrentTab == qReal::TabInfo::TabType::other ? backgrondColor
 	                     : mCurrentMode == Mode::Editing               ? editModeColor
 	                                                                   : debugModeColor;
@@ -295,7 +295,7 @@ void UiManager::reloadDocksSavingToolbarsAndErrors() const
 	// will loose some toolbars visibility and error reporter state, so memorizing it here...
 	const bool errorReporterWasVisible = mMainWindow.errorReporterDock()->isVisible();
 	const bool robotConsoleWasVisible = mRobotConsole->isVisible();
-	QMap<QToolBar *, bool> toolBarsVisiblity;
+	QHash<QToolBar *, bool> toolBarsVisiblity;
 	for (QToolBar *const toolBar : mMainWindow.toolBars()) {
 		toolBarsVisiblity[toolBar] = toolBar->isVisible();
 	}
@@ -306,8 +306,8 @@ void UiManager::reloadDocksSavingToolbarsAndErrors() const
 	// And finally restoring old configuration.
 	mMainWindow.errorReporterDock()->setVisible(errorReporterWasVisible);
 	mRobotConsole->setVisible(robotConsoleWasVisible);
-	for (QToolBar *const toolBar : toolBarsVisiblity.keys()) {
-		toolBar->setVisible(toolBarsVisiblity[toolBar]);
+	for (auto it = toolBarsVisiblity.cbegin(); it != toolBarsVisiblity.cend(); ++it) {
+		it.key()->setVisible(it.value());
 	}
 }
 
