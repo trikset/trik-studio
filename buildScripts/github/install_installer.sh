@@ -75,9 +75,13 @@ prepare_environment_variable_and_check_tools(){
   TRIK_STUDIO_NAME=$(find "$APP_DIR" -name "trik-studio$TS_EXT" -print -quit)
   MAINTENANCE=$(find "$APP_DIR" -name "maintenance$EXT" -print -quit)
   
-  env DYLD_LIBRARY_PATH="$LIB_DIR" LD_LIBRARY_PATH="$LIB_DIR" "$TWOD_EXEC_NAME" --version
-  env DYLD_LIBRARY_PATH="$LIB_DIR" LD_LIBRARY_PATH="$LIB_DIR" "$PATCHER_NAME" --version
-  env DYLD_LIBRARY_PATH="$LIB_DIR" LD_LIBRARY_PATH="$LIB_DIR" "$TRIK_STUDIO_NAME" --version
+  # Our binaries carry rpath ($ORIGIN, $ORIGIN/../lib) and find the bundled libraries
+  # themselves. Do not export LD_LIBRARY_PATH here: for the bash launcher it leaks into
+  # host tools (bash, dirname) and pulls incompatible bundled system libraries.
+  # maintenance is a third-party QtIFW binary and still needs the explicit library path.
+  "$TWOD_EXEC_NAME" --version
+  "$PATCHER_NAME" --version
+  "$TRIK_STUDIO_NAME" --version
   env DYLD_LIBRARY_PATH="$LIB_DIR" LD_LIBRARY_PATH="$LIB_DIR" "$MAINTENANCE" --version
   
   echo "TWOD_EXEC_NAME=$TWOD_EXEC_NAME" >> $GITHUB_ENV

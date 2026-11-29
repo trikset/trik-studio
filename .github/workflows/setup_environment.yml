@@ -117,6 +117,12 @@ jobs:
         fi
         ls thirdparty
 
+    - name: Set up Python
+      if: ${{ inputs.lint_vera }}
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.${{ inputs.trik_python3_version_minor }}"
+
     - name: Lint Vera
       run: |
           source ./buildScripts/github/install_linter.sh

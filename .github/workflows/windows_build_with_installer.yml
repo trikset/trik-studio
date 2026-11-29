@@ -69,7 +69,19 @@ jobs:
         run: |
             ARCH=${{ matrix.mingw-bitness }}
             PLATFORM=${{ matrix.mingw-bitness == '32' && 'i686' || 'x86_64' }}
-            pacman --verbose --noconfirm -S msys/zlib-devel dos2unix ccache rsync unzip openssh mingw$ARCH/mingw-w64-$PLATFORM-libzip mingw$ARCH/mingw-w64-$PLATFORM-libusb mingw$ARCH/mingw-w64-$PLATFORM-zlib mingw$ARCH/mingw-w64-$PLATFORM-pkg-config
+            pacman --verbose --noconfirm -S msys/zlib-devel dos2unix ccache rsync unzip openssh \
+              mingw$ARCH/mingw-w64-$PLATFORM-libzip \
+              mingw$ARCH/mingw-w64-$PLATFORM-zlib \
+              mingw$ARCH/mingw-w64-$PLATFORM-pkg-config
+
+            # MSYS2 dropped libusb from the deprecated MINGW64 repo (it is only built for
+            # UCRT64/CLANG64 now). The last MINGW64 (MSVCRT) package is still hosted on the
+            # mirror; install it explicitly so the ABI stays compatible with Qt's MinGW build.
+            libusb_pkg=mingw-w64-$PLATFORM-libusb-1.0.30-1-any.pkg.tar.zst
+            curl -fL -o "$libusb_pkg"     "https://repo.msys2.org/mingw/mingw$ARCH/$libusb_pkg"
+            curl -fL -o "$libusb_pkg.sig" "https://repo.msys2.org/mingw/mingw$ARCH/$libusb_pkg.sig"
+            pacman --verbose --noconfirm -U "$libusb_pkg"
+            rm -f "$libusb_pkg" "$libusb_pkg.sig"
 
       - name: Inject slug/short variables
         uses: rlespinasse/github-slug-action@v3.x
