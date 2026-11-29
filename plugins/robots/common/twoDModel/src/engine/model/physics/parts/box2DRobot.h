@@ -24,6 +24,7 @@ class b2Body;
 namespace twoDModel {
 namespace view {
 class SensorItem;
+class GripperItem;
 }
 
 namespace model {
@@ -33,6 +34,7 @@ namespace parts {
 
 class Box2DWheel;
 class Box2DItem;
+class Box2DGripper;
 
 class Box2DRobot
 {
@@ -48,11 +50,25 @@ public:
 
 	void addSensor(const view::SensorItem *sensor);
 	void removeSensor(const view::SensorItem *sensor);
+	void addGripper(view::GripperItem *gripper);
+	void removeGripper(view::GripperItem *gripper);
+	void prepareGrippers(qreal secondsInterval);
+	/// Applies the gear-type jaw synchronization constraint for every gripper. Called between solver
+	/// substeps so the coupling is stiff and the jaws stay symmetric.
+	void synchronizeGrippers(float substepSeconds);
+	/// True if this robot has at least one gripper. Worlds without grippers can step the physics
+	/// normally and skip the optional stepping split.
+	bool hasGrippers() const;
+	void readbackGrippers();
+	/// Pushes the jaw angles read back from physics into the view items (per-frame synchronization).
+	void syncGripperItems();
 	void moveToPoint(b2Vec2 destination);
 	void setRotation(float angle);
 	void keepConstantSpeed(float speed1, float speed2) const;
 	void reinitSensor(const view::SensorItem *sensor);
 	void reinitSensors();
+	/// Re-positions the gripper physics after the gripper was moved/rotated relative to the robot.
+	void reinitGripper(view::GripperItem *gripper);
 
 	void applyForceToCenter(b2Vec2 force, bool wake);
 
@@ -76,6 +92,7 @@ private:
 	b2BodyId mBodyId {b2_nullBodyId};
 	std::vector<std::unique_ptr<Box2DWheel>> mWheels;
 	std::unordered_map<const twoDModel::view::SensorItem *, std::unique_ptr<Box2DItem>> mSensors;
+	std::unordered_map<twoDModel::view::GripperItem *, std::unique_ptr<Box2DGripper>> mGrippers;
 
 	twoDModel::model::RobotModel *const mModel; // Doesn't take ownership
 	twoDModel::model::physics::Box2DPhysicsEngine *mEngine; // Doesn't take ownership

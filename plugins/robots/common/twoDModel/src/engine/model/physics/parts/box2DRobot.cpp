@@ -13,7 +13,11 @@
  * limitations under the License. */
 #include "box2DRobot.h"
 
+#include <cmath>
+
 #include <box2d/box2d.h>
+#include <QtGui/QTransform>
+#include <QtCore/QtMath>
 #include "src/engine/model/physics/box2DPhysicsEngine.h"
 #include "src/engine/view/scene/rangeSensorItem.h"
 #include "twoDModel/engine/model/robotModel.h"
@@ -21,6 +25,8 @@
 #include "twoDModel/engine/model/twoDModelRobotParameters.h"
 #include "box2DWheel.h"
 #include "box2DItem.h"
+#include "box2DGripper.h"
+#include "src/engine/view/scene/gripperItem.h"
 
 using namespace twoDModel::model::physics;
 using namespace parts;
@@ -127,17 +133,104 @@ void Box2DRobot::removeSensor(const twoDModel::view::SensorItem *sensor)
 	mSensors.erase(sensor);
 }
 
+void Box2DRobot::addGripper(view::GripperItem *gripper)
+{
+	if (!gripper || mGrippers.count(gripper)) {
+		return;
+	}
+
+	// Seed the runtime command from the stored design-time state so the physics starts there.
+	const auto initialPower =
+		static_cast<int>(qBound(-100.0, mModel->gripperConfiguration().state(gripper->port()), 100.0));
+	mModel->setMotorPower(gripper->port(), initialPower);
+
+	const QPointF robotCenter = mModel->parameters()->robotCenter();
+	const kitBase::robotModel::PortInfo port = gripper->port();
+	const QPointF localPos = mModel->gripperConfiguration().position(port) - robotCenter;
+	const auto localRotationDeg = mModel->gripperConfiguration().direction(port);
+
+	auto box2dGripper = std::make_unique<Box2DGripper>(mEngine, gripper->baseCollidingPolygon(),
+		gripper->gripperParameters(), mBodyId, localPos, localRotationDeg, initialPower);
+	const b2BodyId gripperBodies[] = {box2dGripper->baseBody(), box2dGripper->upperJawBody(),
+		box2dGripper->lowerJawBody()};
+	for (const b2BodyId bodyId : gripperBodies) {
+		if (!b2Body_IsValid(bodyId)) {
+			continue;
+		}
+		filterJointFactory(mWorldId, bodyId, mBodyId);
+		for (auto &&wheel : mWheels) {
+			filterJointFactory(mWorldId, bodyId, wheel->getBodyId());
+		}
+		for (auto &&sensor : mSensors) {
+			filterJointFactory(mWorldId, bodyId, sensor.second->getBodyId());
+		}
+	}
+	filterJointFactory(mWorldId, box2dGripper->upperJawBody(), box2dGripper->lowerJawBody());
+
+	mGrippers.emplace(gripper, std::move(box2dGripper));
+}
+
+void Box2DRobot::removeGripper(view::GripperItem *gripper)
+{
+	// The unique_ptr destructor destroys the Box2D bodies and joints. It does not touch the (already
+	// deleted) view item, so this is safe to call after the item was removed.
+	mGrippers.erase(gripper);
+}
+
+void Box2DRobot::prepareGrippers(qreal secondsInterval)
+{
+	for (auto &&gripper : mGrippers) {
+		if (gripper.second) {
+			const kitBase::robotModel::PortInfo port = gripper.first->port();
+			gripper.second->prepareStep(secondsInterval, mModel->motorPower(port));
+		}
+	}
+}
+
+bool Box2DRobot::hasGrippers() const
+{
+	return !mGrippers.empty();
+}
+
+void Box2DRobot::synchronizeGrippers(float substepSeconds)
+{
+	for (auto &&gripper : mGrippers) {
+		if (gripper.second) {
+			gripper.second->synchronizeJaws(substepSeconds);
+		}
+	}
+}
+
+void Box2DRobot::readbackGrippers()
+{
+	for (auto &&gripper : mGrippers) {
+		if (gripper.second) {
+			gripper.second->readback();
+		}
+	}
+}
+
+void Box2DRobot::syncGripperItems()
+{
+	for (auto &&gripper : mGrippers) {
+		if (gripper.second) {
+			gripper.first->setRenderAngles(gripper.second->renderUpperDegrees(),
+				gripper.second->renderLowerDegrees());
+		}
+	}
+}
+
 void Box2DRobot::moveToPoint(b2Vec2 destination)
 {
 	// it is just a parallel transport, there is no need to reinit joints and etc
-	const b2Vec2 oldPosition = b2Body_GetPosition(mBodyId);
+	const auto oldPosition = b2Body_GetPosition(mBodyId);
 	if (oldPosition == destination) {
 		return;
 	}
 
 	auto rotation = b2Body_GetRotation(mBodyId);
 	b2Body_SetTransform(mBodyId, destination, rotation);
-	const b2Vec2 shift = destination - oldPosition;
+	const auto shift = destination - oldPosition;
 
 	for (auto &&wheel : mWheels) {
 		b2BodyId wheelBodyID = wheel->getBodyId();
@@ -150,6 +243,12 @@ void Box2DRobot::moveToPoint(b2Vec2 destination)
 		b2BodyId sensorBody = sensor.second->getBodyId();
 		b2Body_SetTransform(sensorBody, b2Body_GetPosition(sensorBody) + shift, b2Body_GetRotation(sensorBody));
 	}
+
+	for (auto &&gripper : mGrippers) {
+		if (gripper.second) {
+			gripper.second->translate(shift);
+		}
+	}
 }
 
 void Box2DRobot::keepConstantSpeed(float speed1, float speed2) const
@@ -160,6 +259,7 @@ void Box2DRobot::keepConstantSpeed(float speed1, float speed2) const
 
 void Box2DRobot::setRotation(float angle)
 {
+	const auto previousAngle = b2Rot_GetAngle(b2Body_GetRotation(mBodyId));
 	auto rotation = b2MakeRot(angle);
 	b2Body_SetTransform(mBodyId, b2Body_GetPosition(mBodyId), rotation);
 
@@ -181,6 +281,14 @@ void Box2DRobot::setRotation(float angle)
 				b2Body_SetTransform(wheelBodyId, point, rotation);
 			}
 		});
+	}
+
+	const auto deltaAngle = angle - previousAngle;
+	const auto center = b2Body_GetPosition(mBodyId);
+	for (auto &&gripper : mGrippers) {
+		if (gripper.second) {
+			gripper.second->rotateAround(center, static_cast<qreal>(deltaAngle));
+		}
 	}
 
 	reinitSensors();
@@ -225,7 +333,7 @@ void Box2DRobot::reinitSensor(const twoDModel::view::SensorItem *sensor)
 	transform.translate(dif.x(), dif.y());
 	localPos = transform.map(localPos);
 
-	const b2Vec2 pos = mEngine->positionToBox2D(localPos - localCenter + mModel->robotCenter());
+	const auto pos = mEngine->positionToBox2D(localPos - localCenter + mModel->robotCenter());
 	// IMPORTANT: we connect every sensor with box2d circle item.
 	// So rotation of sensor doesn't matter, we set rotation corresponding to robot.
 	// if in future it will be changed, you'll see some strange behavior, because of joints. See connectSensor method.
@@ -239,6 +347,26 @@ void Box2DRobot::reinitSensors()
 	for (auto &&sensor : mSensors) {
 		reinitSensor(sensor.first);
 	}
+}
+
+void Box2DRobot::reinitGripper(twoDModel::view::GripperItem *gripper)
+{
+	auto it = mGrippers.find(gripper);
+	if (it == mGrippers.end() || !it->second) {
+		return;
+	}
+
+	const kitBase::robotModel::PortInfo port = gripper->port();
+	const QPointF localPos = mModel->gripperConfiguration().position(port) - mModel->parameters()->robotCenter();
+	const auto localRotationDeg = mModel->gripperConfiguration().direction(port);
+	it->second->repositionToLocalPose(localPos, localRotationDeg);
+
+	// Snap the jaws to the design-time state instead of animating to it: "return to start" must place the
+	// gripper into its initial pose, not run the closing physics. resetToPower() teleports the jaw bodies,
+	// then we push the resulting angles to the view immediately (no tick will do it while stopped).
+	const auto state = static_cast<int>(qBound(-100.0, mModel->gripperConfiguration().state(port), 100.0));
+	it->second->resetToPower(state);
+	gripper->setRenderAngles(it->second->renderUpperDegrees(), it->second->renderLowerDegrees());
 }
 
 void Box2DRobot::applyForceToCenter(b2Vec2 force, bool wake)

@@ -15,6 +15,8 @@
 
 #include "physicsEngineBase.h"
 
+#include <QtCore/QHash>
+
 #include <box2d/box2d.h>
 #include <qrutils/mathUtils/geometry.h>
 
@@ -32,10 +34,17 @@ namespace view {
 class TwoDModelScene;
 class RobotItem;
 class SensorItem;
+class GripperItem;
 }
 
 namespace model {
 namespace physics {
+
+/// Material id assigned to the gripper fixtures. The world friction/restitution callbacks use it to
+/// make the gripper pads grip objects strongly and not bounce them away, without affecting other
+/// object-object contacts.
+constexpr int gripperMaterialId = 7;
+
 namespace parts {
 class Box2DRobot;
 class Box2DWheel;
@@ -105,6 +114,7 @@ protected:
 
 private:
 	bool mAlreadyConnected = false;
+	bool mSyncingItemFromPhysics = false;
 	void onPressedReleasedSelectedItems(bool active);
 
 	bool itemTracked(QGraphicsItem *const item);
@@ -117,6 +127,10 @@ private:
 	QMap<QGraphicsItem *, parts::Box2DItem *> mBox2DResizableItems; // Takes ownership on b2Body instances
 	QMap<QGraphicsItem *, parts::Box2DItem *> mBox2DDynamicItems; // Doesn't take ownership
 	QMap<RobotModel *, QSet<twoDModel::view::SensorItem *>> mRobotSensors; // Doesn't take ownership
+	/// Per robot, maps a gripper view item (created through the sensor flow) to its concrete type.
+	/// Keyed by the base item pointer so removal signals can be handled without dereferencing a
+	/// deleted object.
+	QMap<RobotModel *, QHash<twoDModel::view::SensorItem *, twoDModel::view::GripperItem *>> mGripperSensors;
 
 	b2Vec2 mPrevPosition;
 	float mPrevAngle;
