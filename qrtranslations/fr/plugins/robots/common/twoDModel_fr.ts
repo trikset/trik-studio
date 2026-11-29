@@ -402,6 +402,10 @@
         <source>Robot width:</source>
         <translation>Largeur du robot :</translation>
     </message>
+    <message>
+        <source>Gripper:</source>
+        <translation>Pince:</translation>
+    </message>
 </context>
 <context>
     <name>twoDModel::constraints::ConstraintsChecker</name>
@@ -897,6 +901,10 @@
     <message>
         <source>%1 (port %2)</source>
         <translation>%1 (port %2)</translation>
+    </message>
+    <message>
+        <source>Unused</source>
+        <translation>Pas utilisé</translation>
     </message>
 </context>
 </TS>
