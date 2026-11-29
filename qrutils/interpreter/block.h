@@ -40,7 +40,7 @@ public:
 
 	void setFailedStatus() override;
 
-	const qReal::Id id() const override;
+	qReal::Id id() const override;
 
 	void finishedSteppingInto() override;
 

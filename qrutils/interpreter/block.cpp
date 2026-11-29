@@ -98,7 +98,7 @@ bool Block::initNextBlocks()
 	return true;
 }
 
-const Id Block::id() const
+Id Block::id() const
 {
 	return mGraphicalId;
 }

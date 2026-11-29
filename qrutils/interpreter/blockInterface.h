@@ -41,7 +41,7 @@ public:
 	virtual void setFailedStatus() = 0;
 
 	/// Returns the diagram`s id of the block whitch is impemented by this object.
-	virtual const qReal::Id id() const = 0;
+	virtual qReal::Id id() const = 0;
 
 	/// Called each time when control flow has reached the end block of the requested for stepping into diagram.
 	virtual void finishedSteppingInto() = 0;
