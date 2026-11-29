@@ -174,7 +174,10 @@ void CubeItem::returnToStartPosition()
 
 QPolygonF CubeItem::collidingPolygon() const
 {
-	return boundingRect().adjusted(1, 1, -1, -1).translated(scenePos());
+	// The cube is drawn as a solid square without a stroke, so the physics body has to match the
+	// drawing exactly. The former 1 px inset made the visible cube larger than its Box2D body, and
+	// the gripper claws (which stop at the body) looked like they sank into the cube.
+	return boundingRect().translated(scenePos());
 }
 
 QPainterPath CubeItem::path() const
