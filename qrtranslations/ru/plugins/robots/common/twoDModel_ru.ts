@@ -612,6 +612,10 @@
         <source>Robot track:</source>
         <translation>Колея робота:</translation>
     </message>
+    <message>
+        <source>Gripper:</source>
+        <translation>Захват:</translation>
+    </message>
 </context>
 <context>
     <name>twoDModel::D2ModelWidget</name>
@@ -1264,6 +1268,10 @@
     <message>
         <source>%1 (port %2)</source>
         <translation>%1 (порт %2)</translation>
+    </message>
+    <message>
+        <source>Unused</source>
+        <translation>Не используется</translation>
     </message>
 </context>
 </TS>

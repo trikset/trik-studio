@@ -46,6 +46,10 @@ RobotItem::RobotItem(graphicsUtils::AbstractCoordinateSystem *metricSystem, cons
 		&RobotItem::updateSensorPosition);
 	connect(&mRobotModel.configuration(), &model::SensorsConfiguration::rotationChanged, this,
 		&RobotItem::updateSensorRotation);
+	connect(&mRobotModel.gripperConfiguration(), &model::GripperConfiguration::positionChanged, this,
+		&RobotItem::updateGripperPosition);
+	connect(&mRobotModel.gripperConfiguration(), &model::GripperConfiguration::rotationChanged, this,
+		&RobotItem::updateGripperRotation);
 
 	connect(&mRobotModel.info(), &twoDModel::robotModel::TwoDRobotModel::settingsChanged, this,
 		&RobotItem::updateImage);
@@ -71,19 +75,20 @@ RobotItem::RobotItem(graphicsUtils::AbstractCoordinateSystem *metricSystem, cons
 	QHash<kitBase::robotModel::PortInfo, kitBase::robotModel::DeviceInfo> sensors =
 		robotModel.info().specialDevices();
 	for (auto it = sensors.begin(); it != sensors.end(); it++) {
-		auto port = it.key();
-		auto device = it.value();
+		const auto &port = it.key();
+		const auto &device = it.value();
 
 		auto *sensorItem = new SensorItem(coordinateSystem(), robotModel.configuration(), port,
 			robotModel.info().sensorImagePath(device), robotModel.info().sensorImageRect(device));
-		addSensor(port, sensorItem);
 
 		const QPair<QPoint, qreal> configuration(robotModel.info().specialDeviceConfiguration(port));
-		QPoint position(configuration.first.x() * boundingRect().width() / 2,
+		QPointF position(configuration.first.x() * boundingRect().width() / 2,
 			configuration.first.y() * boundingRect().height() / 2);
 		sensorItem->setPos(position + boundingRect().center());
 		sensorItem->setRotation(configuration.second);
+		addSensor(port, sensorItem);
 	}
+
 	savePos();
 }
 
@@ -110,6 +115,16 @@ void RobotItem::drawItem(QPainter *painter, const QStyleOptionGraphicsItem *opti
 
 void RobotItem::drawExtractionForItem(QPainter *painter)
 {
+	if (!isSelected()) {
+		for (QGraphicsItem *child : childItems()) {
+			if (auto *item = dynamic_cast<graphicsUtils::AbstractItem *>(child)) {
+				if (item->isHovered()) {
+					return;
+				}
+			}
+		}
+	}
+
 	painter->setPen(QPen(Qt::blue));
 	painter->drawRect(QRectF(QPointF(x1(), y1()), QPointF(x2(), y2())));
 }
@@ -187,6 +202,11 @@ QMap<kitBase::robotModel::PortInfo, SensorItem *> const &RobotItem::sensors() co
 	return mSensors;
 }
 
+QMap<kitBase::robotModel::PortInfo, SensorItem *> const &RobotItem::grippers() const
+{
+	return mGrippers;
+}
+
 void RobotItem::setPos(QPointF newPos)
 {
 	QGraphicsItem::setPos(newPos);
@@ -213,10 +233,27 @@ void RobotItem::addSensor(const kitBase::robotModel::PortInfo &port, SensorItem 
 {
 	mSensors[port] = sensor;
 	sensor->setParentItem(this);
-
-	sensor->setPos(mRobotModel.configuration().position(port));
-	sensor->setRotation(mRobotModel.configuration().direction(port));
 	Q_EMIT sensorAdded(sensor);
+}
+
+void RobotItem::addGripper(const kitBase::robotModel::PortInfo &port, SensorItem *gripper)
+{
+	mGrippers[port] = gripper;
+	gripper->setParentItem(this);
+	Q_EMIT sensorAdded(gripper);
+}
+
+void RobotItem::removeGripper(const kitBase::robotModel::PortInfo &port)
+{
+	if (!mGrippers.contains(port) || !mGrippers.value(port)) {
+		return;
+	}
+
+	auto *gripper = mGrippers[port];
+	scene()->removeItem(gripper);
+	mGrippers[port] = nullptr;
+	delete gripper;
+	Q_EMIT sensorRemoved(gripper);
 }
 
 void RobotItem::removeSensor(const kitBase::robotModel::PortInfo &port)
@@ -246,6 +283,22 @@ void RobotItem::updateSensorRotation(const kitBase::robotModel::PortInfo &port)
 	if (mSensors[port]) {
 		mSensors[port]->setRotation(mRobotModel.configuration().direction(port));
 		Q_EMIT sensorUpdated(mSensors[port]);
+	}
+}
+
+void RobotItem::updateGripperPosition(const kitBase::robotModel::PortInfo &port)
+{
+	if (SensorItem *gripper = mGrippers.value(port)) {
+		gripper->setPos(mRobotModel.gripperConfiguration().position(port));
+		Q_EMIT gripperUpdated(gripper);
+	}
+}
+
+void RobotItem::updateGripperRotation(const kitBase::robotModel::PortInfo &port)
+{
+	if (SensorItem *gripper = mGrippers.value(port)) {
+		gripper->setRotation(mRobotModel.gripperConfiguration().direction(port));
+		Q_EMIT gripperUpdated(gripper);
 	}
 }
 

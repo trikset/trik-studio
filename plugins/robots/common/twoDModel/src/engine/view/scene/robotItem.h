@@ -49,10 +49,18 @@ public:
 	/// Returns a mapping of ports to connected configured sensors.
 	QMap<kitBase::robotModel::PortInfo, SensorItem *> const &sensors() const;
 
+	/// Returns a mapping of ports to connected grippers.
+	QMap<kitBase::robotModel::PortInfo, SensorItem *> const &grippers() const;
+
 	void addSensor(const kitBase::robotModel::PortInfo &port, SensorItem *sensor);
 	void removeSensor(const kitBase::robotModel::PortInfo &port);
+
+	void addGripper(const kitBase::robotModel::PortInfo &port, SensorItem *gripper);
+	void removeGripper(const kitBase::robotModel::PortInfo &port);
 	void updateSensorPosition(const kitBase::robotModel::PortInfo &port);
 	void updateSensorRotation(const kitBase::robotModel::PortInfo &port);
+	void updateGripperPosition(const kitBase::robotModel::PortInfo &port);
+	void updateGripperRotation(const kitBase::robotModel::PortInfo &port);
 
 	void setNeededBeep(bool isNeededBeep);
 
@@ -81,6 +89,7 @@ Q_SIGNALS:
 	void sensorAdded(twoDModel::view::SensorItem *sensor);
 	void sensorRemoved(twoDModel::view::SensorItem *sensor);
 	void sensorUpdated(twoDModel::view::SensorItem *sensor);
+	void gripperUpdated(twoDModel::view::SensorItem *gripper);
 
 private:
 	class BeepItem : public QGraphicsItem
@@ -111,6 +120,7 @@ private:
 	BeepItem mBeepItem;
 
 	QMap<kitBase::robotModel::PortInfo, SensorItem *> mSensors; // Does not have ownership
+	QMap<kitBase::robotModel::PortInfo, SensorItem *> mGrippers; // Does not have ownership
 
 	QPointF mDragStart;
 	QPointF mMarkerPoint;

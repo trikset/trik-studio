@@ -212,6 +212,13 @@
     </message>
 </context>
 <context>
+    <name>kitBase::robotModel::robotParts::ServoMotor</name>
+    <message>
+        <source>Servo Motor</source>
+        <translation>Сервомотор</translation>
+    </message>
+</context>
+<context>
     <name>kitBase::robotModel::robotParts::Shell</name>
     <message>
         <source>Shell</source>

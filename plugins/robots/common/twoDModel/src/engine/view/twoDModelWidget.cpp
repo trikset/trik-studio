@@ -16,6 +16,7 @@
 #include "ui_twoDModelWidget.h"
 
 #include <QtCore/qmath.h>
+#include <QtCore/QSignalBlocker>
 
 #include <qrkernel/settingsManager.h>
 #include <qrkernel/exception/exception.h>
@@ -30,6 +31,7 @@
 
 #include <kitBase/devicesConfigurationWidget.h>
 #include <kitBase/robotModel/robotParts/motor.h>
+#include <kitBase/robotModel/robotParts/servoMotor.h>
 
 #include "parts/actionsBox.h"
 #include "parts/colorItemPopup.h"
@@ -440,6 +442,14 @@ void TwoDModelWidget::setPortsGroupBoxAndWheelComboBoxes()
 	connectWheelComboBox(mUi->leftWheelComboBox, RobotModel::left);
 	connectWheelComboBox(mUi->rightWheelComboBox, RobotModel::right);
 
+	connect(mUi->gripperComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int index) {
+		if (!mSelectedRobotItem) {
+			return;
+		}
+
+		applyGripperPort(mUi->gripperComboBox->itemData(index).value<PortInfo>());
+	});
+
 	mUi->detailsTab->setDevicesConfigurer(mUi->portsFrame);
 	mUi->detailsTab->setMotorsConfigurer(mUi->motorsFrame);
 }
@@ -463,6 +473,13 @@ void TwoDModelWidget::returnToStartMarker()
 	mModel.worldModel().clearRobotTrace();
 	for (auto &&model : mModel.robotModels()) {
 		mScene->robot(*model)->returnToStartPosition();
+		// Restore the design-time state of every gripper as the command for the new run and snap the
+		// physics/view jaws to it through the existing gripperUpdated -> reinitGripper channel.
+		auto &gripperConfiguration = model->gripperConfiguration();
+		for (auto const &port : gripperConfiguration.ports()) {
+			model->setMotorPower(port, static_cast<int>(gripperConfiguration.state(port)));
+			mScene->robot(*model)->updateGripperPosition(port);
+		}
 	}
 
 	for (auto &&skittle : mModel.worldModel().skittles()) {
@@ -539,8 +556,13 @@ void TwoDModelWidget::onFirstShow()
 
 void TwoDModelWidget::centerOnRobot()
 {
+	if (mCenteringRobot) {
+		return;
+	}
 	if (mSelectedRobotItem && mFollowRobot && mSelectedRobotItem->robotModel().onTheGround()) {
+		mCenteringRobot = true;
 		mScene->centerOnRobot(mSelectedRobotItem);
+		mCenteringRobot = false;
 	}
 }
 
@@ -852,6 +874,7 @@ void TwoDModelWidget::setInteractivityFlags(ReadOnlyFlags flags)
 	mUi->detailsTab->setMotorsSectionsVisible(!robotConfigurationReadOnly);
 	mUi->leftWheelComboBox->setEnabled(!robotConfigurationReadOnly);
 	mUi->rightWheelComboBox->setEnabled(!robotConfigurationReadOnly);
+	mUi->gripperComboBox->setEnabled(!robotConfigurationReadOnly);
 
 	const bool simulationSettingsReadOnly = flags.testFlag(ReadOnly::SimulationSettings);
 	mUi->detailsTab->setPhysicsSectionsVisible(!simulationSettingsReadOnly);
@@ -861,6 +884,7 @@ void TwoDModelWidget::setInteractivityFlags(ReadOnlyFlags flags)
 		returnToStartMarker();
 
 	mUi->metricComboBox->setVisible(!worldReadOnly);
+
 	mScene->setInteractivityFlags(flags);
 }
 
@@ -1129,6 +1153,8 @@ void TwoDModelWidget::updateWheelComboBoxes()
 	if (!mSelectedRobotItem) {
 		mUi->leftWheelComboBox->hide();
 		mUi->rightWheelComboBox->hide();
+		mUi->gripperLabel->hide();
+		mUi->gripperComboBox->hide();
 		return;
 	}
 
@@ -1146,11 +1172,12 @@ void TwoDModelWidget::updateWheelComboBoxes()
 
 	for (auto &&port : mSelectedRobotItem->robotModel().info().availablePorts()) {
 		for (auto &&device : mSelectedRobotItem->robotModel().info().allowedDevices(port)) {
-			if (device.isA<Motor>()) {
+			if (device.isA<Motor>() && !device.isA<ServoMotor>()) {
 				const QString item =
 					tr("%1 (port %2)").arg(device.friendlyName(), port.userFriendlyName());
 				mUi->leftWheelComboBox->addItem(item, QVariant::fromValue(port));
 				mUi->rightWheelComboBox->addItem(item, QVariant::fromValue(port));
+				break;
 			}
 		}
 	}
@@ -1180,6 +1207,86 @@ void TwoDModelWidget::updateWheelComboBoxes()
 			}
 		}
 	}
+
+	updateGripperComboBox();
+}
+
+void TwoDModelWidget::updateGripperComboBox()
+{
+	if (!mSelectedRobotItem) {
+		mUi->gripperLabel->hide();
+		mUi->gripperComboBox->hide();
+		return;
+	}
+
+	auto &robotModel = mSelectedRobotItem->robotModel();
+	auto const &info = robotModel.info();
+	auto const currentPorts = robotModel.gripperConfiguration().ports();
+	auto *const comboBox = mUi->gripperComboBox;
+
+	QSignalBlocker blocker(comboBox);
+	comboBox->clear();
+	comboBox->addItem(tr("Unused"), QVariant::fromValue(PortInfo()));
+
+	for (auto const &port : info.availablePorts()) {
+		for (auto const &device : info.allowedDevices(port)) {
+			if (device.isA<robotParts::ServoMotor>()) {
+				auto const item =
+					tr("%1 (port %2)").arg(device.friendlyName(), port.userFriendlyName());
+				comboBox->addItem(item, QVariant::fromValue(port));
+				break;
+			}
+		}
+	}
+
+	if (comboBox->count() <= 1) {
+		mUi->gripperLabel->hide();
+		comboBox->hide();
+		return;
+	}
+
+	mUi->gripperLabel->show();
+	comboBox->show();
+
+	// The combo supports a single selection, so only an unambiguous single gripper is shown as selected.
+	auto const currentPort = currentPorts.size() == 1 ? currentPorts.first() : PortInfo();
+	if (!setSelectedValue(comboBox, currentPort)) {
+		comboBox->setCurrentIndex(0);
+	}
+}
+
+void TwoDModelWidget::applyGripperPort(const PortInfo &port)
+{
+	if (!mSelectedRobotItem) {
+		return;
+	}
+
+	auto &robotModel = mSelectedRobotItem->robotModel();
+	auto &gripperConfiguration = robotModel.gripperConfiguration();
+	auto const existingPorts = gripperConfiguration.ports();
+
+	bool changed = false;
+
+	// "Unused" clears all grippers; otherwise the combo represents a single gripper, so every other port
+	// stops being a gripper.
+	for (auto const &oldPort : existingPorts) {
+		if (!port.isValid() || oldPort != port) {
+			gripperConfiguration.removeGripper(oldPort);
+			changed = true;
+		}
+	}
+
+	if (port.isValid() && !gripperConfiguration.isGripper(port)) {
+		const QSizeF robotSize = robotModel.info().size();
+		gripperConfiguration.addGripper(port, QPointF(robotSize.width() * 3 / 2, robotSize.height() / 2), 0);
+		changed = true;
+	}
+
+	if (changed) {
+		saveWorldModelToRepo();
+	}
+
+	updateGripperComboBox();
 }
 
 void TwoDModelWidget::onRobotListChange(RobotItem *robotItem)

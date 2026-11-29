@@ -407,6 +407,16 @@
                <item>
                 <widget class="QComboBox" name="rightWheelComboBox"/>
                </item>
+               <item>
+                <widget class="QLabel" name="gripperLabel">
+                 <property name="text">
+                  <string>Gripper:</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QComboBox" name="gripperComboBox"/>
+               </item>
               </layout>
              </widget>
             </item>

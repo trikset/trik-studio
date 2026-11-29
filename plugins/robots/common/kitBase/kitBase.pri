@@ -68,6 +68,7 @@ HEADERS += \
 	$$PWD/include/kitBase/robotModel/robotParts/speaker.h \
 	$$PWD/include/kitBase/robotModel/robotParts/communicator.h \
 	$$PWD/include/kitBase/robotModel/robotParts/motor.h \
+	$$PWD/include/kitBase/robotModel/robotParts/servoMotor.h \
 	$$PWD/include/kitBase/robotModel/robotParts/display.h \
 	$$PWD/include/kitBase/robotModel/robotParts/button.h \
 	$$PWD/include/kitBase/robotModel/robotParts/abstractSensor.h \
@@ -125,6 +126,7 @@ SOURCES += \
 	$$PWD/src/robotModel/robotParts/speaker.cpp \
 	$$PWD/src/robotModel/robotParts/communicator.cpp \
 	$$PWD/src/robotModel/robotParts/motor.cpp \
+	$$PWD/src/robotModel/robotParts/servoMotor.cpp \
 	$$PWD/src/robotModel/robotParts/display.cpp \
 	$$PWD/src/robotModel/robotParts/button.cpp \
 	$$PWD/src/robotModel/robotParts/abstractSensor.cpp \

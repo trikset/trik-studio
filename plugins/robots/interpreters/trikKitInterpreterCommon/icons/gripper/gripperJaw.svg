@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="110mm" height="45mm" viewBox="-20 -20 110 45"
+     stroke-linejoin="round" stroke-linecap="round">
+  <path fill="#4caf50" stroke="#2e7d32" stroke-width="0.4"
+        d="M 15.004 -5.558
+           A 16 16 0 1 0 13.069 9.230
+           A 34.5 34.5 0 0 1 71.570 12.669
+           A 4.5 4.5 0 0 0 79.479 8.375
+           A 43.5 43.5 0 0 0 15.004 -5.558 Z"/>
+  <path fill="none" stroke="#101010" stroke-width="2.5"
+        d="M 13.069 9.230 A 34.5 34.5 0 0 1 71.570 12.669"/>
+</svg>

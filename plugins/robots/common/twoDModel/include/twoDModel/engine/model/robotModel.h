@@ -22,6 +22,7 @@
 
 #include "twoDModel/robotModel/twoDRobotModel.h"
 #include "sensorsConfiguration.h"
+#include "gripperConfiguration.h"
 #include "twoDModel/twoDModelDeclSpec.h"
 
 class QGraphicsItem;
@@ -83,7 +84,16 @@ public:
 
 	Q_INVOKABLE void setNewMotor(int speed, int degrees, const kitBase::robotModel::PortInfo &port, bool breakMode);
 
+	/// Returns the last power command set on the motor on \a port (0 if there is no such motor).
+	int motorPower(const kitBase::robotModel::PortInfo &port) const;
+
+	/// Sets the power command for the motor on \a port without starting a timed motion.
+	void setMotorPower(const kitBase::robotModel::PortInfo &port, int power);
+
 	SensorsConfiguration &configuration();
+
+	/// Returns the 2D-only gripper attachments configuration (which servo ports host grippers and their poses).
+	GripperConfiguration &gripperConfiguration();
 
 	QSharedPointer<AliasConfiguration> aliasConfiguration();
 
@@ -205,6 +215,9 @@ private:
 
 	int varySpeed(const int speed) const;
 
+	/// Returns true if the device configured on \a port is a servo motor.
+	bool isServoPort(const kitBase::robotModel::PortInfo &port) const;
+
 	void serializeWheels(QDomElement &robotElement) const;
 	void deserializeWheels(const QDomElement &robotElement);
 
@@ -213,6 +226,9 @@ private:
 	/// Simulated robot motors.
 	/// Has ownership.
 	QHash<kitBase::robotModel::PortInfo, QSharedPointer<Wheel>> mMotors;
+	/// Last explicitly commanded power of servo motors. Unlike Wheel::speed it is not reset on
+	/// start/stop, so an automatic power-off does not move a servo.
+	QHash<kitBase::robotModel::PortInfo, int> mServoPower;
 	/// Stores how many degrees the motor rotated on.
 	QHash<kitBase::robotModel::PortInfo, qreal> mTurnoverEngines;
 	/// Describes which wheel is driven by which motor.
@@ -226,6 +242,7 @@ private:
 	QSharedPointer<AliasConfiguration> mAliasConfiguration;
 	// Takes ownership.
 	QPointer<SensorsConfiguration> mSensorsConfiguration;
+	QPointer<GripperConfiguration> mGripperConfiguration;
 
 	QPointF mPos {0, 0};
 	qreal mAngle {0};

@@ -42,6 +42,8 @@ HEADERS += \
 	$$PWD/include/twoDModel/engine/model/timeline.h \
 	$$PWD/include/twoDModel/engine/model/robotModel.h \
 	$$PWD/include/twoDModel/engine/model/sensorsConfiguration.h \
+	$$PWD/include/twoDModel/engine/model/gripperConfiguration.h \
+	$$PWD/include/twoDModel/engine/model/gripperParameters.h \
 	$$PWD/include/twoDModel/engine/model/aliasConfiguration.h \
 	$$PWD/include/twoDModel/engine/model/settings.h \
 	$$PWD/include/twoDModel/engine/model/image.h \
@@ -58,6 +60,7 @@ HEADERS += \
 	$$PWD/include/twoDModel/robotModel/parts/encoderSensor.h \
 	$$PWD/include/twoDModel/robotModel/parts/lightSensor.h \
 	$$PWD/include/twoDModel/robotModel/parts/motor.h \
+	$$PWD/include/twoDModel/robotModel/parts/servoMotor.h \
 	$$PWD/include/twoDModel/robotModel/parts/rangeSensor.h \
 	$$PWD/include/twoDModel/robotModel/parts/touchSensor.h \
 	$$PWD/include/twoDModel/robotModel/parts/gyroscope.h \
@@ -75,6 +78,8 @@ HEADERS += \
 	$$PWD/src/engine/view/scene/twoDModelScene.h \
 	$$PWD/src/engine/view/scene/fakeScene.h \
 	$$PWD/src/engine/view/scene/robotItem.h \
+	$$PWD/src/engine/view/scene/gripperItem.h \
+	$$PWD/src/engine/view/scene/portItem.h \
 	$$PWD/src/engine/view/scene/sensorItem.h \
 	$$PWD/src/engine/view/scene/rangeSensorItem.h \
 	$$PWD/src/engine/view/scene/lidarSensorItem.h \
@@ -108,6 +113,7 @@ HEADERS += \
 	$$PWD/src/engine/model/physics/simplePhysicsEngine.h \
 	$$PWD/src/engine/model/physics/parts/box2DRobot.h \
 	$$PWD/src/engine/model/physics/parts/box2DWheel.h \
+	$$PWD/src/engine/model/physics/parts/box2DGripper.h \
 	$$PWD/src/engine/items/details/itemProperty.h \
 	$$PWD/src/engine/items/details/serializer.h \
 	$$PWD/src/engine/items/solidItem.h \
@@ -159,6 +165,8 @@ SOURCES += \
 	$$PWD/src/engine/view/scene/twoDModelScene.cpp \
 	$$PWD/src/engine/view/scene/fakeScene.cpp \
 	$$PWD/src/engine/view/scene/robotItem.cpp \
+	$$PWD/src/engine/view/scene/gripperItem.cpp \
+	$$PWD/src/engine/view/scene/portItem.cpp \
 	$$PWD/src/engine/view/scene/sensorItem.cpp \
 	$$PWD/src/engine/view/scene/rangeSensorItem.cpp \
 	$$PWD/src/engine/view/scene/lidarSensorItem.cpp \
@@ -181,6 +189,7 @@ SOURCES += \
 	$$PWD/src/engine/model/robotModel.cpp \
 	$$PWD/src/engine/model/modelTimer.cpp \
 	$$PWD/src/engine/model/sensorsConfiguration.cpp \
+	$$PWD/src/engine/model/gripperConfiguration.cpp \
 	$$PWD/src/engine/model/aliasConfiguration.cpp \
 	$$PWD/src/engine/model/worldModel.cpp \
 	$$PWD/src/engine/model/timeline.cpp \
@@ -191,6 +200,7 @@ SOURCES += \
 	$$PWD/src/engine/model/physics/simplePhysicsEngine.cpp \
 	$$PWD/src/engine/model/physics/parts/box2DRobot.cpp \
 	$$PWD/src/engine/model/physics/parts/box2DWheel.cpp \
+	$$PWD/src/engine/model/physics/parts/box2DGripper.cpp \
 	$$PWD/src/engine/items/solidItem.cpp \
 	$$PWD/src/engine/items/wallItem.cpp \
 	$$PWD/src/engine/items/stylusItem.cpp \
@@ -242,6 +252,7 @@ SOURCES += \
 	$$PWD/src/robotModel/parts/encoderSensor.cpp \
 	$$PWD/src/robotModel/parts/lightSensor.cpp \
 	$$PWD/src/robotModel/parts/motor.cpp \
+	$$PWD/src/robotModel/parts/servoMotor.cpp \
 	$$PWD/src/robotModel/parts/rangeSensor.cpp \
 	$$PWD/src/robotModel/parts/touchSensor.cpp \
 	$$PWD/src/robotModel/parts/gyroscope.cpp \

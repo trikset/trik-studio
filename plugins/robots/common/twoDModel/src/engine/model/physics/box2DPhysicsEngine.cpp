@@ -13,7 +13,11 @@
  * limitations under the License. */
 #include "box2DPhysicsEngine.h"
 
+#include <QtCore/QScopedValueRollback>
+#include <QtCore/QtGlobal>
+
 #include <box2d/box2d.h>
+#include <qrkernel/settingsManager.h>
 #include <qrutils/graphicsUtils/abstractItem.h>
 
 #include "twoDModel/engine/model/robotModel.h"
@@ -23,6 +27,7 @@
 #include "src/engine/view/scene/twoDModelScene.h"
 #include "src/engine/view/scene/robotItem.h"
 #include "src/engine/view/scene/sensorItem.h"
+#include "src/engine/view/scene/gripperItem.h"
 #include "src/engine/items/wallItem.h"
 #include "src/engine/items/skittleItem.h"
 #include "src/engine/items/ballItem.h"
@@ -38,6 +43,16 @@ using namespace parts;
 using namespace mathUtils;
 
 constexpr auto scaleFactor = 0.1f;
+
+namespace {
+
+/// Contacts involving the gripper material are non-bouncy regardless of the other surface's material.
+/// The friction is not overridden here: it is mixed from the gripper item's own friction and the
+/// other body's, exactly like every other pair of objects.
+constexpr float gripperContactRestitution = 0.0f;
+
+}
+
 Box2DPhysicsEngine::Box2DPhysicsEngine(const WorldModel &worldModel, const QList<RobotModel *> &robots)
 	: PhysicsEngineBase(worldModel, robots)
 	, mPixelsInCm(scaleFactor * worldModel.pixelsInCm())
@@ -46,6 +61,13 @@ Box2DPhysicsEngine::Box2DPhysicsEngine(const WorldModel &worldModel, const QList
 {
 	b2WorldDef worldDef = b2DefaultWorldDef();
 	worldDef.gravity = b2Vec2 {0, 0};
+
+	// Contact resolution. The Box2D default contactSpeed (3 m/s) is lower than the fast-closing jaw
+	// tip speed, so the solver cannot push an object out fast enough and the jaw eats into it. Only
+	// this speed cap is raised; stiffness and damping stay at the Box2D defaults.
+	constexpr float contactSpeed = 10.0f;
+	worldDef.contactSpeed = contactSpeed;
+
 	mWorldId = b2CreateWorld(&worldDef);
 	connect(&worldModel, &model::WorldModel::wallAdded, this,
 		[this](const QSharedPointer<QGraphicsItem> &i) { itemAdded(i.data()); });
@@ -59,6 +81,15 @@ Box2DPhysicsEngine::Box2DPhysicsEngine(const WorldModel &worldModel, const QList
 		[this](const QSharedPointer<QGraphicsItem> &i) { itemRemoved(i.data()); });
 	constexpr qreal restitutionThreshold = 0.05f;
 	b2World_SetRestitutionThreshold(mWorldId, restitutionThreshold);
+
+	// Gripper contacts ignore the other surface's restitution: no bounce.
+	b2World_SetRestitutionCallback(mWorldId,
+		[](float restitutionA, int materialA, float restitutionB, int materialB) {
+		if (materialA == gripperMaterialId || materialB == gripperMaterialId) {
+			return gripperContactRestitution;
+		}
+		return b2MaxFloat(restitutionA, restitutionB);
+	});
 }
 
 Box2DPhysicsEngine::~Box2DPhysicsEngine()
@@ -148,6 +179,16 @@ void Box2DPhysicsEngine::addRobot(model::RobotModel *const robot)
 				[&](twoDModel::view::SensorItem *sensor) {
 				auto rItem = qobject_cast<view::RobotItem *>(sender());
 				auto model = &rItem->robotModel();
+				if (auto *gripper = dynamic_cast<view::GripperItem *>(sensor)) {
+					// A gripper is created through the same sensor configuration flow but is handled
+					// by the dedicated gripper physics, not as a sensor.
+					mGripperSensors[model].insert(sensor, gripper);
+					auto robotIt = mBox2DRobots.constFind(model);
+					if (robotIt != mBox2DRobots.constEnd()) {
+						robotIt.value()->addGripper(gripper);
+					}
+					return;
+				}
 				mRobotSensors[model].insert(sensor);
 				auto it = mBox2DRobots.constFind(model);
 				if (it != mBox2DRobots.constEnd()) {
@@ -158,6 +199,15 @@ void Box2DPhysicsEngine::addRobot(model::RobotModel *const robot)
 				[&](twoDModel::view::SensorItem *sensor) {
 				auto rItem = qobject_cast<view::RobotItem *>(sender());
 				auto model = &rItem->robotModel();
+				auto gripperIt = mGripperSensors.find(model);
+				if (gripperIt != mGripperSensors.end() && gripperIt->contains(sensor)) {
+					const auto gripper = gripperIt->take(sensor);
+					auto it = mBox2DRobots.constFind(model);
+					if (it != mBox2DRobots.constEnd()) {
+						it.value()->removeGripper(gripper);
+					}
+					return;
+				}
 				mRobotSensors[model].remove(sensor);
 				auto it = mBox2DRobots.constFind(model);
 				if (it != mBox2DRobots.constEnd()) {
@@ -171,6 +221,17 @@ void Box2DPhysicsEngine::addRobot(model::RobotModel *const robot)
 				auto it = mBox2DRobots.constFind(model);
 				if (it != mBox2DRobots.constEnd()) {
 					it.value()->reinitSensor(sensor);
+				}
+			});
+			connect(mScene->robot(*robot), &view::RobotItem::gripperUpdated, this,
+				[&](twoDModel::view::SensorItem *gripper) {
+				auto rItem = qobject_cast<view::RobotItem *>(sender());
+				auto model = &rItem->robotModel();
+				auto it = mBox2DRobots.constFind(model);
+				if (it != mBox2DRobots.constEnd()) {
+					if (auto *gripperItem = dynamic_cast<view::GripperItem *>(gripper)) {
+						it.value()->reinitGripper(gripperItem);
+					}
 				}
 			});
 
@@ -252,12 +313,13 @@ void Box2DPhysicsEngine::removeRobot(model::RobotModel *const robot)
 		delete mBox2DRobots[robot];
 	}
 	mRobotSensors.remove(robot);
+	mGripperSensors.remove(robot);
 	mBox2DRobots.remove(robot);
 }
 
 void Box2DPhysicsEngine::recalculateParameters(qreal timeInterval)
 {
-	const int subStepCount = 10;
+	constexpr int subStepCount = 10;
 
 	model::RobotModel *const robot = mRobots.first();
 	if (!mBox2DRobots[robot]) {
@@ -285,95 +347,27 @@ void Box2DPhysicsEngine::recalculateParameters(qreal timeInterval)
 	mPrevPosition = b2Body_GetPosition(rBodyId);
 	mPrevAngle = b2Rot_GetAngle(b2Body_GetRotation(rBodyId));
 
-	b2World_Step(mWorldId, static_cast<float>(secondsInterval), subStepCount);
-	static volatile auto sThisFlagHelpsToAvoidClangError = true;
-	if ("If you want debug BOX2D, fix this expression to be false" && sThisFlagHelpsToAvoidClangError) {
-		return;
-	}
+	mBox2DRobots[robot]->prepareGrippers(secondsInterval);
 
-	QPainterPath path;
-	for (auto it = mBox2DDynamicItems.cbegin(); it != mBox2DDynamicItems.cend(); ++it) {
-		const auto item = it.key();
-		if (auto solidItem = dynamic_cast<items::SolidItem *>(item)) {
-			QPolygonF localCollidingPolygon = solidItem->collidingPolygon();
-			const auto value = it.value();
-			qreal lsceneAngle = angleToScene(value->getRotation());
-			QMatrix m;
-			m.rotate(lsceneAngle);
-
-			QPointF firstP = localCollidingPolygon.at(0);
-			localCollidingPolygon.translate(-firstP.x(), -firstP.y());
-
-			QPainterPath lpath;
-			lpath.addPolygon(localCollidingPolygon);
-			QPainterPath lpathTR = m.map(lpath);
-			lpathTR.translate(firstP.x(), firstP.y());
-
-			path.addPath(lpathTR);
+	// The gear-type jaw synchronization is a velocity projection, so it has to be applied between
+	// solver steps (Box2D offers no per-substep hook). When a gripper is present, or advanced physics
+	// is explicitly enabled, split the tick into several b2World_Step calls and project the jaws
+	// before each. Otherwise step the physics once, which is the cheap legacy behaviour.
+	const bool advancedPhysics = qReal::SettingsManager::value("2dAdvancedPhysics", false).toBool();
+	constexpr int outerStepCount = 5;
+	if ((mBox2DRobots[robot]->hasGrippers() || advancedPhysics) && outerStepCount > 1) {
+		const auto subStepsPerCall = qMax(1, subStepCount / outerStepCount);
+		const auto outerSeconds = static_cast<float>(secondsInterval) / outerStepCount;
+		const auto subStepSeconds = outerSeconds / subStepsPerCall;
+		for (int i = 0; i < outerStepCount; ++i) {
+			mBox2DRobots[robot]->synchronizeGrippers(subStepSeconds);
+			b2World_Step(mWorldId, outerSeconds, subStepsPerCall);
 		}
+	} else {
+		b2World_Step(mWorldId, static_cast<float>(secondsInterval), subStepCount);
 	}
 
-	auto bodyId = mBox2DRobots[robot]->getBodyId();
-	auto angle = b2Rot_GetAngle(b2Body_GetRotation(bodyId));
-	auto position = b2Body_GetPosition(bodyId);
-
-	qreal angleRobot = angleToScene(angle);
-	QPointF posRobot = positionToScene(position);
-	auto *rect1 = new QGraphicsRectItem(-25, -25, 60, 50);
-	auto *rect2 = new QGraphicsRectItem(-10, -6, 20, 10);
-	auto *rect3 = new QGraphicsRectItem(-10, -6, 20, 10);
-
-	rect1->setTransformOriginPoint(0, 0);
-	rect1->setRotation(angleRobot);
-	rect1->setPos(posRobot);
-	rect2->setTransformOriginPoint(0, 0);
-
-	auto wheelBodyId = mBox2DRobots[robot]->getWheelAt(0)->getBodyId();
-	auto wheelBodyAngle = b2Rot_GetAngle(b2Body_GetRotation(wheelBodyId));
-	auto wheelBodyPosition = b2Body_GetPosition(wheelBodyId);
-
-	auto wheel1BodyId = mBox2DRobots[robot]->getWheelAt(1)->getBodyId();
-	auto wheel1BodyAngle = b2Rot_GetAngle(b2Body_GetRotation(wheel1BodyId));
-	auto wheel1BodyPosition = b2Body_GetPosition(wheel1BodyId);
-
-	rect2->setRotation(angleToScene(wheelBodyAngle));
-	rect2->setPos(positionToScene(wheelBodyPosition));
-	rect3->setTransformOriginPoint(0, 0);
-	rect3->setRotation(angleToScene(wheel1BodyAngle));
-	rect3->setPos(positionToScene(wheel1BodyPosition));
-	mScene->addItem(rect1);
-	mScene->addItem(rect2);
-	mScene->addItem(rect3);
-	QTimer::singleShot(20, this, [this, rect1, rect2, rect3]() {
-		for (auto &&rect : {rect1, rect2, rect3}) {
-			mScene->removeItem(rect);
-			delete rect;
-		}
-	});
-
-	//		 uncomment it for watching mutual position of robot and wheels (polygon form)
-	//		path.addPolygon(mBox2DRobots[robot]->getDebuggingPolygon());
-	//		path.addPolygon(mBox2DRobots[robot]->getWheelAt(0)->mDebuggingDrawPolygon);
-	//		path.addPolygon(mBox2DRobots[robot]->getWheelAt(1)->mDebuggingDrawPolygon);
-
-	const auto &sensors = mBox2DRobots[robot]->getSensors();
-	for (auto &&sensor : sensors) {
-		const b2Vec2 position = b2Body_GetPosition(sensor.second->getBodyId());
-		QPointF scenePos = positionToScene(position);
-		path.addEllipse(scenePos, 10, 10);
-	}
-
-	static QGraphicsPathItem *debugPathBox2D = nullptr;
-	if (debugPathBox2D) {
-		mScene->removeItem(debugPathBox2D);
-		delete debugPathBox2D;
-	}
-	debugPathBox2D = new QGraphicsPathItem(path);
-	debugPathBox2D->setBrush(Qt::blue);
-	debugPathBox2D->setPen(QPen(QColor(Qt::red)));
-	debugPathBox2D->setZValue(101);
-	mScene->addItem(debugPathBox2D);
-	mScene->update();
+	mBox2DRobots[robot]->readbackGrippers();
 }
 
 void Box2DPhysicsEngine::wakeUp()
@@ -390,9 +384,21 @@ void Box2DPhysicsEngine::nextFrame()
 		auto *item = it.key();
 		auto isEnabled = b2Body_IsEnabled(mBox2DDynamicItems[item]->getBodyId());
 		if (isEnabled && mBox2DDynamicItems[item]->angleOrPositionChanged()) {
+			// Moving the item emits positionChanged, and the engine is subscribed to it (onItemDragged).
+			// Without this guard the physics would be overwritten from the old graphics pose (rotation
+			// would freeze), but unlike QSignalBlocker we keep the signal for all other listeners.
+			QScopedValueRollback<bool> guard(mSyncingItemFromPhysics, true);
 			QPointF scenePos = positionToScene(mBox2DDynamicItems[item]->getPosition());
 			item->setPos(scenePos - item->boundingRect().center());
 			item->setRotation(angleToScene(mBox2DDynamicItems[item]->getRotation()));
+		}
+	}
+
+	// Gripper jaws are kinematic and are not synced like solid items above, so push their angles read
+	// back from physics into their view items once per frame.
+	for (parts::Box2DRobot *robot : mBox2DRobots) {
+		if (robot) {
+			robot->syncGripperItems();
 		}
 	}
 }
@@ -441,6 +447,10 @@ void Box2DPhysicsEngine::itemAdded(QGraphicsItem *item)
 
 void Box2DPhysicsEngine::onItemDragged(graphicsUtils::AbstractItem *item)
 {
+	if (mSyncingItemFromPhysics) {
+		return;
+	}
+
 	// for items, that allows resizing/growing/reshaping, we should recreate box2d object
 	if (auto wallItem = qobject_cast<items::WallItem *>(item)) {
 		itemRemoved(item);

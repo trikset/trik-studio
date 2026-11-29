@@ -37,9 +37,9 @@ const qreal accelerometerConstant = 30000;
 /// G vector as it shall be shown by accelerometer in 2D model when robot stands still.
 const int g = 4065;
 
-const qreal robotWheelDiameterInPx = 16;
-const qreal robotWheelDiameterInCm = 5.6;
-const qreal pixelsInCm = robotWheelDiameterInPx / robotWheelDiameterInCm;
+constexpr qreal robotWheelDiameterInPx = 16;
+constexpr qreal robotWheelDiameterInCm = 5.6;
+constexpr qreal pixelsInCm = robotWheelDiameterInPx / robotWheelDiameterInCm;
 
 constexpr uint black = 0xFF000000;
 constexpr uint white = 0xFFFFFFFF;

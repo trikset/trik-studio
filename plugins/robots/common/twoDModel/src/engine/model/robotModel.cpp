@@ -20,6 +20,7 @@
 #include <kitBase/robotModel/robotParts/encoderSensor.h>
 #include <kitBase/robotModel/robotParts/motor.h>
 #include <kitBase/robotModel/robotParts/rangeSensor.h>
+#include <kitBase/robotModel/robotParts/servoMotor.h>
 
 #include "twoDModel/engine/model/constants.h"
 #include "twoDModel/engine/model/settings.h"
@@ -45,6 +46,7 @@ RobotModel::RobotModel(robotModel::TwoDRobotModel &robotModel, Settings *setting
 	, mAliasConfiguration(new twoDModel::model::AliasConfiguration(mRobotModel))
 	, mSensorsConfiguration(new twoDModel::model::SensorsConfiguration(metricSystem, mAliasConfiguration,
 		  robotModel.robotId(), parameters()->size(), this))
+	, mGripperConfiguration(new twoDModel::model::GripperConfiguration(metricSystem, this))
 	, mMarker(Qt::transparent)
 	, mPosStamps(positionStampsCount)
 	, mStartPositionMarker(new items::StartPosition(metricSystem, parameters()->size()))
@@ -67,6 +69,15 @@ void RobotModel::reinitMotors()
 			initMotor(static_cast<int>(wheelDiameter / 2), 0, 0, device->port(), false);
 		}
 	}
+
+	// The device configuration is applied only when a run starts, so a gripper that existed at design
+	// time may not have seeded its command yet. Give it the design-time state once; later runs keep
+	// the last commanded opening.
+	for (auto const &port : mGripperConfiguration->ports()) {
+		if (!mServoPower.contains(port)) {
+			mServoPower[port] = static_cast<int>(qBound(0.0, mGripperConfiguration->state(port), 100.0));
+		}
+	}
 }
 
 void RobotModel::reinit()
@@ -80,6 +91,8 @@ void RobotModel::reinit()
 
 void RobotModel::clear()
 {
+	mGripperConfiguration->clear();
+	mServoPower.clear();
 	reinit();
 	returnToStartMarker();
 }
@@ -128,7 +141,8 @@ void RobotModel::playSound(int timeInMs)
 
 void RobotModel::setNewMotor(int speed, int degrees, const PortInfo &port, bool breakMode)
 {
-	mMotors[port]->speed = mathUtils::Math::truncateToInterval(-100, 100, speed);
+	const auto clampedSpeed = mathUtils::Math::truncateToInterval(-100, 100, speed);
+	mMotors[port]->speed = clampedSpeed;
 	mMotors[port]->degrees = degrees;
 	mMotors[port]->isUsed = true;
 	mMotors[port]->breakMode = breakMode;
@@ -137,12 +151,44 @@ void RobotModel::setNewMotor(int speed, int degrees, const PortInfo &port, bool 
 	} else {
 		mMotors[port]->activeTimeType = DoInf;
 	}
+
+	if (isServoPort(port) || mServoPower.contains(port)) {
+		mServoPower[port] = clampedSpeed;
+	}
+}
+
+int RobotModel::motorPower(const PortInfo &port) const
+{
+	const auto servoPower = mServoPower.constFind(port);
+	if (servoPower != mServoPower.cend()) {
+		return servoPower.value();
+	}
+
+	const auto motor = mMotors.value(port);
+	return motor ? motor->speed : 0;
+}
+
+void RobotModel::setMotorPower(const PortInfo &port, int power)
+{
+	const auto clampedPower = mathUtils::Math::truncateToInterval(-100, 100, power);
+	if (isServoPort(port) || mServoPower.contains(port)) {
+		mServoPower[port] = clampedPower;
+	}
+
+	if (const auto motor = mMotors.value(port)) {
+		motor->speed = clampedPower;
+	}
 }
 
 void RobotModel::countMotorTurnover()
 {
 	for (auto &&motor : mMotors) {
 		const PortInfo &port = mMotors.key(motor);
+		if (!mMotorToEncoderPortMap.contains(port)) {
+			// Motors without an encoder (for example servos) have no turnover to count.
+			continue;
+		}
+
 		const qreal degrees = Timeline::timeInterval * motor->spoiledSpeed
 		                      * mRobotModelParameters->onePercentAngularVelocity();
 		const qreal actualDegrees = mPhysicsEngine->isRobotStuck() ? -degrees : degrees;
@@ -173,6 +219,11 @@ QSharedPointer<AliasConfiguration> RobotModel::aliasConfiguration()
 SensorsConfiguration &RobotModel::configuration()
 {
 	return *mSensorsConfiguration;
+}
+
+GripperConfiguration &RobotModel::gripperConfiguration()
+{
+	return *mGripperConfiguration;
 }
 
 const RobotModel::Wheel &RobotModel::leftWheel() const
@@ -446,6 +497,7 @@ void RobotModel::serialize(QDomElement &parent) const
 	curRobot.setAttribute("id", mRobotModel.robotId());
 	mAliasConfiguration->serialize(curRobot);
 	mSensorsConfiguration->serialize(curRobot);
+	mGripperConfiguration->serialize(curRobot);
 	serializeWheels(curRobot);
 
 	bool replaced = false;
@@ -568,9 +620,11 @@ void RobotModel::deserializeWorldModel(const QDomElement &world)
 
 void RobotModel::deserialize(const QDomElement &robotElement)
 {
+	mServoPower.clear();
 	mAliasConfiguration->deserialize(robotElement);
 	deserializeWheels(robotElement);
 	configuration().deserialize(robotElement);
+	mGripperConfiguration->deserialize(robotElement);
 	nextFragment();
 }
 
@@ -586,11 +640,13 @@ void RobotModel::onRobotReturnedOnGround()
 
 bool RobotModel::isRiding() const
 {
-	// NOLINTNEXTLINE(readability-use-anyofallof)
-	for (auto &&engine : mMotors) {
-		if (engine && engine->isUsed && engine->speed != 0)
+	for (auto const wheel : {left, right}) {
+		const auto motor = mMotors.value(mWheelsToMotorPortsMap.value(wheel));
+		if (motor && motor->isUsed && motor->speed != 0) {
 			return true;
+		}
 	}
+
 	return false;
 }
 
@@ -613,6 +669,12 @@ int RobotModel::varySpeed(const int speed) const
 {
 	const qreal ran = mathUtils::Math::gaussianNoise(varySpeedDispersion);
 	return mathUtils::Math::truncateToInterval(-100, 100, static_cast<int>(round(speed * (1 + ran))));
+}
+
+bool RobotModel::isServoPort(const PortInfo &port) const
+{
+	const auto *device = mRobotModel.configuration().device(port);
+	return device && device->deviceInfo().isA<ServoMotor>();
 }
 
 void RobotModel::serializeWheels(QDomElement &robotElement) const
