@@ -31,7 +31,7 @@ public:
 	/// @param toReplace - id list that contains ids of elements that properties should be replaced.
 	/// @param value - input value that should be contained by any property of each element.
 	/// @param newValue - string representation of value with what property values should be replaced.
-	virtual void replaceProperties(const qReal::IdList &toReplace, const QString value, const QString newValue) = 0;
+	virtual void replaceProperties(const qReal::IdList &toReplace, const QString &value, const QString &newValue) = 0;
 
 	/// Set name of the element.
 	virtual void setName(const qReal::Id &id, const QString &name) = 0;
