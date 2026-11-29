@@ -215,6 +215,9 @@ private:
 
 	int varySpeed(const int speed) const;
 
+	/// Returns true if the device configured on \a port is a servo motor.
+	bool isServoPort(const kitBase::robotModel::PortInfo &port) const;
+
 	void serializeWheels(QDomElement &robotElement) const;
 	void deserializeWheels(const QDomElement &robotElement);
 
@@ -223,6 +226,9 @@ private:
 	/// Simulated robot motors.
 	/// Has ownership.
 	QHash<kitBase::robotModel::PortInfo, QSharedPointer<Wheel>> mMotors;
+	/// Last explicitly commanded power of servo motors. Unlike Wheel::speed it is not reset on
+	/// start/stop, so an automatic power-off does not move a servo.
+	QHash<kitBase::robotModel::PortInfo, int> mServoPower;
 	/// Stores how many degrees the motor rotated on.
 	QHash<kitBase::robotModel::PortInfo, qreal> mTurnoverEngines;
 	/// Describes which wheel is driven by which motor.

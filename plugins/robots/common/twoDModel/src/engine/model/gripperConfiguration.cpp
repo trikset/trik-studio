@@ -111,7 +111,6 @@ void GripperConfiguration::serialize(QDomElement &robot) const
 					+ QString::number(mMetricSystem->toUnit(it.value().position.y())));
 		}
 		gripperElem.setAttribute("direction", QString::number(it.value().direction));
-		gripperElem.setAttribute("state", QString::number(it.value().state));
 	}
 }
 
@@ -139,7 +138,8 @@ void GripperConfiguration::deserialize(const QDomElement &robot)
 			position = mMetricSystem->toPx({x, y});
 		}
 
-		addGripper(port, position, gripperElem.attribute("direction", "0").toDouble(),
-			gripperElem.attribute("state", QString::number(defaultState)).toDouble());
+		// The jaw state is deliberately not stored in the project file; every loaded gripper starts
+		// from the default state.
+		addGripper(port, position, gripperElem.attribute("direction", "0").toDouble());
 	}
 }

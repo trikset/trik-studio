@@ -46,10 +46,12 @@ public:
 
 	QPointF position(const kitBase::robotModel::PortInfo &port) const;
 	qreal direction(const kitBase::robotModel::PortInfo &port) const;
+	/// Initial jaw state in percent, on the same scale as the servo power (0 = fully open, 100 = fully
+	/// closed). It is intentionally not stored in the project file, so loaded grippers use defaultState.
 	qreal state(const kitBase::robotModel::PortInfo &port) const;
 
-	/// Default design-time state (percent, 0 = fully open, 100 = fully closed) of a newly created
-	/// gripper. Half open keeps the gripper visually open but ready to close.
+	/// Default jaw state (percent, 0 = fully open, 100 = fully closed) of a newly created gripper.
+	/// Half open keeps the gripper visually open but ready to close.
 	static constexpr qreal defaultState = 50.0;
 
 	/// Adds a gripper on \a port (or updates an existing one). Emits gripperAdded() for a new port.

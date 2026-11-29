@@ -20,6 +20,7 @@
 #include <kitBase/robotModel/robotParts/encoderSensor.h>
 #include <kitBase/robotModel/robotParts/motor.h>
 #include <kitBase/robotModel/robotParts/rangeSensor.h>
+#include <kitBase/robotModel/robotParts/servoMotor.h>
 
 #include "twoDModel/engine/model/constants.h"
 #include "twoDModel/engine/model/settings.h"
@@ -68,6 +69,15 @@ void RobotModel::reinitMotors()
 			initMotor(static_cast<int>(wheelDiameter / 2), 0, 0, device->port(), false);
 		}
 	}
+
+	// The device configuration is applied only when a run starts, so a gripper that existed at design
+	// time may not have seeded its command yet. Give it the design-time state once; later runs keep
+	// the last commanded opening.
+	for (auto const &port : mGripperConfiguration->ports()) {
+		if (!mServoPower.contains(port)) {
+			mServoPower[port] = static_cast<int>(qBound(0.0, mGripperConfiguration->state(port), 100.0));
+		}
+	}
 }
 
 void RobotModel::reinit()
@@ -82,6 +92,7 @@ void RobotModel::reinit()
 void RobotModel::clear()
 {
 	mGripperConfiguration->clear();
+	mServoPower.clear();
 	reinit();
 	returnToStartMarker();
 }
@@ -130,7 +141,8 @@ void RobotModel::playSound(int timeInMs)
 
 void RobotModel::setNewMotor(int speed, int degrees, const PortInfo &port, bool breakMode)
 {
-	mMotors[port]->speed = mathUtils::Math::truncateToInterval(-100, 100, speed);
+	const auto clampedSpeed = mathUtils::Math::truncateToInterval(-100, 100, speed);
+	mMotors[port]->speed = clampedSpeed;
 	mMotors[port]->degrees = degrees;
 	mMotors[port]->isUsed = true;
 	mMotors[port]->breakMode = breakMode;
@@ -139,18 +151,32 @@ void RobotModel::setNewMotor(int speed, int degrees, const PortInfo &port, bool 
 	} else {
 		mMotors[port]->activeTimeType = DoInf;
 	}
+
+	if (isServoPort(port) || mServoPower.contains(port)) {
+		mServoPower[port] = clampedSpeed;
+	}
 }
 
 int RobotModel::motorPower(const PortInfo &port) const
 {
+	const auto servoPower = mServoPower.constFind(port);
+	if (servoPower != mServoPower.cend()) {
+		return servoPower.value();
+	}
+
 	const auto motor = mMotors.value(port);
 	return motor ? motor->speed : 0;
 }
 
 void RobotModel::setMotorPower(const PortInfo &port, int power)
 {
+	const auto clampedPower = mathUtils::Math::truncateToInterval(-100, 100, power);
+	if (isServoPort(port) || mServoPower.contains(port)) {
+		mServoPower[port] = clampedPower;
+	}
+
 	if (const auto motor = mMotors.value(port)) {
-		motor->speed = mathUtils::Math::truncateToInterval(-100, 100, power);
+		motor->speed = clampedPower;
 	}
 }
 
@@ -594,6 +620,7 @@ void RobotModel::deserializeWorldModel(const QDomElement &world)
 
 void RobotModel::deserialize(const QDomElement &robotElement)
 {
+	mServoPower.clear();
 	mAliasConfiguration->deserialize(robotElement);
 	deserializeWheels(robotElement);
 	configuration().deserialize(robotElement);
@@ -642,6 +669,12 @@ int RobotModel::varySpeed(const int speed) const
 {
 	const qreal ran = mathUtils::Math::gaussianNoise(varySpeedDispersion);
 	return mathUtils::Math::truncateToInterval(-100, 100, static_cast<int>(round(speed * (1 + ran))));
+}
+
+bool RobotModel::isServoPort(const PortInfo &port) const
+{
+	const auto *device = mRobotModel.configuration().device(port);
+	return device && device->deviceInfo().isA<ServoMotor>();
 }
 
 void RobotModel::serializeWheels(QDomElement &robotElement) const

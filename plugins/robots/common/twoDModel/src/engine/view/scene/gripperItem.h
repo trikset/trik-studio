@@ -37,6 +37,8 @@ namespace view {
 /// its pose lives in GripperConfiguration and its jaws are driven by the motor power on that port.
 class GripperItem : public SensorItem
 {
+	Q_OBJECT
+
 public:
 	GripperItem(graphicsUtils::AbstractCoordinateSystem *metricSystem, model::SensorsConfiguration &configuration,
 		model::GripperConfiguration &gripperConfiguration, const kitBase::robotModel::PortInfo &port);
@@ -94,7 +96,7 @@ private:
 	qreal jawAngle() const;
 
 	void drawBase(QPainter *painter) const;
-	void drawJaw(QPainter *painter, const QPointF &pivot, qreal angle, bool mirrored) const;
+	void drawJaw(QPainter *painter, QPointF pivot, qreal angle, bool mirrored) const;
 
 	model::GripperConfiguration &mGripperConfiguration;
 	const model::Image mBaseImage;

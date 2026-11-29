@@ -35,7 +35,7 @@ class Box2DGripper
 {
 public:
 	Box2DGripper(Box2DPhysicsEngine *engine, const QPolygonF &baseCollidingPolygon,
-		const model::GripperParameters &parameters, b2BodyId robotBody, const QPointF &localPos,
+		const model::GripperParameters &parameters, b2BodyId robotBody, QPointF localPos,
 		qreal localRotationDeg, int initialPower);
 	~Box2DGripper();
 
@@ -62,10 +62,10 @@ public:
 
 	/// Rigidly moves the base and both jaws by the given world shift (used when the robot is reset,
 	/// together with the wheels and sensors).
-	void translate(const b2Vec2 &shift);
+	void translate(b2Vec2 shift);
 
 	/// Rigidly rotates the base and both jaws around the given world point (robot reset).
-	void rotateAround(const b2Vec2 &pivot, qreal deltaRadians);
+	void rotateAround(b2Vec2 pivot, qreal deltaRadians);
 
 	b2BodyId baseBody() const;
 	b2BodyId upperJawBody() const;
@@ -73,7 +73,7 @@ public:
 
 	/// Rigidly moves the base (with both jaws) to the pose given by \a localPos / \a localRotationDeg
 	/// relative to the robot and re-welds it, keeping the current jaw opening.
-	void repositionToLocalPose(const QPointF &localPos, qreal localRotationDeg);
+	void repositionToLocalPose(QPointF localPos, qreal localRotationDeg);
 
 private:
 	Box2DPhysicsEngine *const mEngine; // Doesn't take ownership

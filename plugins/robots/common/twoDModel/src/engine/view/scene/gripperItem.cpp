@@ -104,14 +104,14 @@ constexpr QPointF outerTip(79.479114 * pxPerMm, 8.375029 * pxPerMm);
 }
 
 /// Bounding rectangle of the circle with the given \a center and \a radius.
-QRectF circleRect(const QPointF &center, qreal radius)
+QRectF circleRect(QPointF center, qreal radius)
 {
 	return {center.x() - radius, center.y() - radius, 2 * radius, 2 * radius};
 }
 
 /// Appends the circular arc from \a from to \a to around the known \a center to \a path.
 /// By default the minor (< 180 degrees) arc is used; \a major selects the other one.
-void appendArc(QPainterPath &path, const QPointF &center, qreal radius, const QPointF &from, const QPointF &to,
+void appendArc(QPainterPath &path, QPointF center, qreal radius, QPointF from, QPointF to,
 	bool major = false)
 {
 	const QLineF fromLine(center, from);
@@ -404,7 +404,7 @@ void GripperItem::drawBase(QPainter *painter) const
 	painter->restore();
 }
 
-void GripperItem::drawJaw(QPainter *painter, const QPointF &pivot, qreal angle, bool mirrored) const
+void GripperItem::drawJaw(QPainter *painter, QPointF pivot, qreal angle, bool mirrored) const
 {
 	if (!mJawImage.isValid()) {
 		return;

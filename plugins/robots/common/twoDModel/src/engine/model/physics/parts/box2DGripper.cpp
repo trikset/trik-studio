@@ -42,7 +42,7 @@ const qreal pxPerMm = twoDModel::pixelsInCm / 10.0;
 constexpr qreal jawJointFillMm = 1.0;
 
 /// Creates an empty body of the given type at the given scene-space pose.
-b2BodyId createBodyWithType(Box2DPhysicsEngine *engine, b2WorldId worldId, b2BodyType type, const QPointF &worldPosPx,
+b2BodyId createBodyWithType(Box2DPhysicsEngine *engine, b2WorldId worldId, b2BodyType type, QPointF worldPosPx,
 	qreal worldRotationDeg)
 {
 	auto bodyDef = b2DefaultBodyDef();
@@ -54,7 +54,7 @@ b2BodyId createBodyWithType(Box2DPhysicsEngine *engine, b2WorldId worldId, b2Bod
 	return b2CreateBody(worldId, &bodyDef);
 }
 
-void addCircleFixture(Box2DPhysicsEngine *engine, b2BodyId bodyId, const QPointF &centerPx, qreal radiusPx,
+void addCircleFixture(Box2DPhysicsEngine *engine, b2BodyId bodyId, QPointF centerPx, qreal radiusPx,
 	qreal density, qreal friction)
 {
 	b2Circle circle = {};
@@ -94,7 +94,7 @@ void addPolygonFixture(Box2DPhysicsEngine *engine, b2BodyId bodyId, const QPolyg
 	b2CreatePolygonShape(bodyId, &shapeDef, &polygon);
 }
 
-void addCapsuleFixture(Box2DPhysicsEngine *engine, b2BodyId bodyId, const QPointF &fromPx, const QPointF &toPx,
+void addCapsuleFixture(Box2DPhysicsEngine *engine, b2BodyId bodyId, QPointF fromPx, QPointF toPx,
 	qreal radiusPx, qreal density, qreal friction)
 {
 	b2Capsule capsule = {};
@@ -109,7 +109,7 @@ void addCapsuleFixture(Box2DPhysicsEngine *engine, b2BodyId bodyId, const QPoint
 	b2CreateCapsuleShape(bodyId, &shapeDef, &capsule);
 }
 
-QPointF mirrorHorizontally(const QPointF &point)
+QPointF mirrorHorizontally(QPointF point)
 {
 	return {point.x(), -point.y()};
 }
@@ -125,7 +125,7 @@ struct BandSegment {
 /// has no polygon seams or facet vertices for an object to catch on.
 QList<BandSegment> buildBandSegments(const twoDModel::model::JawGeometry &geometry, bool mirrored, int segments)
 {
-	const auto mapPoint = [mirrored](const QPointF &point) { return mirrored ? mirrorHorizontally(point) : point; };
+	const auto mapPoint = [mirrored](QPointF point) { return mirrored ? mirrorHorizontally(point) : point; };
 
 	const auto startAngle = std::atan2(geometry.bandStart.y() - geometry.clawCenter.y(),
 		geometry.bandStart.x() - geometry.clawCenter.x());
@@ -158,7 +158,7 @@ QList<BandSegment> buildBandSegments(const twoDModel::model::JawGeometry &geomet
 void addJawFixtures(Box2DPhysicsEngine *engine, b2BodyId bodyId, const twoDModel::model::JawGeometry &geometry,
 	bool mirrored, qreal density, qreal friction, int bandSlices)
 {
-	const auto mapPoint = [mirrored](const QPointF &point) { return mirrored ? mirrorHorizontally(point) : point; };
+	const auto mapPoint = [mirrored](QPointF point) { return mirrored ? mirrorHorizontally(point) : point; };
 
 	addCircleFixture(engine, bodyId, mapPoint(geometry.rootCenter), geometry.rootRadius, density, friction);
 	addCircleFixture(engine, bodyId, mapPoint(geometry.tipCenter), geometry.tipRadius, density, friction);
@@ -182,7 +182,7 @@ qreal Box2DGripper::commandedAngleDegreesForPower(int power) const
 }
 
 Box2DGripper::Box2DGripper(Box2DPhysicsEngine *engine, const QPolygonF &baseCollidingPolygon,
-	const model::GripperParameters &parameters, b2BodyId robotBody, const QPointF &localPos, qreal localRotationDeg,
+	const model::GripperParameters &parameters, b2BodyId robotBody, QPointF localPos, qreal localRotationDeg,
 	int initialPower)
 	: mEngine(engine)
 	, mParameters(parameters)
@@ -226,7 +226,7 @@ Box2DGripper::Box2DGripper(Box2DPhysicsEngine *engine, const QPolygonF &baseColl
 
 	// Hinge each jaw to the base at its pivot. At creation the jaws are aligned with the base (joint
 	// angle 0 = closed), so the upper jaw works in [0, +max] and the lower one in [-max, 0].
-	const auto hingeJaw = [&](b2BodyId jawId, const QPointF &pivotLocal, b2JointId &joint, bool upper) {
+	const auto hingeJaw = [&](b2BodyId jawId, QPointF pivotLocal, b2JointId &joint, bool upper) {
 		if (!b2Body_IsValid(jawId) || !b2Body_IsValid(mBaseId)) {
 			return;
 		}
@@ -303,7 +303,7 @@ void Box2DGripper::connectToRobot()
 	mRobotJoint = b2CreateWeldJoint(mEngine->box2DWorldId(), &def);
 }
 
-void Box2DGripper::repositionToLocalPose(const QPointF &localPos, qreal localRotationDeg)
+void Box2DGripper::repositionToLocalPose(QPointF localPos, qreal localRotationDeg)
 {
 	if (!b2Body_IsValid(mRobotBody) || !b2Body_IsValid(mBaseId)) {
 		return;
@@ -357,7 +357,7 @@ Box2DGripper::~Box2DGripper()
 	}
 }
 
-void Box2DGripper::translate(const b2Vec2 &shift)
+void Box2DGripper::translate(b2Vec2 shift)
 {
 	if (b2LengthSquared(shift) <= 0.0f) {
 		return;
@@ -374,7 +374,7 @@ void Box2DGripper::translate(const b2Vec2 &shift)
 	}
 }
 
-void Box2DGripper::rotateAround(const b2Vec2 &pivot, qreal deltaRadians)
+void Box2DGripper::rotateAround(b2Vec2 pivot, qreal deltaRadians)
 {
 	if (qAbs(deltaRadians) <= 0.0) {
 		return;

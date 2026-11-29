@@ -60,6 +60,7 @@ HEADERS += \
 	$$PWD/include/twoDModel/robotModel/parts/encoderSensor.h \
 	$$PWD/include/twoDModel/robotModel/parts/lightSensor.h \
 	$$PWD/include/twoDModel/robotModel/parts/motor.h \
+	$$PWD/include/twoDModel/robotModel/parts/servoMotor.h \
 	$$PWD/include/twoDModel/robotModel/parts/rangeSensor.h \
 	$$PWD/include/twoDModel/robotModel/parts/touchSensor.h \
 	$$PWD/include/twoDModel/robotModel/parts/gyroscope.h \
@@ -251,6 +252,7 @@ SOURCES += \
 	$$PWD/src/robotModel/parts/encoderSensor.cpp \
 	$$PWD/src/robotModel/parts/lightSensor.cpp \
 	$$PWD/src/robotModel/parts/motor.cpp \
+	$$PWD/src/robotModel/parts/servoMotor.cpp \
 	$$PWD/src/robotModel/parts/rangeSensor.cpp \
 	$$PWD/src/robotModel/parts/touchSensor.cpp \
 	$$PWD/src/robotModel/parts/gyroscope.cpp \
