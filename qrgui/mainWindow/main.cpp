@@ -24,6 +24,11 @@
 #include <qrkernel/logging.h>
 #include <qrkernel/platformInfo.h>
 
+#if defined(Q_OS_WIN)
+#include <windows.h>
+#include <tlhelp32.h>
+#endif
+
 #include "mainWindow/mainWindow.h"
 #include "thirdparty/windowsmodernstyle.h"
 
@@ -95,6 +100,37 @@ static QString versionInfo()
 	return "TRIK Studio (" + QSysInfo::buildAbi() + ") " + TRIK_STUDIO_VERSION;
 }
 
+static void logLoadedWindowsModules()
+{
+#if defined(Q_OS_WIN)
+	const HANDLE snapshot = CreateToolhelp32Snapshot(
+		TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, GetCurrentProcessId());
+	if (snapshot == INVALID_HANDLE_VALUE) {
+		QLOG_WARN() << "Failed to enumerate loaded DLLs. Windows error:" << GetLastError();
+		return;
+	}
+
+	MODULEENTRY32W module {};
+	module.dwSize = sizeof(module);
+	if (!Module32FirstW(snapshot, &module)) {
+		QLOG_WARN() << "Failed to read loaded DLL list. Windows error:" << GetLastError();
+		CloseHandle(snapshot);
+		return;
+	}
+
+	do {
+		QLOG_INFO() << "Loaded module:" << QString::fromWCharArray(module.szExePath);
+	} while (Module32NextW(snapshot, &module));
+
+	const DWORD error = GetLastError();
+	if (error != ERROR_NO_MORE_FILES) {
+		QLOG_WARN() << "Stopped enumerating loaded DLLs. Windows error:" << error;
+	}
+
+	CloseHandle(snapshot);
+#endif
+}
+
 int main(int argc, char *argv[])
 {
 	qReal::Logger logger; // uses initial temporary log target
@@ -155,6 +191,7 @@ int main(int argc, char *argv[])
 	QApplication::setStyle(QStyleFactory::create("Fusion"));
 
 	QScopedPointer<MainWindow> window(new MainWindow(fileToOpen));
+	logLoadedWindowsModules();
 	int exitCode = 0; // The window decided to not show itself, exiting now.
 
 	if (window->isVisible()) {

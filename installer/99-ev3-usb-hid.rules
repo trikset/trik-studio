@@ -1,0 +1,5 @@
+# Allow non-root users to access the Lego EV3 USB device.
+# HIDAPI/libusb
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0694", ATTRS{idProduct}=="0005", MODE="0666"
+# HIDAPI/hidraw
+KERNEL=="hidraw*", ATTRS{idVendor}=="0694", ATTRS{idProduct}=="0005", MODE="0666"

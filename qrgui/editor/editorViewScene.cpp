@@ -290,9 +290,6 @@ int EditorViewScene::launchEdgeMenu(EdgeElement *edge, NodeElement *node, QPoint
 	auto *createElemMenu = new QMenu(tr("Create new element"), edgeMenu); // deleted as child of edgeMenu
 	edgeMenu->addMenu(createElemMenu);
 
-	auto *menuSignalMapper = new QSignalMapper();
-	toDelete.append(menuSignalMapper);
-
 	QStringList targets;
 	const QStringList groups = mEditorManager.paletteGroups(node->id(), node->id());
 	const IdList elements = mEditorManager.elements(edge->id());
@@ -339,15 +336,12 @@ int EditorViewScene::launchEdgeMenu(EdgeElement *edge, NodeElement *node, QPoint
 			auto *element = new QAction(friendlyName, createElemMenu);
 			// deleted as child of createElemMenu
 			createElemMenu->addAction(element);
-			// TODO: something strange, QSignalMapper cannot be replaced with functors
-			QObject::connect(element, SIGNAL(triggered()), menuSignalMapper, SLOT(map()));
-			menuSignalMapper->setMapping(element, id.toString());
+			QObject::connect(element, &QAction::triggered, this, [this, id]() { createElement(id.toString()); });
 		}
 	}
 
 	mCreatePoint = scenePos;
 	mLastCreatedFromLinker = Id();
-	QObject::connect(menuSignalMapper, SIGNAL(mapped(const QString &)), this, SLOT(createElement(const QString &)));
 
 	if (canBeConnected) {
 		edgeMenu->addSeparator();

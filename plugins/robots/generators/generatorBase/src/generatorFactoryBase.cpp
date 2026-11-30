@@ -284,6 +284,11 @@ simple::AbstractSimpleGenerator *GeneratorFactoryBase::ifGenerator(const Id &id,
 	} else if (elementType.contains("WaitForSonarDistance")) {
 		return new WaitForSonarBlockGenerator(mRepo, customizer, id, this);
 	} else if (elementType.contains("WaitForEncoder")) {
+		if (mRepo.stringProperty(id, "TachoLimit").trimmed().isEmpty()) {
+			mErrorReporter.addError(QObject::tr("Tacho Limit must not be empty."), id);
+			return new NullGenerator(mRepo, customizer, id, this);
+		}
+
 		return new WaitForEncoderBlockGenerator(mRepo, customizer, id, this);
 	} else if (elementType.contains("WaitForSound")) {
 		return new WaitForSoundBlockGenerator(mRepo, customizer, id, this);

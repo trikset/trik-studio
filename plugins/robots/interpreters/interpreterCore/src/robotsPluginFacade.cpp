@@ -190,7 +190,17 @@ void RobotsPluginFacade::init(const qReal::PluginConfigurator &configurer)
 	mLogicalModelApi = &configurer.logicalModelApi();
 	mTextManager = &configurer.textManager();
 	mProjectManager = &configurer.projectManager();
+	connect(mTextManager, &qReal::TextManagerInterface::textChanged, this,
+		[this](qReal::text::QScintillaTextEdit *editor, bool) {
+			if (editor != mEmbeddedCodeEditor.data()) {
+				return;
+			}
+
+			const QString extension = QFileInfo(mTextManager->path(editor)).suffix().toLower();
+			saveCode(editor->text(), extension);
+		});
 	connect(mProjectManager, &qReal::ProjectManagementInterface::afterOpen, this, [=](const QString &path) {
+		mEmbeddedCodeEditor = nullptr;
 		mLogicalModelApi->mutableLogicalRepoApi().setMetaInformation("trikStudioVersion",
 			mCustomizer.productVersion());
 
@@ -215,6 +225,7 @@ void RobotsPluginFacade::init(const qReal::PluginConfigurator &configurer)
 			// TODO: need refactoring showInTextEditor(?)
 			mTextManager->showInTextEditor(codePath, QString(),
 				qReal::text::Languages::pickByExtension(codePath.suffix()));
+			mEmbeddedCodeEditor = mTextManager->code(codePath.filePath());
 			if (!activeDiagram.isNull()
 				&& mRobotModelManager.model().friendlyName().contains("2d", Qt::CaseInsensitive)) {
 				mMainWindow->activateItemOrDiagram(activeDiagram);
@@ -317,9 +328,18 @@ bool RobotsPluginFacade::interpretCode(const QString &inputs, const QString &fil
 
 void RobotsPluginFacade::saveCode(const QString &code, const QString &languageExtension)
 {
-	auto logicalRepo = &mLogicalModelApi->mutableLogicalRepoApi();
-	logicalRepo->setMetaInformation("activeCode", code);
-	logicalRepo->setMetaInformation("activeCodeLanguageExtension", languageExtension);
+	auto logicalRepo = &mLogicalModelApi->logicalRepoApi();
+	if (logicalRepo->metaInformation("activeCode").toString() == code
+		&& logicalRepo->metaInformation("activeCodeLanguageExtension").toString() == languageExtension) {
+		return;
+	}
+
+	auto mutableLogicalRepo = &mLogicalModelApi->mutableLogicalRepoApi();
+	mutableLogicalRepo->setMetaInformation("activeCode", code);
+	mutableLogicalRepo->setMetaInformation("activeCodeLanguageExtension", languageExtension);
+	if (mProjectManager->somethingOpened()) {
+		mProjectManager->setUnsavedIndicator(true);
+	}
 }
 
 void RobotsPluginFacade::connectInterpreterToActions()

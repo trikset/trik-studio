@@ -303,11 +303,16 @@ TEST_F(LuaSemanticAnalyzerTest, subarrayAssignment)
 	EXPECT_EQ(0, mErrors.size());
 }
 
-// TODO: Fix `incorrectTableElementType` test
-TEST_F(LuaSemanticAnalyzerTest, DISABLED_incorrectTableElementType)
+TEST_F(LuaSemanticAnalyzerTest, tableElementTypeGeneralization)
 {
 	auto tree = parse("a = {1}; a[0] = 1.1");
 	mAnalyzer->analyze(tree);
 
-	EXPECT_FALSE(mErrors.isEmpty());
+	ASSERT_TRUE(mErrors.isEmpty());
+
+	const auto block = as<ast::Block>(tree);
+	const auto firstAssignment = as<ast::Assignment>(block->children().first());
+	const auto tableType = mAnalyzer->type(firstAssignment->variable()).dynamicCast<Table>();
+	ASSERT_FALSE(tableType.isNull());
+	EXPECT_TRUE(tableType->elementType()->is<Float>());
 }
