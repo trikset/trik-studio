@@ -58,6 +58,7 @@
 #include <qrtext/lua/ast/block.h>
 #include <qrtext/lua/ast/indexingExpression.h>
 #include <qrtext/languageToolboxInterface.h>
+#include <qrtext/core/types/typeVariable.h>
 #include <qrtext/lua/types/integer.h>
 #include <qrtext/lua/types/float.h>
 #include <qrtext/lua/types/boolean.h>
@@ -110,6 +111,13 @@ QStringList Ev3LuaPrinter::addSuffix(const QStringList &list)
 
 Ev3RbfType Ev3LuaPrinter::toEv3Type(const QSharedPointer<qrtext::core::types::TypeExpression> &type)
 {
+	if (type->is<qrtext::core::types::TypeVariable>()) {
+		const auto typeVariable = type.dynamicCast<qrtext::core::types::TypeVariable>();
+		if (typeVariable->isResolved()) {
+			return toEv3Type(typeVariable->finalType());
+		}
+	}
+
 	if (type->is<qrtext::lua::types::Boolean>()) {
 		return Ev3RbfType::data8;
 	}
