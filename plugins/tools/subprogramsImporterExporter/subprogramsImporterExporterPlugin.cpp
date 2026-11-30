@@ -16,6 +16,7 @@
 
 #include <QtCore/QStandardPaths>
 #include <QtCore/QEventLoop>
+#include <QtCore/QSet>
 #include <QtCore/QString>
 #include <QMessageBox>
 
@@ -26,10 +27,22 @@
 
 #include "subprogramsCollectionDialog.h"
 
-const QString PROGRAM_DIRECTORY = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-const QString SUBPROGRAMS_COLLECTION_DIRECTORY = "subprogramsCollection";
-const QMap<QString, QString> KIT_ID_TO_FRIENDLY_NAME = {{"trikV62Kit", "TRIK"}, {"ev3Kit", "Lego EV3"},
-	{"nxtKit", "Lego NXT"}};
+QString programDirectory()
+{
+	return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+}
+
+QString subprogramsCollectionDirectory()
+{
+	return "subprogramsCollection";
+}
+
+const QMap<QString, QString> &kitIdToFriendlyName()
+{
+	static const QMap<QString, QString> map = {{"trikV62Kit", "TRIK"}, {"ev3Kit", "Lego EV3"},
+		{"nxtKit", "Lego NXT"}};
+	return map;
+}
 
 using namespace subprogramsImporterExporter;
 
@@ -142,6 +155,13 @@ void SubprogramsImporterExporterPlugin::importToProject() const
 		return;
 	}
 
+	if (!mRepo->isSubprogramsSave(fileName)) {
+		mMainWindowInterpretersInterface->errorReporter()->addError(
+			tr("The selected file is not a subprograms export file. Regular project saves cannot be imported"
+				" as subprograms."));
+		return;
+	}
+
 	const auto &openedDiagrams = mMainWindowInterpretersInterface->openedDiagrams();
 	QHash<QString, QVariant> oldMeta;
 	for (const auto &metaKey : mLogicalModel->logicalRepoApi().metaInformationKeys()) {
@@ -153,10 +173,10 @@ void SubprogramsImporterExporterPlugin::importToProject() const
 		mMainWindowInterpretersInterface->activateItemOrDiagram(diagram);
 	}
 	mLogicalModel->mutableLogicalRepoApi().clearMetaInformation();
-	for (const auto &metaKey : oldMeta.keys()) {
-		mLogicalModel->mutableLogicalRepoApi().setMetaInformation(metaKey, oldMeta[metaKey]);
+	for (auto it = oldMeta.cbegin(); it != oldMeta.cend(); ++it) {
+		mLogicalModel->mutableLogicalRepoApi().setMetaInformation(it.key(), it.value());
 	}
-	mProjectManager->afterOpen(mRepo->workingFile());
+	Q_EMIT mProjectManager->afterOpen(mRepo->workingFile());
 	mProjectManager->setUnsavedIndicator(true);
 
 	checkSubprogramsForUniqueNames();
@@ -171,7 +191,7 @@ void SubprogramsImporterExporterPlugin::saveToCollectionTriggered() const
 	const QString currentPath = QDir::currentPath();
 
 	// Directories are depend on kit
-	const QString path = PROGRAM_DIRECTORY + QDir::separator() + SUBPROGRAMS_COLLECTION_DIRECTORY;
+	const QString path = programDirectory() + QDir::separator() + subprogramsCollectionDirectory();
 	if (not QDir(path).exists()) {
 		QDir().mkdir(path);
 	}
@@ -212,11 +232,12 @@ void SubprogramsImporterExporterPlugin::saveToCollectionTriggered() const
 		// todo: save to independent project.... dependences????? another subprograms... needs to be copied if it was
 		// inside in selected subprogram
 		QHash<QString, qReal::IdList> toSave;
-		for (const auto &key : map.keys()) {
-			if (map[key]) {
-				qReal::IdList innerSPs = {nameToId[key]};
-				innerSubprograms(nameToId[key], innerSPs);
-				toSave.insert(collectionDirectory.path() + QDir::separator() + key + ".qrs", innerSPs);
+		for (auto it = map.cbegin(); it != map.cend(); ++it) {
+			if (it.value()) {
+				const qReal::Id &id = nameToId[it.key()];
+				qReal::IdList innerSPs = {id};
+				innerSubprograms(id, innerSPs);
+				toSave.insert(collectionDirectory.path() + QDir::separator() + it.key() + ".qrs", innerSPs);
 			}
 		}
 
@@ -236,7 +257,7 @@ void SubprogramsImporterExporterPlugin::importFromCollectionTriggered() const
 		mMainWindowInterpretersInterface->errorReporter()->addInformation(
 			tr("There are no subprograms"
 			   " in your collection for %1 robot.")
-				.arg(KIT_ID_TO_FRIENDLY_NAME.value(kitId, QString())));
+				.arg(kitIdToFriendlyName().value(kitId, QString())));
 		return;
 	}
 
@@ -254,11 +275,11 @@ void SubprogramsImporterExporterPlugin::importFromCollectionTriggered() const
 		}
 		const auto &openedDiagrams = mMainWindowInterpretersInterface->openedDiagrams();
 		const QString directoryPath =
-			PROGRAM_DIRECTORY + QDir::separator() + SUBPROGRAMS_COLLECTION_DIRECTORY + QDir::separator()
+			programDirectory() + QDir::separator() + subprogramsCollectionDirectory() + QDir::separator()
 			+ mLogicalModel->logicalRepoApi().metaInformation("lastKitId").toString() + QDir::separator();
-		for (auto const &key : map.keys()) {
-			if (map[key]) {
-				mRepo->importFromDisk(directoryPath + key + ".qrs");
+		for (auto it = map.cbegin(); it != map.cend(); ++it) {
+			if (it.value()) {
+				mRepo->importFromDisk(directoryPath + it.key() + ".qrs");
 			}
 		}
 
@@ -267,8 +288,8 @@ void SubprogramsImporterExporterPlugin::importFromCollectionTriggered() const
 			mMainWindowInterpretersInterface->activateItemOrDiagram(diagram);
 		}
 		mLogicalModel->mutableLogicalRepoApi().clearMetaInformation();
-		for (const auto &metaKey : oldMeta.keys()) {
-			mLogicalModel->mutableLogicalRepoApi().setMetaInformation(metaKey, oldMeta[metaKey]);
+		for (auto it = oldMeta.cbegin(); it != oldMeta.cend(); ++it) {
+			mLogicalModel->mutableLogicalRepoApi().setMetaInformation(it.key(), it.value());
 		}
 		Q_EMIT mProjectManager->afterOpen(mRepo->workingFile());
 		mProjectManager->setUnsavedIndicator(true);
@@ -279,7 +300,7 @@ void SubprogramsImporterExporterPlugin::importFromCollectionTriggered() const
 
 void SubprogramsImporterExporterPlugin::clearCollectionTriggered() const
 {
-	QDir dir = PROGRAM_DIRECTORY + QDir::separator() + SUBPROGRAMS_COLLECTION_DIRECTORY;
+	QDir dir = programDirectory() + QDir::separator() + subprogramsCollectionDirectory();
 	if (dir.exists()
 		&& QMessageBox::No
 			   != QMessageBox::warning(nullptr, tr("Clear the collection"),
@@ -311,7 +332,11 @@ bool SubprogramsImporterExporterPlugin::checkSubprogramsForUniqueNames() const
 		}
 	}
 
-	if (idToName.size() == idToName.values().toSet().size()) {
+	QSet<QString> uniqueNames;
+	for (auto it = idToName.cbegin(); it != idToName.cend(); ++it) {
+		uniqueNames.insert(it.value());
+	}
+	if (idToName.size() == uniqueNames.size()) {
 		return true;
 	} else {
 		mMainWindowInterpretersInterface->errorReporter()->addInformation(
@@ -339,7 +364,7 @@ void SubprogramsImporterExporterPlugin::innerSubprograms(const qReal::Id &id, qR
 
 QStringList SubprogramsImporterExporterPlugin::currentlySavedSubprograms() const
 {
-	const QString tmpPath = PROGRAM_DIRECTORY + QDir::separator() + SUBPROGRAMS_COLLECTION_DIRECTORY;
+	const QString tmpPath = programDirectory() + QDir::separator() + subprogramsCollectionDirectory();
 	const QString kit = mLogicalModel->logicalRepoApi().metaInformation("lastKitId").toString();
 	const QString path = tmpPath + QDir::separator() + kit;
 

@@ -14,6 +14,8 @@
 
 #include "projectManager.h"
 
+#include <algorithm>
+
 #include <qrkernel/logging.h>
 #include <qrutils/outFile.h>
 #include <qrutils/stringUtils.h>
@@ -98,6 +100,7 @@ bool ProjectManager::suggestToSaveChangesOrCancel()
 	return true;
 }
 
+// NOLINTNEXTLINE(google-default-arguments)
 bool ProjectManager::open(const QString &fileName)
 {
 	const QString dequotedFileName = utils::StringUtils::dequote(fileName);
@@ -125,6 +128,13 @@ bool ProjectManager::openProject(const QString &fileName)
 	Q_UNUSED(autosavePauser)
 
 	if (!fileName.isEmpty() && !saveFileExists(fileName)) {
+		return false;
+	}
+
+	if (!fileName.isEmpty() && mModels.repoControlApi().isSubprogramsSave(fileName)) {
+		showMessage(tr("Can`t open project file"),
+			tr("The selected file is a subprograms export, not a regular project save. "
+				"Use 'Subprograms -> Import from file' to import it."));
 		return false;
 	}
 
@@ -263,20 +273,20 @@ bool ProjectManager::checkVersions()
 bool ProjectManager::checkForUnknownElements()
 {
 	const IdList allElements = mModels.logicalModelAssistApi().children(Id::rootId());
-	for (const Id &element : allElements) {
+	return std::all_of(allElements.cbegin(), allElements.cend(), [this](const Id &element) {
 		const bool isElementKnown =
 			mModels.logicalModelAssistApi().editorManagerInterface().hasElement(element.type());
-		if (!isElementKnown) {
-			const QString errorMessage =
-				tr("This project contains unknown element %1 and thus can`t be opened. "
-				   "Probably it was created by old or incorrectly working version of QReal.")
-					.arg(element.toString());
-			showMessage(tr("Can`t open project file"), errorMessage);
-			return false;
+		if (isElementKnown) {
+			return true;
 		}
-	}
 
-	return true;
+		const QString errorMessage =
+			tr("This project contains unknown element %1 and thus can`t be opened. "
+			   "Probably it was created by old or incorrectly working version of QReal.")
+				.arg(element.toString());
+		showMessage(tr("Can`t open project file"), errorMessage);
+		return false;
+	});
 }
 
 void ProjectManager::refreshApplicationStateAfterSave()

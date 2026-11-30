@@ -15,6 +15,8 @@
 #include "repoApi.h"
 #include "private/repository.h"
 
+#include <QtCore/QFile>
+
 using namespace qrRepo;
 using namespace qrRepo::details;
 using namespace qReal;
@@ -62,7 +64,7 @@ qReal::IdList RepoApi::elementsByPropertyContent(const QString &propertyContent,
 	return mRepository->elementsByPropertyContent(propertyContent, sensitivity, regExpression);
 }
 
-void RepoApi::replaceProperties(const qReal::IdList &toReplace, const QString value, const QString newValue)
+void RepoApi::replaceProperties(const qReal::IdList &toReplace, const QString &value, const QString &newValue)
 {
 	mRepository->replaceProperties(toReplace, value, newValue);
 }
@@ -108,7 +110,7 @@ void RepoApi::removeElement(const Id &id)
 	}
 
 	if (hasProperty(id, "links")) {
-		const IdList links = property(id, "links").value<IdList>();
+		const auto links = property(id, "links").value<IdList>();
 		for (const Id &link : links) {
 			if (mRepository->exist(link)) {
 				if (hasProperty(link, "from") && property(link, "from").value<Id>() == id) {
@@ -125,14 +127,14 @@ void RepoApi::removeElement(const Id &id)
 	removeLinkEnds("to", id);
 
 	if (hasProperty(id, "outgoingExplosions")) {
-		const IdList explosions = property(id, "outgoingExplosions").value<IdList>();
+		const auto explosions = property(id, "outgoingExplosions").value<IdList>();
 		for (const Id &target : explosions) {
 			removeExplosion(id, target);
 		}
 	}
 
 	if (hasProperty(id, "incomingExplosions")) {
-		const IdList explosions = property(id, "incomingExplosions").value<IdList>();
+		const auto explosions = property(id, "incomingExplosions").value<IdList>();
 		for (const Id &source : explosions) {
 			if (exist(source)) {
 				removeExplosion(source, id);
@@ -167,7 +169,7 @@ void RepoApi::setParent(const Id &id, const Id &parent)
 
 IdList RepoApi::links(const Id &id, const QString &direction) const
 {
-	const IdList links = mRepository->property(id, "links").value<IdList>();
+	const auto links = mRepository->property(id, "links").value<IdList>();
 	IdList result;
 	for (const Id &link : links) {
 		if (mRepository->exist(link) && mRepository->property(link, direction).value<Id>() == id) {
@@ -430,6 +432,19 @@ bool RepoApi::saveDiagramsById(QHash<QString, IdList> const &diagramIds)
 	return mRepository->saveDiagramsById(diagramIds);
 }
 
+bool RepoApi::isSubprogramsSave(const QString &fileName) const
+{
+	try {
+		Serializer serializer(fileName);
+		serializer.decompressFile(fileName);
+		const QString rootPath = serializer.workingDirectory()
+				+ "/tree/logical/ROOT_ID/ROOT_ID/ROOT_ID/ROOT_ID";
+		return !QFile::exists(rootPath);
+	} catch (...) {
+		return false;
+	}
+}
+
 void RepoApi::importFromDisk(const QString &importedFile)
 {
 	mRepository->importFromDisk(importedFile);
@@ -468,7 +483,7 @@ void RepoApi::addToIdList(const Id &target, const QString &listName, const Id &d
 		return;
 	}
 
-	IdList list = mRepository->property(target, listName).value<IdList>();
+	auto list = mRepository->property(target, listName).value<IdList>();
 
 	// Values in the list must be unique.
 	if (list.contains(data)) {
@@ -491,7 +506,7 @@ void RepoApi::removeFromList(const Id &target, const QString &listName, const Id
 		return;
 	}
 
-	IdList list = mRepository->property(target, listName).value<IdList>();
+	auto list = mRepository->property(target, listName).value<IdList>();
 	IdList temporaryRemovedList = mRepository->temporaryRemovedLinksAt(target, direction);
 	if (listName == "links" && list.contains(data)) {
 		temporaryRemovedList.append(data);
@@ -505,7 +520,7 @@ void RepoApi::removeFromList(const Id &target, const QString &listName, const Id
 
 Id RepoApi::otherEntityFromLink(const Id &linkId, const Id &firstNode) const
 {
-	const Id fromId = from(linkId);
+	Id fromId = from(linkId);
 	if (fromId != firstNode) {
 		return fromId;
 	} else {
@@ -539,6 +554,7 @@ IdList RepoApi::graphicalElements(const Id &type) const
 	return result;
 }
 
+// NOLINTNEXTLINE(google-default-arguments)
 IdList RepoApi::elementsByType(const QString &type, bool sensitivity, bool regExpression) const
 {
 	const Qt::CaseSensitivity caseSensitivity = sensitivity ? Qt::CaseSensitive : Qt::CaseInsensitive;

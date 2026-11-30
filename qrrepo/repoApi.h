@@ -36,7 +36,7 @@ public:
 	/// @param toReplace Id list that contains ids of elements that properties should be replaced.
 	/// @param value Input value that should be contained by any property of each element.
 	/// @param newValue String representation of value with what property values should be replaced.
-	void replaceProperties(const qReal::IdList &toReplace, const QString value, const QString newValue) override;
+	void replaceProperties(const qReal::IdList &toReplace, const QString &value, const QString &newValue) override;
 
 	qReal::Id copy(const qReal::Id &src) override;
 
@@ -127,6 +127,8 @@ public:
 
 	bool exterminate() override;
 
+	bool isSubprogramsSave(const QString &fileName) const override;
+
 	/// RepoApi's wrapper for Repository.importFromDisk
 	/// @param importedFile - file to be imported
 	void importFromDisk(const QString &importedFile) override;
@@ -152,6 +154,7 @@ public:
 	qReal::Id logicalId(const qReal::Id &id) const override;
 
 	/// Returns all elements with .element() == type
+	// NOLINTNEXTLINE(google-default-arguments)
 	qReal::IdList elementsByType(const QString &type, bool sensitivity = false,
 		bool regExpression = false) const override;
 	int elementsCount() const override;
@@ -172,9 +175,10 @@ public:
 	void setMetaInformation(const QString &key, const QVariant &info) override;
 	void clearMetaInformation() override;
 
+	RepoApi(const RepoApi &other) = delete; // Copying is not allowed.
+	RepoApi &operator=(const RepoApi &) = delete; // Assigning is not allowed.
+
 private:
-	RepoApi(const RepoApi &other); // Copying is not allowed.
-	RepoApi &operator=(const RepoApi &); // Assigning is not allowed.
 
 	void addToIdList(const qReal::Id &target, const QString &listName, const qReal::Id &data,
 		const QString &direction = QString());
