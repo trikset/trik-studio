@@ -16,6 +16,7 @@
 
 #include <QtCore/QSignalMapper>
 #include <QtGui/QPainter>
+#include <QtGui/QResizeEvent>
 #include <QtWidgets/QInputDialog>
 #include <QtWidgets/QScrollArea>
 
@@ -45,6 +46,7 @@ StartWidget::StartWidget(MainWindow *mainWindow, ProjectManager *projectManager,
 	mainLayout->addWidget(mainWidget, 10);
 	mainLayout->addStretch(1);
 	setLayout(mainLayout);
+	updateResponsiveLayout();
 }
 
 QWidget *StartWidget::createMainWidget()
@@ -58,20 +60,21 @@ QWidget *StartWidget::createMainWidget()
 
 	auto *mainLayout = new QVBoxLayout;
 	mainLayout->setSpacing(20);
-	auto *contentsLayout = new QHBoxLayout;
+	mContentsLayout = new QBoxLayout(QBoxLayout::LeftToRight);
 
 	mainLayout->addWidget(header);
-	mainLayout->addLayout(contentsLayout);
+	mainLayout->addLayout(mContentsLayout);
 	mainLayout->setStretch(1, 10);
 	if (mRecentProjectsWidget) {
-		contentsLayout->addWidget(mRecentProjectsWidget);
+		mContentsLayout->addWidget(mRecentProjectsWidget);
 	}
 
-	contentsLayout->addWidget(projectsManagement);
-	contentsLayout->addWidget(new QWidget());
-	contentsLayout->setStretch(0, 2);
-	contentsLayout->setStretch(1, 2);
-	contentsLayout->setStretch(2, 3);
+	mContentsLayout->addWidget(projectsManagement);
+	mContentsSpacer = new QWidget;
+	mContentsLayout->addWidget(mContentsSpacer);
+	mContentsLayout->setStretch(0, 2);
+	mContentsLayout->setStretch(1, 2);
+	mContentsLayout->setStretch(2, 3);
 
 	result->setLayout(mainLayout);
 	return result;
@@ -82,25 +85,24 @@ QWidget *StartWidget::createHeader()
 	auto *const appName = new QLabel(BrandManager::applicationName());
 	appName->setStyleSheet(BrandManager::styles()->startTabLabelLevel1Style());
 
-	auto *const appLogo = new QLabel;
-	appLogo->setFixedSize(300, 150);
-	appLogo->setScaledContents(false);
-	appLogo->setPixmap(QPixmap::fromImage(BrandManager::applicationLogo())
-			.scaled(appLogo->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+	mAppLogo = new QLabel;
+	mAppLogo->setFixedSize(300, 150);
+	mAppLogo->setScaledContents(false);
+	mApplicationLogo = QPixmap::fromImage(BrandManager::applicationLogo());
 
 	auto *const logoLayout = new QVBoxLayout;
 	logoLayout->addWidget(appName);
 	logoLayout->addStretch();
 
-	auto *const headerLayout = new QHBoxLayout;
-	headerLayout->addLayout(logoLayout);
-	headerLayout->addStretch();
-	headerLayout->addWidget(appLogo);
+	mHeaderLayout = new QBoxLayout(QBoxLayout::LeftToRight);
+	mHeaderLayout->addLayout(logoLayout);
+	mHeaderLayout->addStretch();
+	mHeaderLayout->addWidget(mAppLogo);
 
 	auto *const header = new QWidget;
 	header->setObjectName("header");
 	header->setStyleSheet(BrandManager::styles()->startTabHeaderBackgroundStyle());
-	header->setLayout(headerLayout);
+	header->setLayout(mHeaderLayout);
 
 	return header;
 }
@@ -413,4 +415,26 @@ void StartWidget::paintEvent(QPaintEvent *event)
 	styleOption.initFrom(this);
 	QPainter painter(this);
 	style()->drawPrimitive(QStyle::PE_Widget, &styleOption, &painter, this);
+}
+
+void StartWidget::resizeEvent(QResizeEvent *event)
+{
+	QWidget::resizeEvent(event);
+	updateResponsiveLayout();
+}
+
+void StartWidget::updateResponsiveLayout()
+{
+	const bool narrow = width() < 760;
+	mContentsLayout->setDirection(narrow ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+	mContentsSpacer->setVisible(!narrow);
+	mHeaderLayout->setDirection(width() < 560 ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+
+	const QSize maximumLogoSize(qBound(80, width() / 3, 300), 150);
+	const QPixmap scaledLogo =
+		mApplicationLogo.scaled(maximumLogoSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+	if (!scaledLogo.isNull()) {
+		mAppLogo->setFixedSize(scaledLogo.size());
+		mAppLogo->setPixmap(scaledLogo);
+	}
 }

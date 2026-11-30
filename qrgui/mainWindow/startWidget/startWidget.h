@@ -17,6 +17,7 @@
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QLabel>
+#include <QtGui/QPixmap>
 
 #include "mainWindow/projectManager/projectManagerWrapper.h"
 
@@ -59,12 +60,19 @@ private:
 	void centralizeButton(QPushButton *const styledButton);
 
 	void paintEvent(QPaintEvent *event) override;
+	void resizeEvent(QResizeEvent *event) override;
+	void updateResponsiveLayout();
 
 	MainWindow *mMainWindow; // Doesn't have ownership.
 	ProjectManager *mProjectManager; // Doesn't have ownership.
 	int mProjectListSize {-1};
 
+	QBoxLayout *mHeaderLayout {};
+	QBoxLayout *mContentsLayout {};
 	QBoxLayout *mProjectsManagementLayout {}; // Has ownership.
+	QPixmap mApplicationLogo;
+	QLabel *mAppLogo {};
+	QWidget *mContentsSpacer {};
 	QWidget *mRecentProjectsWidget {}; // Has ownership.
 	QPushButton *mNewProjectButton {}; // Has ownership.
 	QPushButton *mOpenProjectButton {}; // Has ownership.
