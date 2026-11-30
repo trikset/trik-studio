@@ -34,8 +34,11 @@ QString const settingChangesFileName = "/settingChanges.txt";
 QString const uxInfoDirName = "usabilityFiles";
 
 UXInfo::UXInfo()
+	: mStatus(qReal::SettingsManager::value("collectErgonomicValues").toBool()
+		|| qReal::SettingsManager::value("usabilityTestingMode").toBool())
+	, mNotEnoughDiskSpace(false)
 {
-	if (qReal::SettingsManager::value("usabilityTestingMode").toBool()) {
+	if (mStatus) {
 		QString const dir = QApplication::applicationDirPath() + "/" + uxDir;
 		if (!QDir(dir).exists()) {
 			QDir(dir).mkpath(dir);
