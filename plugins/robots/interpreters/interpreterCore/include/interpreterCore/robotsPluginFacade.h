@@ -15,6 +15,7 @@
 #pragma once
 
 #include <QtCore/QObject>
+#include <QtCore/QPointer>
 #include <QtCore/QScopedPointer>
 
 #include <qrutils/watchListWindow.h>
@@ -33,6 +34,12 @@
 #include "textLanguage/robotsBlockParser.h"
 #include "interpreterCore/managers/paletteUpdateManager.h"
 #include "interpreterCore/interpreter/details/sensorVariablesUpdater.h"
+
+namespace qReal {
+namespace text {
+class QScintillaTextEdit;
+}
+}
 
 namespace interpreterCore {
 
@@ -138,6 +145,7 @@ private:
 	qReal::LogicalModelAssistInterface *mLogicalModelApi {};
 	qReal::TextManagerInterface *mTextManager {};
 	qReal::ProjectManagementInterface *mProjectManager {};
+	QPointer<qReal::text::QScintillaTextEdit> mEmbeddedCodeEditor;
 
 	qReal::gui::MainWindowInterpretersInterface *mMainWindow {};
 
