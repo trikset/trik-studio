@@ -87,7 +87,14 @@ void TwoDModelEngineFacade::init(const kitBase::EventsForKitPluginInterface &eve
 		}
 
 		if (!worldModel.firstChild().isNull()) {
-			worldModel.firstChild().appendChild(blobs.firstChild().firstChild());
+			const QDomNode worldRoot = worldModel.firstChild();
+			const QDomNode blobsRoot = blobs.firstChild();
+			if (!blobsRoot.isNull()) {
+				const QDomNode blobsData = blobsRoot.firstChild();
+				if (!blobsData.isNull()) {
+					worldRoot.appendChild(blobsData.cloneNode());
+				}
+			}
 		}
 
 		mView->loadTemplatesXmls();
