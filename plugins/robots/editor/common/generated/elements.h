@@ -1400,7 +1400,7 @@ public:
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr(""));
 		QSharedPointer<qReal::LabelProperties> label_1(
-			new qReal::LabelProperties(1, 0.205882, 0.0588235, "name", false, 0));
+			new qReal::LabelProperties(1, 0.205882, 0.0588235, "name", true, 0));
 		label_1->setBackground(Qt::white);
 		label_1->setScalingX(false);
 		label_1->setScalingY(false);
