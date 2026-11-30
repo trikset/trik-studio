@@ -754,6 +754,11 @@ void TwoDModelWidget::saveWorldModelToRepo()
 	Q_EMIT mModel.modelChanged(generateWorldModelXml());
 }
 
+void TwoDModelWidget::undoRedoCompleted()
+{
+	saveWorldModelToRepo();
+}
+
 void TwoDModelWidget::saveBlobsToRepo()
 {
 	Q_EMIT mModel.blobsChanged(generateBlobsXml());

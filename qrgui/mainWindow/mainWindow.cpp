@@ -284,6 +284,9 @@ void MainWindow::connectActions()
 			mUi->actionRedo->setEnabled(area->isRedoAvailable());
 		} else {
 			mController->undo();
+			if (mCurrentEditor) {
+				mCurrentEditor->undoRedoCompleted();
+			}
 		}
 	});
 	connect(mUi->actionRedo, &QAction::triggered, this, [this]() {
@@ -294,6 +297,9 @@ void MainWindow::connectActions()
 			mUi->actionRedo->setEnabled(area->isRedoAvailable());
 		} else {
 			mController->redo();
+			if (mCurrentEditor) {
+				mCurrentEditor->undoRedoCompleted();
+			}
 		}
 	});
 
