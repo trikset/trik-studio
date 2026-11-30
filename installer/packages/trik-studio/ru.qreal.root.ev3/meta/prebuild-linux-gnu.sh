@@ -21,6 +21,7 @@ rm -rf "$PWD"/../data/plugins/
 mkdir -p "$PWD"/../data/resources/examples/
 
 rsync -av --remove-source-files "$PWD"/../data/examples/ "$PWD"/../data/resources/examples/
+cp "$PWD"/../../../../99-ev3-usb-hid.rules "$PWD"/../data/
 
 cd "$PWD"/../data/lib/
 ln -svf libusb-1.0.so libusb-1.0.so.0
