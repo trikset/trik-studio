@@ -166,7 +166,11 @@ void LuaSemanticAnalyzer::analyzeNode(const QSharedPointer<core::ast::Node> &nod
 		const auto tableConstructor = as<ast::TableConstructor>(node);
 		QSharedPointer<core::types::TypeExpression> elementType;
 		if (tableConstructor->initializers().isEmpty()) {
-			elementType = any();
+			// Rechecking a constructor must preserve the constraints learned from indexed writes.
+			if (type(node)->is<types::Table>()) {
+				return;
+			}
+			elementType = QSharedPointer<core::types::TypeVariable>::create(any());
 		} else {
 			const auto firstInitializer = tableConstructor->initializers().first();
 			elementType = type(as<ast::FieldInitialization>(firstInitializer)->value());
@@ -180,7 +184,7 @@ void LuaSemanticAnalyzer::analyzeNode(const QSharedPointer<core::ast::Node> &nod
 		const auto indexingExpression = as<ast::IndexingExpression>(node);
 		const auto table = indexingExpression->table();
 		if (type(table)->is<types::Table>()) {
-			const auto tableElementType = as<types::Table>(type(table))->elementType();
+			const auto tableElementType = as<types::Table>(type(table))->elementTypeExpression();
 			assign(node, tableElementType);
 		} else {
 			/// It's a table, but we see it for the first time so know nothing about it.
@@ -291,6 +295,14 @@ void LuaSemanticAnalyzer::constrainAssignment(const QSharedPointer<core::ast::No
 	}
 
 	const auto needGeneralize = needGeneralization();
+	// A table cannot contain its own element type variable (directly or through a nested table).
+	for (auto table = rhsType->finalType().dynamicCast<types::Table>(); table;
+		table = table->elementType().dynamicCast<types::Table>()) {
+		if (table->elementTypeExpression() == lhsType) {
+			reportError(operation, QObject::tr("Recursive table types are not supported."));
+			return;
+		}
+	}
 	lhsType->constrainAssignment(rhsType, generalizationsTable(), &wasCoercion, needGeneralize);
 	if (lhsType->isEmpty()) {
 		reportError(operation, QObject::tr("Left and right operand have mismatched types."));
