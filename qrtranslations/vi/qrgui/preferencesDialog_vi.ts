@@ -2,6 +2,29 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="vi_VN">
 <context>
+    <name>FontSettingsWidget</name>
+    <message>
+        <source>Fonts</source>
+        <translation>Phông chữ</translation>
+    </message>
+    <message>
+        <source>%1:</source>
+        <translation>%1:</translation>
+    </message>
+    <message>
+        <source>Choose Font...</source>
+        <translation>Chọn phông chữ...</translation>
+    </message>
+    <message>
+        <source>Diagram labels</source>
+        <translation>Nhãn trên sơ đồ</translation>
+    </message>
+    <message>
+        <source>Code editor</source>
+        <translation>Trình soạn thảo mã</translation>
+    </message>
+</context>
+<context>
     <name>PreferencesBehaviourPage</name>
     <message>
         <source>User Interface</source>
@@ -108,18 +131,6 @@
 </context>
 <context>
     <name>PreferencesEditorPage</name>
-    <message>
-        <source>Font</source>
-        <translation>Phông chữ</translation>
-    </message>
-    <message>
-        <source>Use some of system fonts</source>
-        <translation>Sử dụng phông chữ hệ thống</translation>
-    </message>
-    <message>
-        <source>Choose Font</source>
-        <translation>Chọn phông chữ</translation>
-    </message>
     <message>
         <source>Grid</source>
         <translation>Lưới</translation>
