@@ -26,11 +26,11 @@ HEADERS += \
 
 SOURCES += \
 	$$PWD/brandManager.cpp \
+	$$PWD/fonts.cpp \
 	$$PWD/styles.cpp \
 
 RESOURCES += \
-	$$PWD/fonts/fonts.qrc \
-	$$PWD/styles/styles.qrc \
+	$$PWD/styles/styles.qrc
 
 QT += widgets
 
