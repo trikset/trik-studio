@@ -20,6 +20,7 @@ BrandManager::BrandManager()
 	: mFonts(new Fonts)
 	, mStyles(new Styles(*mFonts))
 {
+	Fonts::registerApplicationFonts();
 }
 
 BrandManager &BrandManager::instance()
