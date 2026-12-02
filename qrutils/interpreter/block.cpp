@@ -13,7 +13,7 @@
  * limitations under the License. */
 
 #include <qrutils/interpreter/block.h>
-
+#include <QCoreApplication>
 #include <QsLog.h>
 #include <qrtext/languageToolboxInterface.h>
 #include <qrtext/lua/types/string.h>
@@ -109,7 +109,7 @@ void Block::interpret(Thread *thread)
 	if (mState == failed) {
 		return;
 	}
-
+	QCoreApplication::processEvents();
 	mState = running;
 	mThread = thread;
 	if (initNextBlocks()) {
