@@ -72,6 +72,18 @@ void StyledButton::bindHighlightedOnHover(QWidget *const widget)
 	mChildren << widget;
 }
 
+QSize StyledButton::sizeHint() const
+{
+	const QSize result = QPushButton::sizeHint();
+	return layout() ? result.expandedTo(layout()->sizeHint()) : result;
+}
+
+QSize StyledButton::minimumSizeHint() const
+{
+	const QSize result = QPushButton::minimumSizeHint();
+	return layout() ? result.expandedTo(layout()->minimumSize()) : result;
+}
+
 void StyledButton::enterEvent(QEvent *event)
 {
 	QPushButton::enterEvent(event);

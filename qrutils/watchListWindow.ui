@@ -16,12 +16,6 @@
     <verstretch>0</verstretch>
    </sizepolicy>
   </property>
-  <property name="minimumSize">
-   <size>
-    <width>281</width>
-    <height>217</height>
-   </size>
-  </property>
   <property name="maximumSize">
    <size>
     <width>524287</width>
