@@ -52,7 +52,7 @@ public Q_SLOTS:
 
 public:
 	bool openEmptyWithSuggestToSaveChanges() override;
-	bool open(const QString &fileName = QString()) override;
+	bool open(const QString &fileName = QString()) override; // NOLINT(google-default-arguments)
 	bool suggestToSaveChangesOrCancel() override;
 	void reinitAutosaver();
 	bool somethingOpened() const override;
@@ -86,6 +86,8 @@ protected:
 
 	virtual bool checkVersions();
 	bool checkForUnknownElements();
+
+	bool checkSaveFileVersion(const QString &fileName);
 
 	virtual void refreshApplicationStateAfterSave();
 	virtual void refreshApplicationStateAfterOpen();

@@ -14,6 +14,9 @@
 
 #pragma once
 
+#include <QtCore/QHash>
+#include <QtCore/QVariant>
+
 #include <qrkernel/roles.h>
 
 namespace qrRepo {
@@ -44,6 +47,11 @@ public:
 	/// Returns true if the given save file is a subprograms export (it has no ROOT object).
 	/// @param fileName - save file to check
 	virtual bool isSubprogramsSave(const QString &fileName) const = 0;
+
+	/// Reads meta information from the given save file without opening it.
+	/// Returns an empty hash if the file cannot be read.
+	/// @param fileName - save file to read
+	virtual QHash<QString, QVariant> savedMetaInformation(const QString &fileName) const = 0;
 
 	/// virtual, for import *.qrs file into current project
 	/// @param importedFile - file to be imported

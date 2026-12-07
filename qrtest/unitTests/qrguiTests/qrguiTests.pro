@@ -28,3 +28,5 @@ INCLUDEPATH += \
 include(modelsTests/modelsTests.pri)
 
 include(helpers/helpers.pri)
+
+SOURCES += 	$$PWD/systemFacadeTests/versionsConverterManagerTest.cpp 

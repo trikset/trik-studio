@@ -34,6 +34,9 @@
 using namespace qrRepo;
 using namespace qrRepo::details;
 
+// qrRepo exceptions derive from qReal::Exception, not from std::exception.
+// NOLINTBEGIN(hicpp-exception-baseclass)
+
 void FolderCompressor::compressFolder(const QString &sourceFolder, const QString &destinationFile)
 {
 	if (!QDir(sourceFolder).exists()) {
@@ -63,6 +66,16 @@ void FolderCompressor::decompressFolder(const QString &sourceFile, const QString
 	} else {
 		decompressFolderOld(sourceFile, destinationFolder);
 	}
+}
+
+bool FolderCompressor::decompressFile(const QString &sourceFile, const QString &fileName,
+	const QString &destinationFolder)
+{
+	if (!QFile(sourceFile).exists() || !QDir().mkpath(destinationFolder)) {
+		return false;
+	}
+
+	return !JlCompress::extractFile(sourceFile, fileName, destinationFolder + "/" + fileName).isEmpty();
 }
 
 void FolderCompressor::decompressFolderOld(const QString &sourceFile, const QString &destinationFolder)
@@ -122,3 +135,5 @@ void FolderCompressor::decompressFolderOld(const QString &sourceFile, const QStr
 
 	file.close();
 }
+
+// NOLINTEND(hicpp-exception-baseclass)
