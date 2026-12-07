@@ -8,8 +8,8 @@ pull_request_rules:
       - "#commented-reviews-by=0"  # no discussion happened in reviews
       - "#changes-requested-reviews-by=0" # no more changes were requested
 #      - "#status-success = 6" # all checks succeeded
-      - status-success="Mergeable"
-      - status-success="CodeFactor"
+      - check-success="Mergeable"
+      - check-success="CodeFactor"
 
     actions:
       merge:
