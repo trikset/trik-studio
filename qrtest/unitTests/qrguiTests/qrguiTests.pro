@@ -27,4 +27,6 @@ INCLUDEPATH += \
 
 include(modelsTests/modelsTests.pri)
 
+include(mainWindowTests/mainWindowTests.pri)
+
 include(helpers/helpers.pri)
