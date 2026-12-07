@@ -35,18 +35,6 @@ PaletteTreeWidget::PaletteTreeWidget(PaletteTree &palette, MainWindow &mainWindo
 	mEditorManager = &editorManagerProxy;
 }
 
-bool PaletteTreeWidget::readyToRefresh()
-{
-	for (auto &draggableElement : mDraggableElements) {
-		if (!draggableElement->getReadyForDelete()) {
-			connect(draggableElement, &DraggableElement::signalReadyForDelete, this,
-				&PaletteTreeWidget::signalReadyToRefresh);
-			return false;
-		}
-	}
-	return true;
-}
-
 void PaletteTreeWidget::addGroups(QList<QPair<QString, QList<PaletteElement>>> &groups,
 	QMap<QString, QString> const &descriptions, bool hideIfEmpty, const QString &diagramFriendlyName, bool sort)
 {
@@ -54,7 +42,6 @@ void PaletteTreeWidget::addGroups(QList<QPair<QString, QList<PaletteElement>>> &
 	mPaletteElements.clear();
 	mElementsSet.clear();
 	mItemsVisible.clear();
-	mDraggableElements.clear();
 
 	if (groups.isEmpty() && hideIfEmpty) {
 		hide();
@@ -97,12 +84,11 @@ void PaletteTreeWidget::addGroups(QList<QPair<QString, QList<PaletteElement>>> &
 void PaletteTreeWidget::addItemType(const PaletteElement &data, QTreeWidgetItem *parent)
 {
 	auto *leaf = new QTreeWidgetItem;
-	auto *element = new DraggableElement(mMainWindow, data, mPaletteTree.iconsView(), *mEditorManager);
+	auto *element = new DraggableElement(mMainWindow, mPaletteTree, data, mPaletteTree.iconsView(), *mEditorManager);
 
 	mElementsSet.insert(data);
 	mPaletteElements.insert(data.id(), element);
 	mPaletteItems.insert(data.id(), leaf);
-	mDraggableElements.append(element);
 
 	parent->addChild(leaf);
 	setItemWidget(leaf, 0, element);
@@ -123,7 +109,7 @@ void PaletteTreeWidget::addItemsRow(QList<PaletteElement> const &items, QTreeWid
 		auto *layout = new QHBoxLayout;
 		int count = mPaletteTree.itemsCountInARow();
 		for (; it != items.end() && --count > 0; ++it) {
-			auto *element = new DraggableElement(mMainWindow, *it, true, *mEditorManager);
+			auto *element = new DraggableElement(mMainWindow, mPaletteTree, *it, true, *mEditorManager);
 			element->setToolTip((*it).description());
 			layout->addWidget(element, count > 0 ? 50 : 0);
 		}
@@ -238,8 +224,8 @@ void PaletteTreeWidget::setElementVisible(const Id &metatype, bool visible)
 
 void PaletteTreeWidget::setVisibleForAllElements(bool visible)
 {
-	for (const Id &element : mPaletteElements.keys()) {
-		setElementVisible(element, visible);
+	for (auto it = mPaletteElements.cbegin(); it != mPaletteElements.cend(); ++it) {
+		setElementVisible(it.key(), visible);
 	}
 }
 
@@ -252,7 +238,7 @@ void PaletteTreeWidget::setElementEnabled(const Id &metatype, bool enabled)
 
 void PaletteTreeWidget::setEnabledForAllElements(bool enabled)
 {
-	for (QWidget *const element : mPaletteElements.values()) {
+	for (QWidget *const element : qAsConst(mPaletteElements)) {
 		element->setEnabled(enabled);
 	}
 }
