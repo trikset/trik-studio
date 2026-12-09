@@ -76,6 +76,7 @@ HEADERS += \
 	$$PWD/src/engine/view/scene/fakeScene.h \
 	$$PWD/src/engine/view/scene/robotItem.h \
 	$$PWD/src/engine/view/scene/sensorItem.h \
+	$$PWD/src/engine/view/scene/portItem.h \
 	$$PWD/src/engine/view/scene/rangeSensorItem.h \
 	$$PWD/src/engine/view/scene/lidarSensorItem.h \
 	$$PWD/src/engine/view/parts/palette.h \
@@ -160,6 +161,7 @@ SOURCES += \
 	$$PWD/src/engine/view/scene/fakeScene.cpp \
 	$$PWD/src/engine/view/scene/robotItem.cpp \
 	$$PWD/src/engine/view/scene/sensorItem.cpp \
+	$$PWD/src/engine/view/scene/portItem.cpp \
 	$$PWD/src/engine/view/scene/rangeSensorItem.cpp \
 	$$PWD/src/engine/view/scene/lidarSensorItem.cpp \
 	$$PWD/src/engine/view/parts/palette.cpp \
