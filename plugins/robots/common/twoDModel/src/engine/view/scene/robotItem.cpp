@@ -110,6 +110,16 @@ void RobotItem::drawItem(QPainter *painter, const QStyleOptionGraphicsItem *opti
 
 void RobotItem::drawExtractionForItem(QPainter *painter)
 {
+	if (!isSelected()) {
+		for (QGraphicsItem *child : childItems()) {
+			if (auto *item = dynamic_cast<graphicsUtils::AbstractItem *>(child)) {
+				if (item->isHovered()) {
+					return;
+				}
+			}
+		}
+	}
+
 	painter->setPen(QPen(Qt::blue));
 	painter->drawRect(QRectF(QPointF(x1(), y1()), QPointF(x2(), y2())));
 }
