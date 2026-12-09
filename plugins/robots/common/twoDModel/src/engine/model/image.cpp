@@ -123,6 +123,11 @@ QSize Image::preferedSize() const
 	return mIsSvg ? preferedSvgSize() : mImage->size();
 }
 
+QRectF Image::viewBox() const
+{
+	return (mIsSvg && mSvgRenderer) ? mSvgRenderer->viewBoxF() : QRectF();
+}
+
 QSize Image::preferedSvgSize() const
 {
 	const QSize svgSize = mSvgRenderer->defaultSize();
@@ -164,11 +169,11 @@ void Image::loadFrom(const QString &path)
 	}
 }
 
-void Image::draw(QPainter &painter, QRect rect, qreal zoom) const
+void Image::draw(QPainter &painter, const QRectF &rect, qreal zoom) const
 {
 	if (mExternal && !mPath.isEmpty()) {
-		mImagesCache->drawImageWithoutCachingSize(mPath, painter, rect, zoom);
-	} else if (mIsSvg) {
+		mImagesCache->drawImageWithoutCachingSize(mPath, painter, rect.toRect(), zoom);
+	} else if (mIsSvg && mSvgRenderer) {
 		mSvgRenderer->render(&painter, rect);
 	} else if (!mImage.isNull()) {
 		painter.drawImage(rect, *mImage);

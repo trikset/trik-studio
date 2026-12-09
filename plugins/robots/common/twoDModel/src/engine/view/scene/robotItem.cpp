@@ -105,7 +105,7 @@ void RobotItem::drawItem(QPainter *painter, const QStyleOptionGraphicsItem *opti
 	Q_UNUSED(widget)
 	painter->setRenderHint(QPainter::Antialiasing);
 	painter->setRenderHint(QPainter::SmoothPixmapTransform);
-	mImage.draw(*painter, RectangleImpl::calcRect(x1(), y1(), x2(), y2()).toRect());
+	mImage.draw(*painter, RectangleImpl::calcRect(x1(), y1(), x2(), y2()));
 }
 
 void RobotItem::drawExtractionForItem(QPainter *painter)
