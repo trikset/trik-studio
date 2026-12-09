@@ -14,12 +14,17 @@
 
 #include "qscintillaTextEdit.h"
 
+#include <utility>
+
 #include <QtWidgets/QShortcut>
 #include <QtCore/QRegularExpression>
 
 #include <Qsci/qsciapis.h>
 #include <brandManager/brandManager.h>
 #include <qrutils/widgets/searchLinePanel.h>
+
+// Comment delimiters are language-dependent, so these expressions cannot be static.
+// clazy:excludeall=use-static-qregularexpression
 
 using namespace qReal;
 using namespace text;
@@ -30,8 +35,8 @@ QScintillaTextEdit::QScintillaTextEdit()
 	init();
 }
 
-QScintillaTextEdit::QScintillaTextEdit(const QPersistentModelIndex &index, int role)
-	: mIndex(index)
+QScintillaTextEdit::QScintillaTextEdit(QPersistentModelIndex index, int role)
+	: mIndex(std::move(index))
 	, mRole(role)
 {
 	init();
@@ -153,9 +158,7 @@ void QScintillaTextEdit::find()
 
 void QScintillaTextEdit::init()
 {
-	// For some reason c++11-style connections do not work here!
-	// TODO: fix with new SIGNAL/SLOT signature
-	connect(this, SIGNAL(textChanged()), this, SLOT(emitTextWasModified()));
+	connect(this, &QsciScintilla::textChanged, this, &QScintillaTextEdit::emitTextWasModified);
 	initFindModeConnections();
 	setDefaultSettings();
 	setCurrentLanguage(Languages::textFileInfo("*.txt"));
@@ -380,8 +383,9 @@ void QScintillaTextEdit::initFindModeConnections()
 		}
 
 		if (mSearchLinePanel->getMode() == ui::SearchLinePanel::OperationOptions::GoToLineAndColumn) {
-			QRegularExpression regExp("^(?<line>\\d+)(:(?<column>\\d+))*$");
-			QRegularExpressionMatch match = regExp.match(mLastSearch.pattern());
+			static const QRegularExpression goToLineRegExp(
+				QStringLiteral("^(?<line>\\d+)(:(?<column>\\d+))*$"));
+			QRegularExpressionMatch match = goToLineRegExp.match(mLastSearch.pattern());
 			if (not match.hasMatch()) {
 				mSearchLinePanel->reportError();
 			} else {
@@ -405,8 +409,9 @@ void QScintillaTextEdit::initFindModeConnections()
 
 	connect(mSearchLinePanel, &ui::SearchLinePanel::nextPressed, this, [this, findlambda]() {
 		if (mSearchLinePanel->getMode() == ui::SearchLinePanel::OperationOptions::GoToLineAndColumn) {
-			QRegularExpression regExp("^(?<line>\\d+)(:(?<column>\\d+))*$");
-			QRegularExpressionMatch match = regExp.match(mSearchLinePanel->getTextForFind());
+			static const QRegularExpression goToLineRegExp(
+				QStringLiteral("^(?<line>\\d+)(:(?<column>\\d+))*$"));
+			QRegularExpressionMatch match = goToLineRegExp.match(mSearchLinePanel->getTextForFind());
 			if (not match.hasMatch()) {
 				mSearchLinePanel->reportError();
 				return;
