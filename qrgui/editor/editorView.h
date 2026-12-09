@@ -95,7 +95,7 @@ private Q_SLOTS:
 private:
 	void checkGrid();
 
-	void startAnimation(char const *slot);
+	void startAnimation(void (EditorView::*slot)());
 
 	EditorViewScene mScene;
 	EditorViewMViface mMVIface;

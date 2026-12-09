@@ -31,12 +31,14 @@ PreferencesEditorPage::PreferencesEditorPage(QWidget *parent)
 	setObjectName("preferencesEditorPage");
 	setWindowIcon(QIcon(":/preferencesDialog/images/editor.png"));
 
-	connect(mUi->gridWidthSlider, SIGNAL(valueChanged(int)), this, SLOT(widthGridSliderMoved(int)));
-	connect(mUi->indexGridSlider, SIGNAL(valueChanged(int)), this, SLOT(indexGridSliderMoved(int)));
-	connect(mUi->dragAreaSizeSlider, SIGNAL(valueChanged(int)), this, SLOT(dragAreaSliderMoved(int)));
-	connect(mUi->fontCheckBox, SIGNAL(toggled(bool)), this, SLOT(manualFontCheckBoxChecked(bool)));
-	connect(mUi->fontSelectionButton, SIGNAL(clicked()), this, SLOT(fontSelectionButtonClicked()));
-	connect(mUi->paletteComboBox, SIGNAL(currentIndexChanged(int)), this, SLOT(paletteComboBoxClicked(int)));
+	connect(mUi->gridWidthSlider, &QSlider::valueChanged, this, &PreferencesEditorPage::widthGridSliderMoved);
+	connect(mUi->indexGridSlider, &QSlider::valueChanged, this, &PreferencesEditorPage::indexGridSliderMoved);
+	connect(mUi->dragAreaSizeSlider, &QSlider::valueChanged, this, &PreferencesEditorPage::dragAreaSliderMoved);
+	connect(mUi->fontCheckBox, &QCheckBox::toggled, this, &PreferencesEditorPage::manualFontCheckBoxChecked);
+	connect(mUi->fontSelectionButton, &QPushButton::clicked, this,
+		&PreferencesEditorPage::fontSelectionButtonClicked);
+	connect(mUi->paletteComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+		&PreferencesEditorPage::paletteComboBoxClicked);
 
 	mUi->gridWidthSlider->setValue(mWidthGrid);
 	mUi->indexGridSlider->setValue(mIndexGrid);
