@@ -13,6 +13,8 @@
  * limitations under the License. */
 
 #include "twoDModelScene.h"
+#include <algorithm>
+
 #include <QtCore/QUuid>
 #include <QtWidgets/QGraphicsSceneMouseEvent>
 #include <QtGui/QKeyEvent>
@@ -40,6 +42,8 @@
 #include "src/engine/view/scene/sensorItem.h"
 #include "src/engine/view/scene/rangeSensorItem.h"
 #include "src/engine/view/scene/lidarSensorItem.h"
+#include "src/engine/view/scene/gripperItem.h"
+#include "src/engine/view/scene/servoAttachmentItem.h"
 #include "src/engine/items/wallItem.h"
 #include "src/engine/items/skittleItem.h"
 #include "src/engine/items/ballItem.h"
@@ -160,10 +164,13 @@ void TwoDModelScene::setInteractivityFlags(kitBase::ReadOnlyFlags flags)
 	mWorldReadOnly = (flags & kitBase::ReadOnly::World) != 0;
 	mRobotReadOnly = (flags & kitBase::ReadOnly::RobotPosition) != 0;
 	mSensorsReadOnly = (flags & kitBase::ReadOnly::Sensors) != 0;
+	mRobotSetupReadOnly = (flags & kitBase::ReadOnly::RobotSetup) != 0;
 
 	for (auto &&item : items()) {
 		if (const auto &&robotItem = dynamic_cast<RobotItem *>(item)) {
 			robotItem->setEditable(!mRobotReadOnly);
+		} else if (const auto &&attachmentItem = dynamic_cast<ServoAttachmentItem *>(item)) {
+			attachmentItem->setEditable(!mRobotSetupReadOnly);
 		} else if (const auto &&sensorItem = dynamic_cast<SensorItem *>(item)) {
 			sensorItem->setEditable(!mSensorsReadOnly);
 		} else if (const auto &&startPosition = dynamic_cast<items::StartPosition *>(item)) {
@@ -182,6 +189,20 @@ bool TwoDModelScene::hasIntersect(const graphicsUtils::AbstractItem *item2,
 	return item1->realShape().intersects(item2->realShape());
 }
 
+bool TwoDModelScene::intersectsWithRobot(const RobotItem *robot, const graphicsUtils::AbstractItem *item) const
+{
+	if (hasIntersect(robot, item)) {
+		return true;
+	}
+
+	const QPainterPath itemShape = item->realShape();
+	return std::any_of(robot->attachments().cbegin(), robot->attachments().cend(),
+		[&itemShape](const ServoAttachmentItem *attachment) {
+		return attachment != nullptr
+		       && attachment->sceneTransform().map(attachment->conflictShape()).intersects(itemShape);
+	});
+}
+
 bool TwoDModelScene::isCorrectScene(const QList<QGraphicsItem *> &checkItems) const
 {
 	for (auto item : checkItems) {
@@ -189,19 +210,19 @@ bool TwoDModelScene::isCorrectScene(const QList<QGraphicsItem *> &checkItems) co
 			continue;
 		} else if (auto robot = dynamic_cast<RobotItem *>(item)) {
 			for (auto &&wall : mModel.worldModel().walls()) {
-				if (hasIntersect(robot, wall.data()))
+				if (intersectsWithRobot(robot, wall.data()))
 					return false;
 			}
 			for (auto &&ball : mModel.worldModel().balls()) {
-				if (hasIntersect(robot, ball.data()))
+				if (intersectsWithRobot(robot, ball.data()))
 					return false;
 			}
 			for (auto &&cube : mModel.worldModel().cubes()) {
-				if (hasIntersect(robot, cube.data()))
+				if (intersectsWithRobot(robot, cube.data()))
 					return false;
 			}
 			for (auto &&skittle : mModel.worldModel().skittles()) {
-				if (hasIntersect(robot, skittle.data()))
+				if (intersectsWithRobot(robot, skittle.data()))
 					return false;
 			}
 		} else if (auto ball = dynamic_cast<items::BallItem *>(item)) {
@@ -215,7 +236,7 @@ bool TwoDModelScene::isCorrectScene(const QList<QGraphicsItem *> &checkItems) co
 			}
 			for (auto it = mRobots.begin(); it != mRobots.end(); ++it) {
 				const auto &robot = it.value();
-				if (hasIntersect(ball, robot.data()))
+				if (intersectsWithRobot(robot.data(), ball))
 					return false;
 			}
 			for (auto &&skittle : mModel.worldModel().skittles()) {
@@ -233,7 +254,7 @@ bool TwoDModelScene::isCorrectScene(const QList<QGraphicsItem *> &checkItems) co
 			}
 			for (auto it = mRobots.begin(); it != mRobots.end(); ++it) {
 				const auto &robot = it.value();
-				if (hasIntersect(skittle, robot.data()))
+				if (intersectsWithRobot(robot.data(), skittle))
 					return false;
 			}
 			for (auto &&ball : mModel.worldModel().balls()) {
@@ -255,7 +276,7 @@ bool TwoDModelScene::isCorrectScene(const QList<QGraphicsItem *> &checkItems) co
 			}
 			for (auto it = mRobots.begin(); it != mRobots.end(); ++it) {
 				const auto &robot = it.value();
-				if (hasIntersect(cube, robot.data()))
+				if (intersectsWithRobot(robot.data(), cube))
 					return false;
 			}
 		} else if (auto wall = dynamic_cast<const items::WallItem *>(item)) {
@@ -273,7 +294,7 @@ bool TwoDModelScene::isCorrectScene(const QList<QGraphicsItem *> &checkItems) co
 			}
 			for (auto it = mRobots.begin(); it != mRobots.end(); ++it) {
 				const auto &robot = it.value();
-				if (hasIntersect(wall, robot.data()))
+				if (intersectsWithRobot(robot.data(), wall))
 					return false;
 			}
 		}
@@ -298,7 +319,46 @@ void TwoDModelScene::onRobotAdd(model::RobotModel *robotModel)
 
 	mRobots.insert(robotModel, robotItem);
 
+	auto &attachmentsConfiguration = robotModel->attachmentsConfiguration();
+	connect(&attachmentsConfiguration, &model::ServoAttachmentsConfiguration::attachmentAdded, this,
+		[this, robotModel](const kitBase::robotModel::PortInfo &port) { addAttachment(robotModel, port); });
+	connect(&attachmentsConfiguration, &model::ServoAttachmentsConfiguration::attachmentRemoved, this,
+		[this, robotModel](const kitBase::robotModel::PortInfo &port) { removeAttachment(robotModel, port); });
+	for (auto const &port : attachmentsConfiguration.ports()) {
+		addAttachment(robotModel, port);
+	}
+
 	Q_EMIT robotListChanged(robotItem.data());
+}
+
+void TwoDModelScene::addAttachment(model::RobotModel *robotModel, const kitBase::robotModel::PortInfo &port)
+{
+	auto *robotItem = robot(*robotModel);
+	if (!robotItem) {
+		return;
+	}
+
+	auto &attachmentsConfiguration = robotModel->attachmentsConfiguration();
+	ServoAttachmentItem *attachment = nullptr;
+	switch (attachmentsConfiguration.kind(port)) {
+	case model::ServoAttachmentKind::gripper:
+		attachment = new GripperItem(&mModel.coordinateMetricSystem(), robotModel->configuration(),
+			attachmentsConfiguration, port);
+		break;
+	case model::ServoAttachmentKind::unknown:
+		return;
+	}
+
+	attachment->setEditable(!mRobotSetupReadOnly);
+	subscribeItem(attachment);
+	robotItem->addAttachment(port, attachment);
+}
+
+void TwoDModelScene::removeAttachment(model::RobotModel *robotModel, const kitBase::robotModel::PortInfo &port)
+{
+	if (auto *robotItem = robot(*robotModel)) {
+		robotItem->removeAttachment(port);
+	}
 }
 
 void TwoDModelScene::onRobotRemove(model::RobotModel *robotModel)
@@ -922,7 +982,7 @@ void TwoDModelScene::addImage()
 		if (imageFile.size() > 5 * 1024 * 1024) {
 			if (utils::QRealMessageBox::question(QApplication::focusWidget(), tr("Warning"),
 				    tr("You are trying to load to big image, it may freeze execution for some time. "
-			               "Continue?"))
+				       "Continue?"))
 				!= QMessageBox::Yes) {
 				continue;
 			}

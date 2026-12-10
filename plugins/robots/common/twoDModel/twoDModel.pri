@@ -147,7 +147,9 @@ HEADERS += \
 	$$PWD/include/twoDModel/engine/model/geometry.h \
 	$$PWD/include/twoDModel/engine/model/servoAttachmentsConfiguration.h \
 	$$PWD/include/twoDModel/engine/model/gripperParameters.h \
-	$$PWD/include/twoDModel/robotModel/parts/servoMotor.h
+	$$PWD/include/twoDModel/robotModel/parts/servoMotor.h \
+	$$PWD/src/engine/view/scene/gripperItem.h \
+	$$PWD/src/engine/view/scene/servoAttachmentItem.h
 
 SOURCES += \
 	$$PWD/include/twoDModel/robotModel/parts/colorSensorAmbient.cpp \
@@ -258,6 +260,8 @@ SOURCES += \
 	$$PWD/src/blocks/markerUpBlock.cpp \
 	$$PWD/src/engine/model/physics/box2DPhysicsEngine.cpp \
 	$$PWD/src/engine/model/physics/parts/box2DItem.cpp \
+	$$PWD/src/engine/view/scene/gripperItem.cpp \
+	$$PWD/src/engine/view/scene/servoAttachmentItem.cpp \
 	$$PWD/src/engine/model/servoAttachmentsConfiguration.cpp \
 	$$PWD/src/robotModel/parts/servoMotor.cpp
 
