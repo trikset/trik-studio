@@ -15,6 +15,9 @@
 
 #include "physicsEngineBase.h"
 
+#include <QtCore/QHash>
+#include <QtCore/QSet>
+
 #include <box2d/box2d.h>
 #include <qrutils/mathUtils/geometry.h>
 
@@ -36,6 +39,7 @@ class SensorItem;
 
 namespace model {
 namespace physics {
+
 namespace parts {
 class Box2DRobot;
 class Box2DWheel;
@@ -105,6 +109,7 @@ protected:
 
 private:
 	bool mAlreadyConnected = false;
+	bool mSyncingItemFromPhysics = false;
 	void onPressedReleasedSelectedItems(bool active);
 
 	bool itemTracked(QGraphicsItem *const item);

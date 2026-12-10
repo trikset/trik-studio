@@ -13,7 +13,11 @@
  * limitations under the License. */
 #include "box2DPhysicsEngine.h"
 
+#include <QtCore/QScopedValueRollback>
+#include <QtCore/QtGlobal>
+
 #include <box2d/box2d.h>
+#include <qrkernel/settingsManager.h>
 #include <qrutils/graphicsUtils/abstractItem.h>
 
 #include "twoDModel/engine/model/robotModel.h"
@@ -23,6 +27,7 @@
 #include "src/engine/view/scene/twoDModelScene.h"
 #include "src/engine/view/scene/robotItem.h"
 #include "src/engine/view/scene/sensorItem.h"
+#include "src/engine/view/scene/servoAttachmentItem.h"
 #include "src/engine/items/wallItem.h"
 #include "src/engine/items/skittleItem.h"
 #include "src/engine/items/ballItem.h"
@@ -31,6 +36,7 @@
 #include "qrutils/mathUtils/math.h"
 #include "parts/box2DWheel.h"
 #include "parts/box2DRobot.h"
+#include "parts/box2DGripper.h"
 #include "parts/box2DItem.h"
 
 using namespace twoDModel::model::physics;
@@ -38,6 +44,7 @@ using namespace parts;
 using namespace mathUtils;
 
 constexpr auto scaleFactor = 0.1f;
+
 Box2DPhysicsEngine::Box2DPhysicsEngine(const WorldModel &worldModel, const QList<RobotModel *> &robots)
 	: PhysicsEngineBase(worldModel, robots)
 	, mPixelsInCm(scaleFactor * worldModel.pixelsInCm())
@@ -46,6 +53,13 @@ Box2DPhysicsEngine::Box2DPhysicsEngine(const WorldModel &worldModel, const QList
 {
 	b2WorldDef worldDef = b2DefaultWorldDef();
 	worldDef.gravity = b2Vec2 {0, 0};
+
+	// Contact resolution. The Box2D default contactSpeed (3 m/s) is lower than the fast-closing jaw
+	// tip speed, so the solver cannot push an object out fast enough and the jaw eats into it. Only
+	// this speed cap is raised; stiffness and damping stay at the Box2D defaults.
+	constexpr float contactSpeed = 10.0f;
+	worldDef.contactSpeed = contactSpeed;
+
 	mWorldId = b2CreateWorld(&worldDef);
 	connect(&worldModel, &model::WorldModel::wallAdded, this,
 		[this](const QSharedPointer<QGraphicsItem> &i) { itemAdded(i.data()); });
@@ -59,6 +73,15 @@ Box2DPhysicsEngine::Box2DPhysicsEngine(const WorldModel &worldModel, const QList
 		[this](const QSharedPointer<QGraphicsItem> &i) { itemRemoved(i.data()); });
 	constexpr qreal restitutionThreshold = 0.05f;
 	b2World_SetRestitutionThreshold(mWorldId, restitutionThreshold);
+
+	// Gripper contacts ignore the other surface's restitution: no bounce.
+	b2World_SetRestitutionCallback(mWorldId,
+		[](float restitutionA, int materialA, float restitutionB, int materialB) {
+		if (materialA == gripperMaterialId || materialB == gripperMaterialId) {
+			return gripperContactRestitution;
+		}
+		return b2MaxFloat(restitutionA, restitutionB);
+	});
 }
 
 Box2DPhysicsEngine::~Box2DPhysicsEngine()
@@ -130,48 +153,59 @@ void Box2DPhysicsEngine::addRobot(model::RobotModel *const robot)
 
 		QTimer::singleShot(10, this, [this, robot]() {
 			mScene = qobject_cast<view::TwoDModelScene *>(robot->startPositionMarker()->scene());
+			view::RobotItem *robotItem = mScene->robot(*robot);
 
-			connect(mScene->robot(*robot), &view::RobotItem::mouseInteractionStopped, this, [=]() {
+			connect(robotItem, &view::RobotItem::mouseInteractionStopped, this, [this, robot]() {
 				view::RobotItem *rItem = mScene->robot(*robot);
 				if (rItem != nullptr) {
 					onMouseReleased(rItem->pos(), rItem->rotation());
 				}
 			});
 
-			connect(mScene->robot(*robot), &view::RobotItem::mouseInteractionStarted, this,
+			connect(robotItem, &view::RobotItem::mouseInteractionStarted, this,
 				&Box2DPhysicsEngine::onMousePressed);
 
-			connect(mScene->robot(*robot), &view::RobotItem::recoverRobotPosition, this,
+			connect(robotItem, &view::RobotItem::recoverRobotPosition, this,
 				&Box2DPhysicsEngine::onRecoverRobotPosition);
 
-			connect(mScene->robot(*robot), &view::RobotItem::sensorAdded, this,
-				[&](twoDModel::view::SensorItem *sensor) {
-				auto rItem = qobject_cast<view::RobotItem *>(sender());
-				auto model = &rItem->robotModel();
-				mRobotSensors[model].insert(sensor);
-				auto it = mBox2DRobots.constFind(model);
-				if (it != mBox2DRobots.constEnd()) {
-					it.value()->addSensor(sensor);
-				}
+			const auto connectChild = [this, robot, robotItem](auto signal, auto handler) {
+				connect(robotItem, signal, this, [this, robot, handler](auto *item) {
+					const auto it = mBox2DRobots.constFind(robot);
+					if (it != mBox2DRobots.constEnd()) {
+						handler(it.value(), item);
+					}
+				});
+			};
+
+			connectChild(&view::RobotItem::sensorAdded,
+				[this, robot](parts::Box2DRobot *box2dRobot, view::SensorItem *sensor) {
+				mRobotSensors[robot].insert(sensor);
+				box2dRobot->addSensor(sensor);
 			});
-			connect(mScene->robot(*robot), &view::RobotItem::sensorRemoved, this,
-				[&](twoDModel::view::SensorItem *sensor) {
-				auto rItem = qobject_cast<view::RobotItem *>(sender());
-				auto model = &rItem->robotModel();
-				mRobotSensors[model].remove(sensor);
-				auto it = mBox2DRobots.constFind(model);
-				if (it != mBox2DRobots.constEnd()) {
-					it.value()->removeSensor(sensor);
-				}
+			connectChild(&view::RobotItem::sensorRemoved,
+				[this, robot](parts::Box2DRobot *box2dRobot, view::SensorItem *sensor) {
+				mRobotSensors[robot].remove(sensor);
+				box2dRobot->removeSensor(sensor);
 			});
-			connect(mScene->robot(*robot), &view::RobotItem::sensorUpdated, this,
-				[&](twoDModel::view::SensorItem *sensor) {
-				auto rItem = qobject_cast<view::RobotItem *>(sender());
-				auto model = &rItem->robotModel();
-				auto it = mBox2DRobots.constFind(model);
-				if (it != mBox2DRobots.constEnd()) {
-					it.value()->reinitSensor(sensor);
-				}
+			connectChild(&view::RobotItem::sensorUpdated,
+				[](parts::Box2DRobot *box2dRobot, view::SensorItem *sensor) {
+				box2dRobot->reinitSensor(sensor);
+			});
+			connectChild(&view::RobotItem::attachmentAdded,
+				[](parts::Box2DRobot *box2dRobot, view::ServoAttachmentItem *attachment) {
+				box2dRobot->addAttachment(attachment);
+			});
+			connectChild(&view::RobotItem::attachmentRemoved,
+				[](parts::Box2DRobot *box2dRobot, view::ServoAttachmentItem *attachment) {
+				box2dRobot->removeAttachment(attachment);
+			});
+			connectChild(&view::RobotItem::attachmentUpdated,
+				[](parts::Box2DRobot *box2dRobot, view::ServoAttachmentItem *attachment) {
+				box2dRobot->reinitAttachment(attachment);
+			});
+			connectChild(&view::RobotItem::attachmentStateChanged,
+				[](parts::Box2DRobot *box2dRobot, view::ServoAttachmentItem *attachment) {
+				box2dRobot->resetAttachmentState(attachment);
 			});
 
 			connect(robot, &model::RobotModel::deserialized, this, [this](QPointF newPos, qreal newAngle) {
@@ -257,7 +291,7 @@ void Box2DPhysicsEngine::removeRobot(model::RobotModel *const robot)
 
 void Box2DPhysicsEngine::recalculateParameters(qreal timeInterval)
 {
-	const int subStepCount = 10;
+	constexpr int subStepCount = 10;
 
 	model::RobotModel *const robot = mRobots.first();
 	if (!mBox2DRobots[robot]) {
@@ -285,7 +319,28 @@ void Box2DPhysicsEngine::recalculateParameters(qreal timeInterval)
 	mPrevPosition = b2Body_GetPosition(rBodyId);
 	mPrevAngle = b2Rot_GetAngle(b2Body_GetRotation(rBodyId));
 
-	b2World_Step(mWorldId, static_cast<float>(secondsInterval), subStepCount);
+	mBox2DRobots[robot]->prepareAttachments(secondsInterval);
+
+	// The attachment constraint is a velocity projection, so it has to be applied between solver steps
+	// (Box2D offers no per-substep hook). When an attachment is present, or advanced physics is explicitly
+	// enabled, split the tick into several b2World_Step calls and project before each. Otherwise step the
+	// physics once, which is the cheap legacy behaviour.
+	const bool advancedPhysics = qReal::SettingsManager::value("2dAdvancedPhysics", false).toBool();
+	constexpr int outerStepCount = 5;
+	if ((mBox2DRobots[robot]->hasAttachments() || advancedPhysics) && outerStepCount > 1) {
+		const auto subStepsPerCall = qMax(1, subStepCount / outerStepCount);
+		const auto outerSeconds = static_cast<float>(secondsInterval) / outerStepCount;
+		const auto subStepSeconds = outerSeconds / subStepsPerCall;
+		for (int i = 0; i < outerStepCount; ++i) {
+			mBox2DRobots[robot]->synchronizeAttachments(subStepSeconds);
+			b2World_Step(mWorldId, outerSeconds, subStepsPerCall);
+		}
+	} else {
+		b2World_Step(mWorldId, static_cast<float>(secondsInterval), subStepCount);
+	}
+
+	mBox2DRobots[robot]->readbackAttachments();
+
 	static volatile auto sThisFlagHelpsToAvoidClangError = true;
 	if ("If you want debug BOX2D, fix this expression to be false" && sThisFlagHelpsToAvoidClangError) {
 		return;
@@ -390,9 +445,21 @@ void Box2DPhysicsEngine::nextFrame()
 		auto *item = it.key();
 		auto isEnabled = b2Body_IsEnabled(mBox2DDynamicItems[item]->getBodyId());
 		if (isEnabled && mBox2DDynamicItems[item]->angleOrPositionChanged()) {
+			// Moving the item emits positionChanged, and the engine is subscribed to it (onItemDragged).
+			// Without this guard the physics would be overwritten from the old graphics pose (rotation
+			// would freeze), but unlike QSignalBlocker we keep the signal for all other listeners.
+			QScopedValueRollback<bool> guard(mSyncingItemFromPhysics, true);
 			QPointF scenePos = positionToScene(mBox2DDynamicItems[item]->getPosition());
 			item->setPos(scenePos - item->boundingRect().center());
 			item->setRotation(angleToScene(mBox2DDynamicItems[item]->getRotation()));
+		}
+	}
+
+	// Attachment state is not synced like solid items above, so push it read back from physics into the
+	// view items once per frame.
+	for (parts::Box2DRobot *robot : mBox2DRobots) {
+		if (robot) {
+			robot->syncAttachmentItems();
 		}
 	}
 }
@@ -441,6 +508,10 @@ void Box2DPhysicsEngine::itemAdded(QGraphicsItem *item)
 
 void Box2DPhysicsEngine::onItemDragged(graphicsUtils::AbstractItem *item)
 {
+	if (mSyncingItemFromPhysics) {
+		return;
+	}
+
 	// for items, that allows resizing/growing/reshaping, we should recreate box2d object
 	if (auto wallItem = qobject_cast<items::WallItem *>(item)) {
 		itemRemoved(item);
