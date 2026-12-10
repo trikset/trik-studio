@@ -162,7 +162,9 @@ void BallItem::returnToStartPosition()
 
 QPolygonF BallItem::collidingPolygon() const
 {
-	return boundingRect().adjusted(1, 1, -1, -1).translated(scenePos());
+	// The ball SVG is a circle that fills its bounding rect, so the Box2D body must match the drawing
+	// exactly. The former 1 px inset made the visible ball larger than its body.
+	return boundingRect().translated(scenePos());
 }
 
 QPainterPath BallItem::path() const
