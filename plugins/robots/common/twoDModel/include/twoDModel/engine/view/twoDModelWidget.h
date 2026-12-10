@@ -231,6 +231,8 @@ private:
 	template<class T>
 	bool setSelectedValue(QComboBox *const comboBox, const T &port);
 	void updateWheelComboBoxes();
+	void updateGripperComboBox();
+	void applyGripperPort(const kitBase::robotModel::PortInfo &port);
 	void connectMetricComboBoxes();
 
 	void onRobotListChange(RobotItem *robotItem);
@@ -273,6 +275,7 @@ private:
 
 	/// Prevents writing intermediate world states to meta while the world is being reloaded.
 	bool mLoadingModel {false};
+	bool mRobotConfigurationReadOnly {};
 	bool mRobotPositionReadOnly {};
 
 	bool mBackgroundMode {false};

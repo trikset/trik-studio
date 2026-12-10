@@ -411,6 +411,24 @@
              </widget>
             </item>
             <item>
+             <widget class="QFrame" name="gripperFrame">
+              <layout class="QVBoxLayout" name="gripperLayout">
+               <property name="leftMargin">
+                <number>0</number>
+               </property>
+               <property name="topMargin">
+                <number>0</number>
+               </property>
+               <property name="bottomMargin">
+                <number>0</number>
+               </property>
+               <item>
+                <widget class="QComboBox" name="gripperComboBox"/>
+               </item>
+              </layout>
+             </widget>
+            </item>
+            <item>
              <widget class="QFrame" name="metricFrame">
               <property name="frameShape">
                <enum>QFrame::NoFrame</enum>

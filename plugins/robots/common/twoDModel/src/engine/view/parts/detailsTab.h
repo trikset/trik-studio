@@ -38,6 +38,9 @@ public Q_SLOTS:
 	/// Shows motors configurer widget in corresponding section.
 	void setMotorsConfigurer(QWidget *widget);
 
+	/// Shows gripper configurer widget in corresponding section.
+	void setGripperConfigurer(QWidget *widget);
+
 	/// Shows physics settings widget in corresponding section.
 	void setPhysicsSettings(QWidget *widget);
 
@@ -53,6 +56,9 @@ public Q_SLOTS:
 	/// Shows or hides all sections related to robot`s motors configuration.
 	void setMotorsSectionsVisible(bool visible);
 
+	/// Shows or hides the gripper configuration section.
+	void setGripperSectionsVisible(bool visible);
+
 	/// Shows or hides all sections related to metric configuration.
 	void setMetricSectionsVisible(bool visible);
 
@@ -65,18 +71,21 @@ private:
 	QTreeWidgetItem *mDisplayRoot; // Takes ownership
 	QTreeWidgetItem *mDevicesRoot; // Takes ownership
 	QTreeWidgetItem *mMotorsRoot; // Takes ownership
+	QTreeWidgetItem *mGripperRoot; // Takes ownership
 	QTreeWidgetItem *mPhysicsRoot; // Takes ownership
 	QTreeWidgetItem *mParamsRoot; // Takes ownership
 	QTreeWidgetItem *mMetricRoot; // Takes ownership
 	QTreeWidgetItem *mDisplayItem; // Takes ownership
 	QTreeWidgetItem *mDevicesItem; // Takes ownership
 	QTreeWidgetItem *mMotorsItem; // Takes ownership
+	QTreeWidgetItem *mGripperItem; // Takes ownership
 	QTreeWidgetItem *mPhysicsItem; // Takes ownership
 	QTreeWidgetItem *mParamsItem; // Takes ownership
 	QTreeWidgetItem *mMetricItem; // Takes ownership
 	QWidget *mDisplay {}; // Doesn`t take ownership
 	QWidget *mDevices {}; // Doesn`t take ownership
 	QWidget *mMotors {}; // Doesn`t take ownership
+	QWidget *mGripper {}; // Doesn`t take ownership
 	QWidget *mPhysics {}; // Doesn`t take ownership
 	QWidget *mParams {}; // Doesn`t take ownership
 	QWidget *mMetric {}; // Doesn`t take ownership
