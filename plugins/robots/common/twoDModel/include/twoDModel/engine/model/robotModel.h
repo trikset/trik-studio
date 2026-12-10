@@ -22,6 +22,7 @@
 
 #include "twoDModel/robotModel/twoDRobotModel.h"
 #include "sensorsConfiguration.h"
+#include "servoAttachmentsConfiguration.h"
 #include "twoDModel/twoDModelDeclSpec.h"
 
 class QGraphicsItem;
@@ -83,7 +84,16 @@ public:
 
 	Q_INVOKABLE void setNewMotor(int speed, int degrees, const kitBase::robotModel::PortInfo &port, bool breakMode);
 
+	/// Returns the last commanded power of the servo on @a port (0 if it was never commanded).
+	int servoPower(const kitBase::robotModel::PortInfo &port) const;
+
+	/// Sets the last commanded power of the servo on @a port. The command survives start/stop.
+	void setServoPower(const kitBase::robotModel::PortInfo &port, int power);
+
 	SensorsConfiguration &configuration();
+
+	/// Returns the 2D-only servo attachments configuration (which ports host attachments and their poses).
+	ServoAttachmentsConfiguration &attachmentsConfiguration();
 
 	QSharedPointer<AliasConfiguration> aliasConfiguration();
 
@@ -213,6 +223,9 @@ private:
 	/// Simulated robot motors.
 	/// Has ownership.
 	QHash<kitBase::robotModel::PortInfo, QSharedPointer<Wheel>> mMotors;
+	/// Last explicitly commanded power of servo motors. Unlike Wheel::speed it is not reset on
+	/// start/stop, so an automatic power-off does not move a servo.
+	QHash<kitBase::robotModel::PortInfo, int> mServoPower;
 	/// Stores how many degrees the motor rotated on.
 	QHash<kitBase::robotModel::PortInfo, qreal> mTurnoverEngines;
 	/// Describes which wheel is driven by which motor.
@@ -226,6 +239,7 @@ private:
 	QSharedPointer<AliasConfiguration> mAliasConfiguration;
 	// Takes ownership.
 	QPointer<SensorsConfiguration> mSensorsConfiguration;
+	ServoAttachmentsConfiguration *const mAttachmentsConfiguration; // Has ownership via the QObject parent.
 
 	QPointF mPos {0, 0};
 	qreal mAngle {0};
