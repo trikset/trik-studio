@@ -14,6 +14,8 @@
 
 #include "twoDModel/engine/model/image.h"
 
+#include <utility>
+
 #include <QtCore/QFile>
 #include <QtCore/QUuid>
 #include <QtCore/QBuffer>
@@ -32,8 +34,8 @@ const quint64 maxSvgSize = 1000;
 
 Image::~Image() = default;
 
-Image::Image(const QString &id)
-	: mImageId(id)
+Image::Image(QString id)
+	: mImageId(std::move(id))
 	, mImagesCache(utils::ImagesCache::instance())
 {
 }

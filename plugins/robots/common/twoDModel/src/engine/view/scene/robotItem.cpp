@@ -71,15 +71,15 @@ RobotItem::RobotItem(graphicsUtils::AbstractCoordinateSystem *metricSystem, cons
 	QHash<kitBase::robotModel::PortInfo, kitBase::robotModel::DeviceInfo> sensors =
 		robotModel.info().specialDevices();
 	for (auto it = sensors.begin(); it != sensors.end(); it++) {
-		auto port = it.key();
-		auto device = it.value();
+		const auto &port = it.key();
+		const auto &device = it.value();
 
 		auto *sensorItem = new SensorItem(coordinateSystem(), robotModel.configuration(), port,
 			robotModel.info().sensorImagePath(device), robotModel.info().sensorImageRect(device));
 		addSensor(port, sensorItem);
 
 		const QPair<QPoint, qreal> configuration(robotModel.info().specialDeviceConfiguration(port));
-		QPoint position(configuration.first.x() * boundingRect().width() / 2,
+		QPointF position(configuration.first.x() * boundingRect().width() / 2,
 			configuration.first.y() * boundingRect().height() / 2);
 		sensorItem->setPos(position + boundingRect().center());
 		sensorItem->setRotation(configuration.second);
@@ -279,7 +279,7 @@ QVariant RobotItem::itemChange(GraphicsItemChange change, const QVariant &value)
 
 void RobotItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
 {
-	QGraphicsItem::contextMenuEvent(event); // clazy:exclude=skipped-base-method
+	event->ignore(); // clazy:exclude=skipped-base-method
 }
 
 void RobotItem::recoverDragStartPosition()

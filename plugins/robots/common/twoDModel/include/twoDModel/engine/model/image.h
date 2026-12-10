@@ -35,7 +35,7 @@ class Image
 {
 	Q_DISABLE_COPY(Image)
 public:
-	explicit Image(const QString &id);
+	explicit Image(QString id);
 	Image(const QString &path, bool memorize);
 	~Image();
 

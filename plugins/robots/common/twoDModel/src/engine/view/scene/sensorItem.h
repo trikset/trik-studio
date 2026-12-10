@@ -43,7 +43,7 @@ public:
 		const kitBase::robotModel::PortInfo &port, const QString &pathToImage, QRect imageRect);
 
 	/// Draws selection rect around sensorBoundingBox
-	void drawItem(QPainter *painter, const QStyleOptionGraphicsItem *style, QWidget *widget = nullptr) override;
+	void drawItem(QPainter *painter, const QStyleOptionGraphicsItem *style, QWidget *widget) override;
 	void drawExtractionForItem(QPainter *painter) override;
 
 	QRectF boundingRect() const override;

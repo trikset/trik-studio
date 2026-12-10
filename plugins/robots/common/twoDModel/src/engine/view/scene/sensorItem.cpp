@@ -223,5 +223,5 @@ QVariant SensorItem::itemChange(GraphicsItemChange change, const QVariant &value
 
 void SensorItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
 {
-	QGraphicsItem::contextMenuEvent(event); // clazy:exclude=skipped-base-method
+	event->ignore(); // clazy:exclude=skipped-base-method
 }
