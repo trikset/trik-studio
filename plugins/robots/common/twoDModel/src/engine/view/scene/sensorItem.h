@@ -31,6 +31,8 @@
 namespace twoDModel {
 namespace view {
 
+class PortItem;
+
 /// Class that represents sensor in 2D model.
 class SensorItem : public graphicsUtils::RotateItem, public items::SolidItem
 {
@@ -38,10 +40,10 @@ class SensorItem : public graphicsUtils::RotateItem, public items::SolidItem
 
 public:
 	SensorItem(graphicsUtils::AbstractCoordinateSystem *metricSystem, model::SensorsConfiguration &configuration,
-		const kitBase::robotModel::PortInfo &port, const QString &pathToImage, QRect imageSize);
+		const kitBase::robotModel::PortInfo &port, const QString &pathToImage, QRect imageRect);
 
 	/// Draws selection rect around sensorBoundingBox
-	void drawItem(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget = nullptr) override;
+	void drawItem(QPainter *painter, const QStyleOptionGraphicsItem *style, QWidget *widget) override;
 	void drawExtractionForItem(QPainter *painter) override;
 
 	QRectF boundingRect() const override;
@@ -57,22 +59,6 @@ public:
 	BodyType bodyType() const override;
 
 protected:
-	class PortItem : public QGraphicsItem
-	{
-	public:
-		explicit PortItem(const kitBase::robotModel::PortInfo &port);
-
-		QRectF boundingRect() const override;
-
-	protected:
-		void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override;
-
-	private:
-		const kitBase::robotModel::PortInfo mPort;
-		const QFont mFont;
-		const QRect mBoundingRect;
-	};
-
 	QRectF calculateImageRect() const;
 	QString name() const;
 	QString pathToImage() const;

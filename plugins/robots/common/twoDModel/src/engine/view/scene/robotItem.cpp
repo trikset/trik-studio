@@ -71,15 +71,15 @@ RobotItem::RobotItem(graphicsUtils::AbstractCoordinateSystem *metricSystem, cons
 	QHash<kitBase::robotModel::PortInfo, kitBase::robotModel::DeviceInfo> sensors =
 		robotModel.info().specialDevices();
 	for (auto it = sensors.begin(); it != sensors.end(); it++) {
-		auto port = it.key();
-		auto device = it.value();
+		const auto &port = it.key();
+		const auto &device = it.value();
 
 		auto *sensorItem = new SensorItem(coordinateSystem(), robotModel.configuration(), port,
 			robotModel.info().sensorImagePath(device), robotModel.info().sensorImageRect(device));
 		addSensor(port, sensorItem);
 
 		const QPair<QPoint, qreal> configuration(robotModel.info().specialDeviceConfiguration(port));
-		QPoint position(configuration.first.x() * boundingRect().width() / 2,
+		QPointF position(configuration.first.x() * boundingRect().width() / 2,
 			configuration.first.y() * boundingRect().height() / 2);
 		sensorItem->setPos(position + boundingRect().center());
 		sensorItem->setRotation(configuration.second);
@@ -105,11 +105,21 @@ void RobotItem::drawItem(QPainter *painter, const QStyleOptionGraphicsItem *opti
 	Q_UNUSED(widget)
 	painter->setRenderHint(QPainter::Antialiasing);
 	painter->setRenderHint(QPainter::SmoothPixmapTransform);
-	mImage.draw(*painter, RectangleImpl::calcRect(x1(), y1(), x2(), y2()).toRect());
+	mImage.draw(*painter, RectangleImpl::calcRect(x1(), y1(), x2(), y2()));
 }
 
 void RobotItem::drawExtractionForItem(QPainter *painter)
 {
+	if (!isSelected()) {
+		for (QGraphicsItem *child : childItems()) {
+			if (auto *item = dynamic_cast<graphicsUtils::AbstractItem *>(child)) {
+				if (item->isHovered()) {
+					return;
+				}
+			}
+		}
+	}
+
 	painter->setPen(QPen(Qt::blue));
 	painter->drawRect(QRectF(QPointF(x1(), y1()), QPointF(x2(), y2())));
 }
@@ -269,7 +279,7 @@ QVariant RobotItem::itemChange(GraphicsItemChange change, const QVariant &value)
 
 void RobotItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
 {
-	QGraphicsItem::contextMenuEvent(event); // clazy:exclude=skipped-base-method
+	event->ignore(); // clazy:exclude=skipped-base-method
 }
 
 void RobotItem::recoverDragStartPosition()

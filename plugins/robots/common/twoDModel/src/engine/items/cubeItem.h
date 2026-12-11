@@ -51,7 +51,7 @@ public:
 	}
 	void savePos() override;
 	void setStartPosition(QPointF startPosition);
-	void setStartRotation(qreal startPosition);
+	void setStartRotation(qreal startRotation);
 	qreal startRotation() const;
 	QPointF startPosition() const;
 
@@ -68,7 +68,7 @@ public:
 	QPainterPath path() const;
 
 private:
-	void setEdgeSize(const qreal size);
+	void setEdgeSize(const qreal edge);
 	QPointF mStartPosition;
 	qreal mStartRotation {0.0};
 
