@@ -510,23 +510,27 @@ void TrikKitInterpreterPluginBase::onTabChanged(const TabInfo &info)
 	}
 	const bool isCodeTab = info.type() == qReal::TabInfo::TabType::code;
 	const bool isQtsInterp = mTextualInterpreter->supportedRobotModelNames().contains(mCurrentlySelectedModelName);
+	bool enable = false;
 
 	if (isCodeTab) {
 		auto texttab = dynamic_cast<qReal::text::QScintillaTextEdit *>(mMainWindow->currentTab());
 		auto isScript = [](const QString &ext) { return ext == "py" || ext == "js" || ext == "qts"; };
-		bool enable = texttab && isScript(texttab->currentLanguage().extension) && isQtsInterp;
+		enable = texttab && isScript(texttab->currentLanguage().extension) && isQtsInterp;
 		mStart.setEnabled(enable);
 		mStop.setEnabled(enable);
-		//mStart.setVisible(enable);
+		mStart.setVisible(enable && !mTextualInterpreter->isRunning());
+		mStop.setVisible(enable && mTextualInterpreter->isRunning());
 	} else {
 		mStart.setEnabled(false); // Should matter
 		mStop.setEnabled(false);
+		mStart.setVisible(false);
+		mStop.setVisible(false);
 	}
 
 	if (mTextualInterpreter->isRunning()) {
 		mStop.trigger(); // Should interpretation should always stops at the change of tabs or not?
 	}
 
-	mStart.setVisible(isCodeTab && isQtsInterp);
+	mStart.setVisible(enable && !mTextualInterpreter->isRunning());
 	mStop.setVisible(false);
 }

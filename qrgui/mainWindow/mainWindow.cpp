@@ -284,6 +284,9 @@ void MainWindow::connectActions()
 			mUi->actionRedo->setEnabled(area->isRedoAvailable());
 		} else {
 			mController->undo();
+			if (mCurrentEditor) {
+				mCurrentEditor->undoRedoCompleted();
+			}
 		}
 	});
 	connect(mUi->actionRedo, &QAction::triggered, this, [this]() {
@@ -294,6 +297,9 @@ void MainWindow::connectActions()
 			mUi->actionRedo->setEnabled(area->isRedoAvailable());
 		} else {
 			mController->redo();
+			if (mCurrentEditor) {
+				mCurrentEditor->undoRedoCompleted();
+			}
 		}
 	});
 
@@ -737,7 +743,7 @@ void MainWindow::initDarkPalette()
 
 	if (useDarkTheme) {
 		QApplication::setPalette(BrandManager::styles()->loadPalette(
-			QCoreApplication::applicationDirPath() + "/palettes/darkWindowsPalette.ini"));
+			BrandManager::styles()->darkPalettePath()));
 	}
 	// Light is the default one, just return
 }

@@ -17,8 +17,10 @@
 #include <QtCore/QDir>
 #include <QtCore/QTimeLine>
 #include <QtGui/QFontDatabase>
+#include <QtWidgets/QApplication>
 
 #include <qrkernel/settingsListener.h>
+#include <qrgui/brandManager/brandManager.h>
 #include <qrutils/mathUtils/math.h>
 #include <qrgui/models/models.h>
 #include <qrutils/widgets/searchLinePanel.h>
@@ -358,17 +360,14 @@ void EditorView::find()
 
 void EditorView::setSceneFont()
 {
+	BrandManager::instance();
 	if (SettingsManager::value("CustomFont").toBool()) {
 		QFont font;
 		font.fromString(SettingsManager::value("CurrentFont").toString());
 		scene()->setFont(font);
-		scene()->update();
 	} else {
-		/// @todo: use brand manager here
-		scene()->setFont(QFont(QFontDatabase::applicationFontFamilies(
-					       QFontDatabase::addApplicationFont(QDir::currentPath() + "/times.ttf"))
-					       .at(0),
-			9));
-		scene()->update();
+		scene()->setFont(QApplication::font());
 	}
+	BrandManager::fonts()->refreshSceneLabelsFont();
+	scene()->update();
 }

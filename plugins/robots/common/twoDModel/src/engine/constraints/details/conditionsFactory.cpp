@@ -22,6 +22,54 @@
 #include "twoDModel/engine/model/robotModel.h"
 #include "src/engine/items/regions/regionItem.h"
 
+namespace {
+
+enum class Comparison
+{
+	equal,
+	notEqual,
+	greater,
+	less,
+	notGreater,
+	notLess
+};
+
+template<typename T>
+bool compareValues(const T &left, const T &right, Comparison comparison)
+{
+	switch (comparison) {
+	case Comparison::equal:
+		return left == right;
+	case Comparison::notEqual:
+		return left != right;
+	case Comparison::greater:
+		return left > right;
+	case Comparison::less:
+		return left < right;
+	case Comparison::notGreater:
+		return left <= right;
+	case Comparison::notLess:
+		return left >= right;
+	}
+
+	return false;
+}
+
+bool compareVariants(const QVariant &left, const QVariant &right, Comparison comparison)
+{
+	bool leftIsNumber = false;
+	bool rightIsNumber = false;
+	const double leftNumber = left.toDouble(&leftIsNumber);
+	const double rightNumber = right.toDouble(&rightIsNumber);
+	if (leftIsNumber && rightIsNumber) {
+		return compareValues(leftNumber, rightNumber, comparison);
+	}
+
+	return compareValues(left, right, comparison);
+}
+
+}
+
 using namespace twoDModel::constraints::details;
 using namespace kitBase;
 
@@ -63,32 +111,32 @@ Condition ConditionsFactory::negation(const Condition &condition) const
 
 Condition ConditionsFactory::equals(const Value &leftValue, const Value &rightValue) const
 {
-	return [leftValue, rightValue]() { return leftValue() == rightValue(); };
+	return [leftValue, rightValue]() { return compareVariants(leftValue(), rightValue(), Comparison::equal); };
 }
 
 Condition ConditionsFactory::notEqual(const Value &leftValue, const Value &rightValue) const
 {
-	return [leftValue, rightValue]() { return leftValue() != rightValue(); };
+	return [leftValue, rightValue]() { return compareVariants(leftValue(), rightValue(), Comparison::notEqual); };
 }
 
 Condition ConditionsFactory::greater(const Value &leftValue, const Value &rightValue) const
 {
-	return [leftValue, rightValue]() { return leftValue() > rightValue(); };
+	return [leftValue, rightValue]() { return compareVariants(leftValue(), rightValue(), Comparison::greater); };
 }
 
 Condition ConditionsFactory::less(const Value &leftValue, const Value &rightValue) const
 {
-	return [leftValue, rightValue]() { return leftValue() < rightValue(); };
+	return [leftValue, rightValue]() { return compareVariants(leftValue(), rightValue(), Comparison::less); };
 }
 
 Condition ConditionsFactory::notGreater(const Value &leftValue, const Value &rightValue) const
 {
-	return [leftValue, rightValue]() { return leftValue() <= rightValue(); };
+	return [leftValue, rightValue]() { return compareVariants(leftValue(), rightValue(), Comparison::notGreater); };
 }
 
 Condition ConditionsFactory::notLess(const Value &leftValue, const Value &rightValue) const
 {
-	return [leftValue, rightValue]() { return leftValue() >= rightValue(); };
+	return [leftValue, rightValue]() { return compareVariants(leftValue(), rightValue(), Comparison::notLess); };
 }
 
 Condition ConditionsFactory::inside(const QString &objectId, const QString &regionId, const QString &objectPoint) const

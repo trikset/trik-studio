@@ -14,7 +14,29 @@
 
 #include "inputBlock.h"
 
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <limits>
+
 using namespace qReal::interpretation::blocks;
+
+namespace {
+
+QString inputLiteral(const QString &text)
+{
+	bool isNumber = false;
+	const double number = text.toDouble(&isNumber);
+	if (isNumber && qIsFinite(number)) {
+		return QString::number(number, 'g', std::numeric_limits<double>::max_digits10);
+	}
+
+	QJsonArray value;
+	value.append(text);
+	const QByteArray json = QJsonDocument(value).toJson(QJsonDocument::Compact);
+	return QString::fromUtf8(json.constData() + 1, json.size() - 2);
+}
+
+}
 
 InputBlock::InputBlock()
 {
@@ -95,7 +117,7 @@ void InputBlock::onValueSelected(const QString &text)
 			value = defaultValue;
 		}
 	}
-	evalCode(stringProperty("variable") + " = " + value);
+	evalCode(stringProperty("variable") + " = " + inputLiteral(value));
 	if (!errorsOccured()) {
 		Q_EMIT done(mNextBlockId);
 	}

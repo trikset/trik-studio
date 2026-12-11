@@ -15,6 +15,7 @@
 #pragma once
 
 #include <QtGui/QFontDatabase>
+#include <QtWidgets/QApplication>
 
 #include <qrkernel/settingsManager.h>
 
@@ -36,6 +37,11 @@ public:
 	QFont sceneLabelsFont() const
 	{
 		return mLabelsFont;
+	}
+
+	void refreshSceneLabelsFont() const
+	{
+		initTitlesFont();
 	}
 
 	/// Returns a path to a font for inline labels on scene if other was not selected by user
@@ -63,20 +69,16 @@ public:
 	}
 
 private:
-	void initTitlesFont()
+	void initTitlesFont() const
 	{
 		if (SettingsManager::value("CustomFont").toBool()) {
 			mLabelsFont.fromString(SettingsManager::value("CurrentFont").toString());
 		} else {
-			const int fontId = QFontDatabase::addApplicationFont(defaultSceneLabelsFont());
-			if (fontId != -1) {
-				mLabelsFont.fromString(
-					QFontDatabase::applicationFontFamilies(fontId).at(0) + ",11,-1,5,50,0,0,0,0,0");
-			}
+			mLabelsFont = QApplication::font();
 		}
 	}
 
-	QFont mLabelsFont;
+	mutable QFont mLabelsFont;
 };
 
 }

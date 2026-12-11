@@ -419,9 +419,8 @@ void Label::startTextInteraction()
 	setTextInteractionFlags(isReadOnly() ? Qt::TextBrowserInteraction : Qt::TextEditorInteraction);
 	setFocus(Qt::OtherFocusReason);
 
-	// Set full text selection
-	QTextCursor cursor = QTextCursor(document());
-	cursor.select(QTextCursor::Document);
+	QTextCursor cursor = textCursor();
+	cursor.clearSelection();
 	setTextCursor(cursor);
 	setCursor(Qt::IBeamCursor);
 }

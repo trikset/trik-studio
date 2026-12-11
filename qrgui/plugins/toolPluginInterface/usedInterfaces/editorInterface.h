@@ -114,6 +114,11 @@ public:
 	{
 	}
 
+	/// Called after an undo or redo operation handled by the controller.
+	virtual void undoRedoCompleted()
+	{
+	}
+
 	/// Can be to find items in editors space. Implementation has sense only when
 	/// supportsFinding() returns true.
 	virtual void find()

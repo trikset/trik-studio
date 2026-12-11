@@ -231,7 +231,7 @@ TEST_F(ConstraintsParserTests, noGlueErrorTest)
 
 TEST_F(ConstraintsParserTests, comparisonTest)
 {
-	auto testSign = [this](const QString &sign, const QString &type) {
+	auto testSign = [this](const QString &sign, const QString &type, const QString &value, bool expectedResult) {
 		mEvents.clear();
 		const QString xml = QString("<constraints>"
 					    "	<timelimit value=\"2000\"/>"
@@ -239,7 +239,7 @@ TEST_F(ConstraintsParserTests, comparisonTest)
 					    "		<condition>"
 					    "			<%1>"
 					    "				<objectState object=\"testObject.%2Property\"/>"
-					    "				<%2 value=\"100\"/>"
+					    "				<%2 value=\"%3\"/>"
 					    "			</%1>"
 					    "		</condition>"
 					    "		<trigger>"
@@ -247,7 +247,7 @@ TEST_F(ConstraintsParserTests, comparisonTest)
 					    "		</trigger>"
 					    "	</event>"
 					    "</constraints>")
-		                            .arg(sign, type);
+		                            .arg(sign, type, value);
 		ASSERT_TRUE(mParser.parse(xml));
 		ASSERT_EQ(mEvents.count(), 2);
 		auto &event = mEvents["event"];
@@ -258,31 +258,36 @@ TEST_F(ConstraintsParserTests, comparisonTest)
 		ScopedConnection c {QObject::connect(&*event, &Event::fired, [&eventFired]() { eventFired = true; })};
 
 		event->check();
-		ASSERT_TRUE(eventFired);
+		ASSERT_EQ(eventFired, expectedResult);
 	};
 
 	mTestObject.setIntProperty(100);
-	testSign("equals", "int");
+	testSign("equals", "int", "100", true);
 	mTestObject.setIntProperty(101);
-	testSign("notEqual", "int");
+	testSign("notEqual", "int", "100", true);
 
 	mTestObject.setIntProperty(1000);
-	testSign("greater", "int");
-	testSign("notLess", "int");
+	testSign("greater", "int", "100", true);
+	testSign("notLess", "int", "100", true);
 
 	mTestObject.setDoubleProperty(99.1);
-	testSign("less", "double");
+	testSign("less", "double", "100", true);
 	mTestObject.setDoubleProperty(100.0);
-	testSign("notGreater", "double");
+	testSign("notGreater", "double", "100", true);
 
 	mTestObject.setStringProperty("100");
-	testSign("equals", "string");
+	testSign("equals", "string", "100", true);
 	mTestObject.setStringProperty("string value");
-	testSign("notEquals", "string");
+	testSign("notEquals", "string", "100", true);
 	mTestObject.setStringProperty("10");
-	testSign("less", "string");
+	testSign("less", "string", "100", true);
 	mTestObject.setStringProperty("99");
-	testSign("greater", "string");
+	testSign("greater", "string", "100", false);
+	mTestObject.setStringProperty("100");
+	testSign("less", "string", "99", false);
+	mTestObject.setStringProperty("0100");
+	testSign("equals", "string", "100", true);
+	testSign("notEqual", "string", "100", false);
 }
 
 TEST_F(ConstraintsParserTests, constraintTagAndTypeOfTagTest)

@@ -14,6 +14,8 @@
 
 #include "generatorBase/primaryControlFlowValidator.h"
 
+#include <QtCore/QSet>
+
 using namespace generatorBase;
 using namespace qReal;
 
@@ -189,6 +191,35 @@ void PrimaryControlFlowValidator::visitLoop(const Id &id, const QList<LinkInfo> 
 
 	if (bodyLink->target == nonMarkedBlock->target) {
 		error(QObject::tr("Outgoing links from loop block must be connected to different blocks"), id);
+	}
+
+	if (bodyLink->connected && nonMarkedBlock->connected) {
+		QSet<Id> visited;
+		QList<Id> pending {mInitialNode};
+		bool bodyReachableWithoutLoop = false;
+		while (!pending.isEmpty()) {
+			const Id current = pending.takeLast();
+			if (current == id || visited.contains(current)) {
+				continue;
+			}
+
+			if (current == bodyLink->target) {
+				bodyReachableWithoutLoop = true;
+				break;
+			}
+
+			visited.insert(current);
+			for (const Id &link : mRepo.outgoingLinks(current)) {
+				const Id target = mRepo.to(link);
+				if (!target.isNull()) {
+					pending.append(target);
+				}
+			}
+		}
+
+		if (bodyReachableWithoutLoop) {
+			error(QObject::tr("Loop body is reachable without passing through the loop block"), id);
+		}
 	}
 
 	mLoopBranches[id] = qMakePair(*bodyLink, *nonMarkedBlock);
