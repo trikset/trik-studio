@@ -31,6 +31,21 @@ public:
 	/// Performs validation and convertion of models due to editor versions that created them.
 	bool validateCurrentProject();
 
+	bool validateSaveFileVersion(const QString &saveFile);
+
+	static Version newerSaveVersion(const QMap<Id, Version> &savedVersions,
+		const QMap<Id, Version> &installedVersions)
+	{
+		for (auto it = savedVersions.cbegin(); it != savedVersions.cend(); ++it) {
+			const Version installedVersion = installedVersions.value(it.key());
+			if (it.value().isValid() && installedVersion.isValid() && installedVersion < it.value()) {
+				return it.value();
+			}
+		}
+
+		return {};
+	}
+
 	QString errorMessage() const;
 
 	bool converted() const;

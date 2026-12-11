@@ -129,6 +129,8 @@ public:
 
 	bool isSubprogramsSave(const QString &fileName) const override;
 
+	QHash<QString, QVariant> savedMetaInformation(const QString &fileName) const override;
+
 	/// RepoApi's wrapper for Repository.importFromDisk
 	/// @param importedFile - file to be imported
 	void importFromDisk(const QString &importedFile) override;
