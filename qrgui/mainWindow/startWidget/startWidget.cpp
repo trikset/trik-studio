@@ -14,7 +14,6 @@
 
 #include "startWidget.h"
 
-#include <QtCore/QSignalMapper>
 #include <QtGui/QPainter>
 #include <QtWidgets/QInputDialog>
 #include <QtWidgets/QScrollArea>
@@ -40,10 +39,22 @@ StartWidget::StartWidget(MainWindow *mainWindow, ProjectManager *projectManager,
 	setStyleSheet(BrandManager::styles()->startTabSubstrateBackgroundStyle());
 	QWidget *const mainWidget = createMainWidget();
 
+	auto *const contentsLayout = new QHBoxLayout;
+	contentsLayout->addStretch(1);
+	contentsLayout->addWidget(mainWidget, 10);
+	contentsLayout->addStretch(1);
+
+	auto *const contents = new QWidget;
+	contents->setLayout(contentsLayout);
+
+	auto *const scrollArea = new QScrollArea;
+	scrollArea->setFrameShape(QFrame::NoFrame);
+	scrollArea->setWidgetResizable(true);
+	scrollArea->setWidget(contents);
+
 	auto *const mainLayout = new QHBoxLayout;
-	mainLayout->addStretch(1);
-	mainLayout->addWidget(mainWidget, 10);
-	mainLayout->addStretch(1);
+	mainLayout->setContentsMargins(0, 0, 0, 0);
+	mainLayout->addWidget(scrollArea);
 	setLayout(mainLayout);
 }
 
@@ -81,6 +92,7 @@ QWidget *StartWidget::createHeader()
 {
 	auto *const appName = new QLabel(BrandManager::applicationName());
 	appName->setStyleSheet(BrandManager::styles()->startTabLabelLevel1Style());
+	appName->setWordWrap(true);
 
 	auto *const appLogo = new QLabel;
 	appLogo->setFixedSize(300, 150);
@@ -93,7 +105,7 @@ QWidget *StartWidget::createHeader()
 	logoLayout->addStretch();
 
 	auto *const headerLayout = new QHBoxLayout;
-	headerLayout->addLayout(logoLayout);
+	headerLayout->addLayout(logoLayout, 1);
 	headerLayout->addStretch();
 	headerLayout->addWidget(appLogo);
 
@@ -135,10 +147,9 @@ QWidget *StartWidget::createProjectsManagementWidget()
 		mNewProjectButton = new StyledButton(tr("New project"), ":/mainWindow/images/startTab/new.svg");
 		mNewProjectButton->setObjectName("withIcon");
 
-		auto *newProjectMapper = new QSignalMapper(this);
-		newProjectMapper->setMapping(mNewProjectButton, diagramIdString);
-		connect(mNewProjectButton, SIGNAL(clicked()), newProjectMapper, SLOT(map()));
-		connect(newProjectMapper, SIGNAL(mapped(QString)), this, SLOT(createProjectWithDiagram(QString)));
+		connect(mNewProjectButton, &QPushButton::clicked, this, [this, diagramIdString]() {
+			createProjectWithDiagram(diagramIdString);
+		});
 	} else {
 		if (!mMainWindow->editorManager().editors().isEmpty()) {
 			QWidget *const pluginsWidget = createPluginsList();
@@ -192,9 +203,6 @@ QLayout *StartWidget::createRecentProjectsList(const QString &recentProjects)
 
 	mainLayout->addStretch(0);
 
-	auto *const projectNameMapper = new QSignalMapper(this);
-	connect(projectNameMapper, SIGNAL(mapped(QString)), this, SLOT(openRecentProject(QString)));
-
 	int i = 0;
 	for (const QString &project : recentProjects.split(";", QString::SkipEmptyParts)) {
 		const QString name = project.split("/").last().split("\\").last();
@@ -202,8 +210,7 @@ QLayout *StartWidget::createRecentProjectsList(const QString &recentProjects)
 		projectItem->setToolTip(project);
 		recentProjectsLayout->addWidget(projectItem);
 
-		projectNameMapper->setMapping(projectItem, project);
-		connect(projectItem, SIGNAL(clicked()), projectNameMapper, SLOT(map()));
+		connect(projectItem, &QPushButton::clicked, this, [this, project]() { openRecentProject(project); });
 
 		++i;
 		if (i >= mProjectListSize) {
@@ -274,10 +281,10 @@ QWidget *StartWidget::createPluginButton(const Id &editor, const Id &diagram, QW
 	result->setStyleSheet(BrandManager::styles()->startTabButtonStyle());
 	result->setToolTip(tr("Editor: ") + editor.editor() + tr("; Diagram: ") + diagram.diagram());
 
-	auto *pluginMapper = new QSignalMapper(result);
-	pluginMapper->setMapping(result, "qrm:/" + editor.editor() + "/" + diagram.diagram() + "/" + diagramNodeName);
-	connect(result, SIGNAL(clicked()), pluginMapper, SLOT(map()));
-	connect(pluginMapper, SIGNAL(mapped(QString)), mMainWindow, SLOT(createProject(QString)));
+	const QString diagramIdString = "qrm:/" + editor.editor() + "/" + diagram.diagram() + "/" + diagramNodeName;
+	connect(result, &QPushButton::clicked, this, [this, diagramIdString]() {
+		mMainWindow->createProject(diagramIdString);
+	});
 
 	return result;
 }
@@ -296,6 +303,7 @@ void StartWidget::openInterpretedDiagram()
 
 	QrsMetamodelLoader loader;
 	connect(&loader, &QrsMetamodelLoader::errorOccured,
+		// NOLINTNEXTLINE(cppcoreguidelines-pro-type-static-cast-downcast)
 		static_cast<gui::ErrorReporter *>(mMainWindow->errorReporter()), &gui::ErrorReporter::addError);
 
 	for (auto &&metamodel : loader.load(fileName)) {
@@ -389,9 +397,11 @@ void StartWidget::centralizeButton(QPushButton *const styledButton)
 		return;
 	}
 
+	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-static-cast-downcast)
 	auto *const layout = static_cast<QBoxLayout *>(styledButton->layout());
 	layout->setDirection(QBoxLayout::TopToBottom);
 	QWidget *const icon = layout->itemAt(0)->widget();
+	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-static-cast-downcast)
 	auto *const label = static_cast<QLabel *>(layout->itemAt(1)->widget());
 	label->setAlignment(Qt::AlignHCenter);
 	layout->setAlignment(icon, Qt::AlignHCenter | Qt::AlignBottom);

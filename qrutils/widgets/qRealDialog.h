@@ -29,7 +29,7 @@ class QRUTILS_EXPORT QRealDialog : public QDialog
 public:
 	/// @param id The name of this dialog. Used for storing dialog`s parameters
 	///in settings so should be unique.
-	explicit QRealDialog(const QString &id, QWidget *parent = nullptr);
+	explicit QRealDialog(QString id, QWidget *parent = nullptr);
 
 	/// After this method called till the next call of resumeSerialization() this instance will
 	/// not serialize window geometry into settings when closed (default behaviour).
@@ -56,6 +56,8 @@ protected:
 	virtual QString sizeKey() const;
 
 private:
+	void fitIntoScreen();
+
 	const QString mId;
 	bool mSerializationSuspended = false;
 };
