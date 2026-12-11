@@ -17,6 +17,7 @@
 #include <QtCore/QScopedPointer>
 #include <QtCore/QString>
 #include <QtCore/QRect>
+#include <QtCore/QSizeF>
 
 #include <qrutils/imagesCache.h>
 
@@ -34,7 +35,7 @@ class Image
 {
 	Q_DISABLE_COPY(Image)
 public:
-	explicit Image(const QString &id);
+	explicit Image(QString id);
 	Image(const QString &path, bool memorize);
 	~Image();
 
@@ -44,8 +45,10 @@ public:
 	/// Returns true if image was successfully loaded.
 	bool isValid() const;
 
-	/// Returns the size of the image.
-	QSize preferedSize() const;
+	/// Returns the size of the image in 2D model pixels.
+	/// An SVG gets its real size when its root width and height use mm, cm, in, pt, pc or Q.
+	/// Then 100 mm in the file is 100 mm in the 2D model.
+	QSizeF preferedSize() const;
 
 	/// Saves this image into a given XML-element.
 	void serialize(QDomElement &target) const;
@@ -69,7 +72,7 @@ public:
 	QString imageId() const;
 
 private:
-	QSize preferedSvgSize() const;
+	QSizeF preferedSvgSize() const;
 
 	bool mExternal {true};
 	bool mIsSvg {false};
@@ -78,6 +81,7 @@ private:
 	QScopedPointer<QImage> mImage;
 	QByteArray mSvgBytes;
 	QScopedPointer<QSvgRenderer> mSvgRenderer;
+	QSizeF mSvgSizeInCm;
 	const QSharedPointer<utils::ImagesCache> mImagesCache;
 };
 
