@@ -34,13 +34,19 @@ void trik::TrikMotorEmu::powerOff()
 	mMotor->off();
 }
 
-void trik::TrikMotorEmu::brake(int)
+void trik::TrikMotorEmu::brake(int) // NOLINT(google-default-arguments)
 {
 	//TODO add inertia to 2D model
 	powerOff(); // should be the same for 2D model, since there is no inertia
 }
 
-void trik::TrikMotorEmu::setPeriod(int uSec)
+void trik::TrikMotorEmu::setPeriod(int uSec) // NOLINT(google-default-arguments)
 {
 	Q_UNUSED(uSec)
+}
+
+int trik::TrikMotorEmu::period() const
+{
+	const int simulatorHasNoPwmPeriod = 0;
+	return simulatorHasNoPwmPeriod;
 }
