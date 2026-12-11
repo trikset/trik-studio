@@ -33,6 +33,7 @@ includes(qrgraph qrgui qrgui/plugins/metaMetaModel)
 HEADERS += \
 	$$PWD/qrealApplication.h \
 	$$PWD/mainWindow.h \
+	$$PWD/commandLineFileToOpen.h \
 	$$PWD/errorReporter.h \
 	$$PWD/error.h \
 	$$PWD/errorListWidget.h \
