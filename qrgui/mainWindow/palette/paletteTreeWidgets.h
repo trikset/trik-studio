@@ -31,7 +31,7 @@ public:
 	PaletteTreeWidgets(PaletteTree &parent, MainWindow *mainWindow, EditorManagerInterface &editorManagerProxy);
 
 	PaletteTreeWidgets(PaletteTree &parent, MainWindow *mainWindow, EditorManagerInterface &editorManagerProxy,
-		const Id &editor, const Id &diagram);
+		Id editor, Id diagram);
 
 	/// Returs an internal diagram id of editor whoose elements are provided by this instance.
 	Id diagram() const;
@@ -67,8 +67,6 @@ public:
 	/// Rereads user blocks information.
 	void refreshUserPalette(bool force = false);
 
-	void refreshUserPaletteHandler(bool force = false);
-
 	/// Sets user palette header and description.
 	void customizeExplosionTitles(const QString &userGroupTitle, const QString &userGroupDescription);
 
@@ -80,6 +78,7 @@ private:
 	void initWidget(PaletteTreeWidget *const tree);
 	void initEditorTree();
 	void initUserTree();
+	void refreshUserPaletteWhenNoDrag();
 
 	/// Saves expanded groups into settings
 	void saveConfiguration(const PaletteTreeWidget *tree, const QString &title) const;
@@ -95,6 +94,8 @@ private:
 
 	QString mUserGroupTitle;
 	QString mUserGroupDescription;
+
+	bool mUserPaletteRefreshPending {false};
 };
 
 }

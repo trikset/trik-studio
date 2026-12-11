@@ -30,6 +30,7 @@
 #include "mainWindow/mainWindow.h"
 #include "mainWindow/palette/paletteTreeWidgets.h"
 
+class QDrag;
 class QLineEdit;
 
 namespace qReal {
@@ -101,8 +102,14 @@ public:
 	/// Sets user palettes headers and descriptions.
 	void customizeExplosionTitles(const QString &userGroupTitle, const QString &userGroupDescription);
 
+	Qt::DropAction execDrag(QDrag *drag, Qt::DropActions supportedActions);
+
+	bool isDragInProgress() const;
+
 Q_SIGNALS:
 	void paletteParametersChanged();
+
+	void dragFinished();
 
 public Q_SLOTS:
 	/// Expand all nodes of current tree.
@@ -131,9 +138,6 @@ private Q_SLOTS:
 	void onSearchTextChanged(const QRegExp &searchText);
 
 private:
-	/// Forbids to make copies of the object.
-	explicit PaletteTree(const PaletteTree &paletteTree);
-
 	void resizeEvent(QResizeEvent *) override;
 
 	void initUi();
@@ -180,6 +184,8 @@ private:
 	/// from layout when editor tree is initialized.
 	/// Does not have direct ownership (spacer is owned by mLayout) but can remove spacer from layout and delete it.
 	QSpacerItem *mTemporarySpacer {};
+
+	bool mDragInProgress {false};
 };
 
 }
