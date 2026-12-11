@@ -31,6 +31,8 @@
 #include "twoDModel/robotModel/parts/colorSensorReflected.h"
 #include "twoDModel/robotModel/parts/colorSensorRaw.h"
 
+#include "portItem.h"
+
 using namespace twoDModel::view;
 using namespace graphicsUtils;
 using namespace kitBase::robotModel;
@@ -54,7 +56,6 @@ SensorItem::SensorItem(graphicsUtils::AbstractCoordinateSystem *metricSystem,
 	setAcceptDrops(true);
 	mPortItem->setParentItem(this);
 	mPortItem->moveBy(-mPortItem->boundingRect().width() - 5, -mPortItem->boundingRect().height() - 5);
-	mPortItem->setFlag(ItemIgnoresTransformations);
 	mPortItem->hide();
 
 	RotateItem::init();
@@ -68,7 +69,7 @@ void SensorItem::drawItem(QPainter *painter, const QStyleOptionGraphicsItem *sty
 	painter->save();
 	painter->setRenderHints(
 		painter->renderHints() | QPainter::SmoothPixmapTransform | QPainter::HighQualityAntialiasing);
-	mImage.draw(*painter, mImageRect.toRect());
+	mImage.draw(*painter, mImageRect);
 	painter->restore();
 }
 
@@ -136,7 +137,7 @@ void SensorItem::deserialize(const QDomElement &element)
 QPolygonF SensorItem::collidingPolygon() const
 {
 	/// @todo: returning different polygons based on sensor type
-	return QPolygonF(QRectF(-7, -7, 15, 15));
+	return {QRectF(-7, -7, 15, 15)};
 }
 
 bool SensorItem::isCircle() const
@@ -163,9 +164,7 @@ QString SensorItem::name() const
 		return "color_green";
 	} else if (sensor.isA<robotParts::ColorSensorBlue>()) {
 		return "color_blue";
-	} else if (sensor.isA<robotParts::RangeSensor>()) {
-		return "range";
-	} else if (sensor.isA<robotParts::LidarSensor>()) {
+	} else if (sensor.isA<robotParts::RangeSensor>() || sensor.isA<robotParts::LidarSensor>()) {
 		return "range";
 	} else if (sensor.isA<robotParts::LightSensor>() || sensor.isA<robotParts::ColorSensorAmbient>()
 		   || sensor.isA<robotParts::ColorSensorReflected>()) {
@@ -224,45 +223,5 @@ QVariant SensorItem::itemChange(GraphicsItemChange change, const QVariant &value
 
 void SensorItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
 {
-	QGraphicsItem::contextMenuEvent(event); // clazy:exclude=skipped-base-method
-}
-
-SensorItem::PortItem::PortItem(const PortInfo &port)
-	: mPort(port)
-	, mFont("Times", 10, QFont::Normal, true)
-	, mBoundingRect(QFontMetrics(mFont).boundingRect(port.userFriendlyName()))
-{
-}
-
-void SensorItem::PortItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget)
-{
-	Q_UNUSED(option)
-	Q_UNUSED(widget)
-
-	painter->save();
-
-	QPen pen;
-	pen.setWidth(2);
-	pen.setColor(Qt::yellow);
-
-	QBrush brush;
-	brush.setStyle(Qt::SolidPattern);
-	brush.setColor(Qt::yellow);
-
-	painter->setPen(pen);
-	painter->setBrush(brush);
-
-	painter->drawRoundedRect(boundingRect(), 2, 2);
-
-	pen.setColor(Qt::black);
-	painter->setPen(pen);
-	painter->setFont(mFont);
-	painter->drawText(boundingRect(), mPort.userFriendlyName(), QTextOption(Qt::AlignCenter));
-
-	painter->restore();
-}
-
-QRectF SensorItem::PortItem::boundingRect() const
-{
-	return mBoundingRect;
+	event->ignore(); // clazy:exclude=skipped-base-method
 }

@@ -547,8 +547,13 @@ void TwoDModelWidget::onFirstShow()
 
 void TwoDModelWidget::centerOnRobot()
 {
+	if (mCenteringRobot) {
+		return;
+	}
 	if (mSelectedRobotItem && mFollowRobot && mSelectedRobotItem->robotModel().onTheGround()) {
+		mCenteringRobot = true;
 		mScene->centerOnRobot(mSelectedRobotItem);
+		mCenteringRobot = false;
 	}
 }
 

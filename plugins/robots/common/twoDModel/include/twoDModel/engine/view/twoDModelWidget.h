@@ -265,6 +265,9 @@ private:
 	CursorType mCursorType {CursorType::noDrag}; // current cursorType
 
 	bool mFollowRobot {};
+	/// Guards against re-entrancy: centering the view can trigger a mouse move that reshapes an item,
+	/// which changes the robot position and re-centers again (infinite recursion / stack overflow).
+	bool mCenteringRobot {};
 	bool mDetailsAreVisible {};
 	bool mFirstShow {true};
 
