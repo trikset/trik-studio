@@ -150,8 +150,7 @@ HEADERS += \
 	$$PWD/include/twoDModel/robotModel/parts/servoMotor.h \
 	$$PWD/src/engine/view/scene/gripperItem.h \
 	$$PWD/src/engine/view/scene/servoAttachmentItem.h \
-	$$PWD/src/engine/model/physics/parts/box2DGripper.h \
-	$$PWD/src/engine/model/physics/parts/box2DServoAttachment.h
+	$$PWD/src/engine/model/physics/parts/box2DGripper.h
 
 SOURCES += \
 	$$PWD/include/twoDModel/robotModel/parts/colorSensorAmbient.cpp \

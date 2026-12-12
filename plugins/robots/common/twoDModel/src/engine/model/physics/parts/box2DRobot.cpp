@@ -131,15 +131,15 @@ void Box2DRobot::removeSensor(const twoDModel::view::SensorItem *sensor)
 	mSensors.erase(sensor);
 }
 
-void Box2DRobot::addAttachment(view::ServoAttachmentItem *attachment)
+Box2DGripper *Box2DRobot::addAttachment(view::ServoAttachmentItem *attachment)
 {
 	if (!attachment) {
-		return;
+		return nullptr;
 	}
 
 	const auto pose = attachmentPose(attachment->port());
 
-	std::unique_ptr<Box2DServoAttachment> part;
+	std::unique_ptr<Box2DGripper> part;
 	switch (attachment->kind()) {
 	case model::ServoAttachmentKind::gripper: {
 		auto *gripper = static_cast<view::GripperItem *>(attachment);
@@ -148,7 +148,7 @@ void Box2DRobot::addAttachment(view::ServoAttachmentItem *attachment)
 		break;
 	}
 	case model::ServoAttachmentKind::unknown:
-		return;
+		return nullptr;
 	}
 
 	const auto bodies = part->bodyIds();
@@ -170,8 +170,10 @@ void Box2DRobot::addAttachment(view::ServoAttachmentItem *attachment)
 		}
 	}
 
+	Box2DGripper *const added = part.get();
 	mAttachments.emplace(attachment, std::move(part));
 	resetAttachmentState(attachment);
+	return added;
 }
 
 void Box2DRobot::removeAttachment(view::ServoAttachmentItem *attachment)
@@ -210,15 +212,6 @@ void Box2DRobot::readbackAttachments()
 	for (auto &&attachment : mAttachments) {
 		if (attachment.second) {
 			attachment.second->readback();
-		}
-	}
-}
-
-void Box2DRobot::syncAttachmentItems()
-{
-	for (auto &&attachment : mAttachments) {
-		if (attachment.second) {
-			attachment.second->syncView();
 		}
 	}
 }
@@ -361,7 +354,7 @@ void Box2DRobot::reinitAttachment(view::ServoAttachmentItem *attachment)
 
 	const auto pose = attachmentPose(attachment->port());
 	it->second->repositionToLocalPose(pose.first, pose.second);
-	it->second->syncView();
+	it->second->updateViewItem();
 }
 
 QPair<QPointF, qreal> Box2DRobot::attachmentPose(const kitBase::robotModel::PortInfo &port) const
@@ -382,7 +375,7 @@ void Box2DRobot::resetAttachmentState(view::ServoAttachmentItem *attachment)
 	// the attachment into its initial state, not run the closing physics. The model seeds that power from
 	// the design-time state when an attachment appears and on "return to start".
 	it->second->resetToPower(mModel->servoPower(port));
-	it->second->syncView();
+	it->second->updateViewItem();
 }
 
 void Box2DRobot::applyForceToCenter(b2Vec2 force, bool wake)

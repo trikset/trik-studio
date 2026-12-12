@@ -15,7 +15,7 @@
 #pragma once
 
 #include "src/engine/model/physics/box2DPhysicsEngine.h"
-#include "box2DServoAttachment.h"
+#include "box2DGripper.h"
 
 #include <memory>
 #include <unordered_map>
@@ -52,8 +52,8 @@ public:
 
 	void addSensor(const view::SensorItem *sensor);
 	void removeSensor(const view::SensorItem *sensor);
-	/// Creates the physics representation of @a attachment and seeds it with the stored state.
-	void addAttachment(view::ServoAttachmentItem *attachment);
+	/// Creates the physics representation of @a attachment, seeds it with the stored state and returns it.
+	Box2DGripper *addAttachment(view::ServoAttachmentItem *attachment);
 	/// Destroys the physics representation of @a attachment.
 	void removeAttachment(view::ServoAttachmentItem *attachment);
 	/// Advances the servo targets of every attachment by @a secondsInterval.
@@ -65,8 +65,6 @@ public:
 	bool hasAttachments() const;
 	/// Reads the simulated state of every attachment back from the physics.
 	void readbackAttachments();
-	/// Pushes the state read back from physics into the view items (per-frame synchronization).
-	void syncAttachmentItems();
 	void moveToPoint(b2Vec2 destination);
 	void setRotation(float angle);
 	void keepConstantSpeed(float speed1, float speed2) const;
@@ -102,7 +100,7 @@ private:
 	b2BodyId mBodyId {b2_nullBodyId};
 	std::vector<std::unique_ptr<Box2DWheel>> mWheels;
 	std::unordered_map<const twoDModel::view::SensorItem *, std::unique_ptr<Box2DItem>> mSensors;
-	std::unordered_map<twoDModel::view::ServoAttachmentItem *, std::unique_ptr<Box2DServoAttachment>> mAttachments;
+	std::unordered_map<twoDModel::view::ServoAttachmentItem *, std::unique_ptr<Box2DGripper>> mAttachments;
 
 	twoDModel::model::RobotModel *const mModel; // Doesn't take ownership
 	twoDModel::model::physics::Box2DPhysicsEngine *mEngine; // Doesn't take ownership

@@ -35,6 +35,7 @@ namespace view {
 class TwoDModelScene;
 class RobotItem;
 class SensorItem;
+class ServoAttachmentItem;
 }
 
 namespace model {
@@ -44,6 +45,7 @@ namespace parts {
 class Box2DRobot;
 class Box2DWheel;
 class Box2DItem;
+class Box2DGripper;
 }
 
 class Box2DPhysicsEngine : public PhysicsEngineBase
@@ -122,6 +124,10 @@ private:
 	QMap<QGraphicsItem *, parts::Box2DItem *> mBox2DResizableItems; // Takes ownership on b2Body instances
 	QMap<QGraphicsItem *, parts::Box2DItem *> mBox2DDynamicItems; // Doesn't take ownership
 	QMap<RobotModel *, QSet<twoDModel::view::SensorItem *>> mRobotSensors; // Doesn't take ownership
+
+	/// Physics representations of the attachments, grouped by robot. The grippers are owned by the
+	/// corresponding Box2DRobot; this map only lets nextFrame() drive their per-frame view synchronization.
+	QMap<RobotModel *, QMap<twoDModel::view::ServoAttachmentItem *, parts::Box2DGripper *>> mRobotAttachments;
 
 	b2Vec2 mPrevPosition;
 	float mPrevAngle;

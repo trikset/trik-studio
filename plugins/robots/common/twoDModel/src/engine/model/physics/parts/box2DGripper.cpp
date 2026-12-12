@@ -123,7 +123,8 @@ struct BandSegment {
 /// has no polygon seams or facet vertices for an object to catch on.
 QList<BandSegment> buildBandSegments(const twoDModel::model::JawGeometry &geometry, bool mirrored, int segments)
 {
-	const auto mapPoint = [mirrored](QPointF point) { return mirrored ? mirroredAcrossHorizontalAxis(point) : point; };
+	const auto mapPoint = [mirrored](
+				      QPointF point) { return mirrored ? mirroredAcrossHorizontalAxis(point) : point; };
 
 	const auto startAngle = std::atan2(geometry.bandStart.y() - geometry.clawCenter.y(),
 		geometry.bandStart.x() - geometry.clawCenter.x());
@@ -156,13 +157,16 @@ QList<BandSegment> buildBandSegments(const twoDModel::model::JawGeometry &geomet
 void addJawFixtures(Box2DPhysicsEngine *engine, b2BodyId bodyId, const twoDModel::model::JawGeometry &geometry,
 	bool mirrored, qreal density, qreal friction, int bandSlices)
 {
-	const auto mapPoint = [mirrored](QPointF point) { return mirrored ? mirroredAcrossHorizontalAxis(point) : point; };
+	const auto mapPoint = [mirrored](
+				      QPointF point) { return mirrored ? mirroredAcrossHorizontalAxis(point) : point; };
 
 	addCircleFixture(engine, bodyId, mapPoint(geometry.rootCenter), geometry.rootRadius, density, friction);
 	addCircleFixture(engine, bodyId, mapPoint(geometry.tipCenter), geometry.tipRadius, density, friction);
 	// Fill the cusps where the band meets the root and tip circles.
-	addCircleFixture(engine, bodyId, mapPoint(geometry.bandStart), millimetersToPixels(jawJointFillMm), density, friction);
-	addCircleFixture(engine, bodyId, mapPoint(geometry.bandEnd), millimetersToPixels(jawJointFillMm), density, friction);
+	addCircleFixture(engine, bodyId, mapPoint(geometry.bandStart), millimetersToPixels(jawJointFillMm), density,
+		friction);
+	addCircleFixture(engine, bodyId, mapPoint(geometry.bandEnd), millimetersToPixels(jawJointFillMm), density,
+		friction);
 	const auto bandRadiusPx = 0.5 * (geometry.outerRadius - geometry.innerRadius);
 	for (const BandSegment &segment : buildBandSegments(geometry, mirrored, bandSlices)) {
 		addCapsuleFixture(engine, bodyId, segment.from, segment.to, bandRadiusPx, density, friction);
@@ -518,7 +522,7 @@ void Box2DGripper::readback()
 	mRenderLowerDeg = qRadiansToDegrees(lowerOpen);
 }
 
-void Box2DGripper::syncView()
+void Box2DGripper::updateViewItem()
 {
 	mItem->setRenderAngles(mRenderUpperDeg, mRenderLowerDeg);
 }

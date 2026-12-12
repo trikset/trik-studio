@@ -192,11 +192,14 @@ void Box2DPhysicsEngine::addRobot(model::RobotModel *const robot)
 				box2dRobot->reinitSensor(sensor);
 			});
 			connectChild(&view::RobotItem::attachmentAdded,
-				[](parts::Box2DRobot *box2dRobot, view::ServoAttachmentItem *attachment) {
-				box2dRobot->addAttachment(attachment);
+				[this, robot](parts::Box2DRobot *box2dRobot, view::ServoAttachmentItem *attachment) {
+				if (parts::Box2DGripper *gripper = box2dRobot->addAttachment(attachment)) {
+					mRobotAttachments[robot][attachment] = gripper;
+				}
 			});
 			connectChild(&view::RobotItem::attachmentRemoved,
-				[](parts::Box2DRobot *box2dRobot, view::ServoAttachmentItem *attachment) {
+				[this, robot](parts::Box2DRobot *box2dRobot, view::ServoAttachmentItem *attachment) {
+				mRobotAttachments[robot].remove(attachment);
 				box2dRobot->removeAttachment(attachment);
 			});
 			connectChild(&view::RobotItem::attachmentUpdated,
@@ -282,10 +285,11 @@ void Box2DPhysicsEngine::onRecoverRobotPosition(QPointF pos)
 void Box2DPhysicsEngine::removeRobot(model::RobotModel *const robot)
 {
 	PhysicsEngineBase::removeRobot(robot);
+	mRobotSensors.remove(robot);
+	mRobotAttachments.remove(robot);
 	if (mBox2DRobots.contains(robot)) {
 		delete mBox2DRobots[robot];
 	}
-	mRobotSensors.remove(robot);
 	mBox2DRobots.remove(robot);
 }
 
@@ -455,11 +459,10 @@ void Box2DPhysicsEngine::nextFrame()
 		}
 	}
 
-	// Attachment state is not synced like solid items above, so push it read back from physics into the
-	// view items once per frame.
-	for (parts::Box2DRobot *robot : mBox2DRobots) {
-		if (robot) {
-			robot->syncAttachmentItems();
+	// Attachments are read back from the physics each tick, but the view follows them once per frame.
+	for (const auto &attachments : mRobotAttachments) {
+		for (parts::Box2DGripper *attachment : attachments) {
+			attachment->updateViewItem();
 		}
 	}
 }

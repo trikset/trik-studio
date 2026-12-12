@@ -17,10 +17,12 @@
 
 #pragma once
 
+#include <QtCore/QPointF>
+#include <QtCore/QVector>
+
 #include <box2d/box2d.h>
 
 #include "twoDModel/engine/model/gripperParameters.h"
-#include "box2DServoAttachment.h"
 
 class QPolygonF;
 
@@ -48,23 +50,24 @@ constexpr float gripperContactRestitution = 0.0f;
 /// Physics representation of a gripper. The base is a dynamic body welded to the robot body with a
 /// (configurable) compliant mount. The jaws are dynamic bodies attached to the base by revolute joints
 /// with motors: the motor torque clamps them on an object and the object is held by friction.
-class Box2DGripper : public Box2DServoAttachment
+class Box2DGripper
 {
 public:
 	Box2DGripper(Box2DPhysicsEngine *engine, view::GripperItem *item, const QPolygonF &baseCollidingPolygon,
 		const model::GripperParameters &parameters, b2BodyId robotBody, QPointF localPos,
 		qreal localRotationDeg);
-	~Box2DGripper() override;
+	~Box2DGripper();
 
-	void prepareStep(qreal secondsInterval, int power) override;
-	void synchronizeSubstep(float substepSeconds) override;
-	void readback() override;
-	void syncView() override;
-	void resetToPower(int power) override;
-	void translate(b2Vec2 shift) override;
-	void rotateAround(b2Vec2 pivot, qreal deltaRadians) override;
-	void repositionToLocalPose(QPointF localPos, qreal localRotationDeg) override;
-	QVector<b2BodyId> bodyIds() const override;
+	void prepareStep(qreal secondsInterval, int power);
+	void synchronizeSubstep(float substepSeconds);
+	void readback();
+	/// Pushes the state read back from physics into the view item (per-frame synchronization).
+	void updateViewItem();
+	void resetToPower(int power);
+	void translate(b2Vec2 shift);
+	void rotateAround(b2Vec2 pivot, qreal deltaRadians);
+	void repositionToLocalPose(QPointF localPos, qreal localRotationDeg);
+	QVector<b2BodyId> bodyIds() const;
 
 private:
 	Box2DPhysicsEngine *const mEngine; // Doesn't take ownership
