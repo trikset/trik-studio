@@ -378,9 +378,9 @@ void Box2DRobot::resetAttachmentState(view::ServoAttachmentItem *attachment)
 	}
 
 	const kitBase::robotModel::PortInfo port = attachment->port();
-	// Snap the actuator to the design-time state instead of animating to it: "return to start" must place
-	// the attachment into its initial state, not run the closing physics.
-	mModel->setServoPower(port, static_cast<int>(mModel->attachmentsConfiguration().state(port)));
+	// Snap the actuator to the currently commanded power instead of animating to it: resetting must place
+	// the attachment into its initial state, not run the closing physics. The model seeds that power from
+	// the design-time state when an attachment appears and on "return to start".
 	it->second->resetToPower(mModel->servoPower(port));
 	it->second->syncView();
 }

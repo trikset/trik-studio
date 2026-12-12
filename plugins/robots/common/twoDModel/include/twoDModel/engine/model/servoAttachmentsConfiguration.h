@@ -58,17 +58,19 @@ public:
 	qreal direction(const kitBase::robotModel::PortInfo &port) const;
 	/// Returns the kind of the attachment on @a port.
 	ServoAttachmentKind kind(const kitBase::robotModel::PortInfo &port) const;
-	/// Initial attachment state in percent, on the same scale as the servo power (0 = fully open, 100 = fully
-	/// closed). It is intentionally not stored in the project file, so loaded attachments use defaultState.
+	/// Attachment state in percent, on the same scale as the servo power (0 = fully open, 100 = fully closed).
+	/// The value is persisted in the project file; a missing value falls back to the default state.
 	qreal state(const kitBase::robotModel::PortInfo &port) const;
 
-	/// Default state (percent, 0 = fully open, 100 = fully closed) of a newly created attachment.
-	/// Half open keeps the attachment visually open but ready to move.
-	static constexpr qreal defaultState = 50.0;
-
-	/// Adds an attachment of @a kind on @a port (or updates an existing one). Emits attachmentAdded() for a new port.
+	/// Adds an attachment of @a kind on @a port (or updates an existing one) using the default state.
+	/// Emits attachmentAdded() for a new port.
 	void addAttachment(const kitBase::robotModel::PortInfo &port, ServoAttachmentKind kind, QPointF position,
-		qreal direction, qreal state = defaultState);
+		qreal direction);
+
+	/// Adds an attachment of @a kind on @a port (or updates an existing one) with the given @a state.
+	/// Emits attachmentAdded() for a new port.
+	void addAttachment(const kitBase::robotModel::PortInfo &port, ServoAttachmentKind kind, QPointF position,
+		qreal direction, qreal state);
 
 	/// Removes the attachment from @a port. Emits attachmentRemoved() if there was one.
 	void removeAttachment(const kitBase::robotModel::PortInfo &port);

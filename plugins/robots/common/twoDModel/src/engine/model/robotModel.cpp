@@ -55,6 +55,10 @@ RobotModel::RobotModel(robotModel::TwoDRobotModel &robotModel, Settings *setting
 	connect(this, &RobotModel::sizeChanged, mStartPositionMarker, &twoDModel::items::StartPosition::onSizeUpdated);
 	connect(this, &RobotModel::sizeChanged, mSensorsConfiguration,
 		&twoDModel::model::SensorsConfiguration::onSizeUpdated);
+	connect(mAttachmentsConfiguration, &ServoAttachmentsConfiguration::attachmentAdded, this,
+		[this](const PortInfo &port) { resetServoPowerToDesignState(port); });
+	connect(mAttachmentsConfiguration, &ServoAttachmentsConfiguration::attachmentRemoved, this,
+		[this](const PortInfo &port) { mServoPower.remove(port); });
 	reinit();
 }
 
@@ -95,7 +99,7 @@ void RobotModel::returnToStartMarker()
 	setPosition(mStartPositionMarker->pos() - mRobotModelParameters->robotCenter());
 
 	for (auto const &port : mAttachmentsConfiguration->ports()) {
-		setServoPower(port, static_cast<int>(mAttachmentsConfiguration->state(port)));
+		resetServoPowerToDesignState(port);
 	}
 }
 
@@ -160,6 +164,11 @@ void RobotModel::setServoPower(const PortInfo &port, int power)
 		const auto maxControl = servo->maxControlRange();
 		mServoPower[port] = mathUtils::Math::truncateToInterval(minControl, maxControl, power);
 	}
+}
+
+void RobotModel::resetServoPowerToDesignState(const PortInfo &port)
+{
+	setServoPower(port, static_cast<int>(mAttachmentsConfiguration->state(port)));
 }
 
 void RobotModel::countMotorTurnover()
