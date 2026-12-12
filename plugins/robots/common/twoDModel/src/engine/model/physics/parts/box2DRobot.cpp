@@ -183,39 +183,6 @@ void Box2DRobot::removeAttachment(view::ServoAttachmentItem *attachment)
 	mAttachments.erase(attachment);
 }
 
-void Box2DRobot::prepareAttachments(qreal secondsInterval)
-{
-	for (auto &&attachment : mAttachments) {
-		if (attachment.second) {
-			const kitBase::robotModel::PortInfo port = attachment.first->port();
-			attachment.second->prepareStep(secondsInterval, mModel->servoPower(port));
-		}
-	}
-}
-
-bool Box2DRobot::hasAttachments() const
-{
-	return !mAttachments.empty();
-}
-
-void Box2DRobot::synchronizeAttachments(float substepSeconds)
-{
-	for (auto &&attachment : mAttachments) {
-		if (attachment.second) {
-			attachment.second->synchronizeSubstep(substepSeconds);
-		}
-	}
-}
-
-void Box2DRobot::readbackAttachments()
-{
-	for (auto &&attachment : mAttachments) {
-		if (attachment.second) {
-			attachment.second->readback();
-		}
-	}
-}
-
 void Box2DRobot::moveToPoint(b2Vec2 destination)
 {
 	// it is just a parallel transport, there is no need to reinit joints and etc

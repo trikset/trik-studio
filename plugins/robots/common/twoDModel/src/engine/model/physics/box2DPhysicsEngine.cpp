@@ -57,7 +57,7 @@ Box2DPhysicsEngine::Box2DPhysicsEngine(const WorldModel &worldModel, const QList
 	// Contact resolution. The Box2D default contactSpeed (3 m/s) is lower than the fast-closing jaw
 	// tip speed, so the solver cannot push an object out fast enough and the jaw eats into it. Only
 	// this speed cap is raised; stiffness and damping stay at the Box2D defaults.
-	constexpr float contactSpeed = 10.0f;
+	constexpr auto contactSpeed = 10.0f;
 	worldDef.contactSpeed = contactSpeed;
 
 	mWorldId = b2CreateWorld(&worldDef);
@@ -153,7 +153,7 @@ void Box2DPhysicsEngine::addRobot(model::RobotModel *const robot)
 
 		QTimer::singleShot(10, this, [this, robot]() {
 			mScene = qobject_cast<view::TwoDModelScene *>(robot->startPositionMarker()->scene());
-			view::RobotItem *robotItem = mScene->robot(*robot);
+			auto *robotItem = mScene->robot(*robot);
 
 			connect(robotItem, &view::RobotItem::mouseInteractionStopped, this, [this, robot]() {
 				view::RobotItem *rItem = mScene->robot(*robot);
@@ -293,6 +293,55 @@ void Box2DPhysicsEngine::removeRobot(model::RobotModel *const robot)
 	mBox2DRobots.remove(robot);
 }
 
+const QMap<twoDModel::view::ServoAttachmentItem *, parts::Box2DGripper *> *Box2DPhysicsEngine::attachmentsFor(
+	RobotModel *robot) const
+{
+	const auto it = mRobotAttachments.constFind(robot);
+	return it == mRobotAttachments.constEnd() ? nullptr : &it.value();
+}
+
+void Box2DPhysicsEngine::prepareAttachments(RobotModel *robot, qreal secondsInterval)
+{
+	const auto *attachments = attachmentsFor(robot);
+	if (!attachments) {
+		return;
+	}
+
+	for (auto it = attachments->cbegin(); it != attachments->cend(); ++it) {
+		it.value()->prepareStep(secondsInterval, robot->servoPower(it.key()->port()));
+	}
+}
+
+void Box2DPhysicsEngine::synchronizeAttachments(RobotModel *robot, float substepSeconds)
+{
+	const auto *attachments = attachmentsFor(robot);
+	if (!attachments) {
+		return;
+	}
+
+	for (auto it = attachments->cbegin(); it != attachments->cend(); ++it) {
+		it.value()->synchronizeSubstep(substepSeconds);
+	}
+}
+
+void Box2DPhysicsEngine::readbackAttachments(RobotModel *robot)
+{
+	const auto *attachments = attachmentsFor(robot);
+	if (!attachments) {
+		return;
+	}
+
+	for (auto it = attachments->cbegin(); it != attachments->cend(); ++it) {
+		it.value()->readback();
+	}
+}
+
+bool Box2DPhysicsEngine::hasAttachments(RobotModel *robot) const
+{
+	const auto *attachments = attachmentsFor(robot);
+	return attachments && !attachments->isEmpty();
+}
+
 void Box2DPhysicsEngine::recalculateParameters(qreal timeInterval)
 {
 	constexpr int subStepCount = 10;
@@ -323,7 +372,7 @@ void Box2DPhysicsEngine::recalculateParameters(qreal timeInterval)
 	mPrevPosition = b2Body_GetPosition(rBodyId);
 	mPrevAngle = b2Rot_GetAngle(b2Body_GetRotation(rBodyId));
 
-	mBox2DRobots[robot]->prepareAttachments(secondsInterval);
+	prepareAttachments(robot, secondsInterval);
 
 	// The attachment constraint is a velocity projection, so it has to be applied between solver steps
 	// (Box2D offers no per-substep hook). When an attachment is present, or advanced physics is explicitly
@@ -331,19 +380,19 @@ void Box2DPhysicsEngine::recalculateParameters(qreal timeInterval)
 	// physics once, which is the cheap legacy behaviour.
 	const bool advancedPhysics = qReal::SettingsManager::value("2dAdvancedPhysics", false).toBool();
 	constexpr int outerStepCount = 5;
-	if ((mBox2DRobots[robot]->hasAttachments() || advancedPhysics) && outerStepCount > 1) {
+	if ((hasAttachments(robot) || advancedPhysics) && outerStepCount > 1) {
 		const auto subStepsPerCall = qMax(1, subStepCount / outerStepCount);
 		const auto outerSeconds = static_cast<float>(secondsInterval) / outerStepCount;
 		const auto subStepSeconds = outerSeconds / subStepsPerCall;
 		for (int i = 0; i < outerStepCount; ++i) {
-			mBox2DRobots[robot]->synchronizeAttachments(subStepSeconds);
+			synchronizeAttachments(robot, subStepSeconds);
 			b2World_Step(mWorldId, outerSeconds, subStepsPerCall);
 		}
 	} else {
 		b2World_Step(mWorldId, static_cast<float>(secondsInterval), subStepCount);
 	}
 
-	mBox2DRobots[robot]->readbackAttachments();
+	readbackAttachments(robot);
 
 	static volatile auto sThisFlagHelpsToAvoidClangError = true;
 	if ("If you want debug BOX2D, fix this expression to be false" && sThisFlagHelpsToAvoidClangError) {

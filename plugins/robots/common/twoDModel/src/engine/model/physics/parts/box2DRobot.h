@@ -56,15 +56,6 @@ public:
 	Box2DGripper *addAttachment(view::ServoAttachmentItem *attachment);
 	/// Destroys the physics representation of @a attachment.
 	void removeAttachment(view::ServoAttachmentItem *attachment);
-	/// Advances the servo targets of every attachment by @a secondsInterval.
-	void prepareAttachments(qreal secondsInterval);
-	/// Applies the optional per-substep constraint for every attachment.
-	void synchronizeAttachments(float substepSeconds);
-	/// True if this robot has at least one attachment. Worlds without attachments can step the physics
-	/// normally and skip the optional stepping split.
-	bool hasAttachments() const;
-	/// Reads the simulated state of every attachment back from the physics.
-	void readbackAttachments();
 	void moveToPoint(b2Vec2 destination);
 	void setRotation(float angle);
 	void keepConstantSpeed(float speed1, float speed2) const;
