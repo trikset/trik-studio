@@ -65,10 +65,17 @@ void Label::init()
 			propertyName = mProperties->nameForRoleProperty();
 		}
 
-		const QList<QPair<QString, QString>> values =
-			mGraphicalModelAssistApi.editorManagerInterface().enumValues(mId, propertyName);
+		const auto &editorManager = mGraphicalModelAssistApi.editorManagerInterface();
+		const QList<QPair<QString, QString>> values = editorManager.enumValues(mId, propertyName);
 		for (const QPair<QString, QString> &pair : values) {
 			mEnumValues[pair.first] = pair.second;
+		}
+
+		if (editorManager.isNodeOrEdge(mId) == 1) {
+			const QString description = editorManager.propertyDescription(mId, propertyName).trimmed();
+			setToolTip(description.isEmpty()
+					   ? editorManager.propertyDisplayedName(mId, propertyName).trimmed()
+					   : description);
 		}
 	}
 }
