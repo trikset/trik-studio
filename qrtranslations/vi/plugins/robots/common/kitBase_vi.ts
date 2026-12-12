@@ -185,6 +185,13 @@
     </message>
 </context>
 <context>
+    <name>kitBase::robotModel::robotParts::ServoMotor</name>
+    <message>
+        <source>Servo Motor</source>
+        <translation>Động cơ servo</translation>
+    </message>
+</context>
+<context>
     <name>kitBase::robotModel::robotParts::Shell</name>
     <message>
         <source>Shell</source>

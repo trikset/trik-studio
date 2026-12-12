@@ -717,6 +717,10 @@
         <source>Metric system</source>
         <translation>Sistema métrico</translation>
     </message>
+    <message>
+        <source>Gripper</source>
+        <translation>Pinza</translation>
+    </message>
 </context>
 <context>
     <name>twoDModel::view::GridParameters</name>
@@ -881,6 +885,10 @@
     <message>
         <source>%1 (port %2)</source>
         <translation>%1 (puerto %2)</translation>
+    </message>
+    <message>
+        <source>Unused</source>
+        <translation>No utilizado</translation>
     </message>
 </context>
 </TS>

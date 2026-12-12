@@ -717,6 +717,10 @@
         <source>Metric system</source>
         <translation>Hệ mét</translation>
     </message>
+    <message>
+        <source>Gripper</source>
+        <translation>Tay gắp</translation>
+    </message>
 </context>
 <context>
     <name>twoDModel::view::GridParameters</name>
@@ -881,6 +885,10 @@
     <message>
         <source>%1 (port %2)</source>
         <translation>%1 (cổng %2)</translation>
+    </message>
+    <message>
+        <source>Unused</source>
+        <translation>Không sử dụng</translation>
     </message>
 </context>
 </TS>

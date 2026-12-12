@@ -15,6 +15,9 @@
 #pragma once
 
 #include "src/engine/model/physics/box2DPhysicsEngine.h"
+#include "box2DGripper.h"
+
+#include <memory>
 #include <unordered_map>
 
 class b2World;
@@ -24,6 +27,7 @@ class b2Body;
 namespace twoDModel {
 namespace view {
 class SensorItem;
+class ServoAttachmentItem;
 }
 
 namespace model {
@@ -48,11 +52,19 @@ public:
 
 	void addSensor(const view::SensorItem *sensor);
 	void removeSensor(const view::SensorItem *sensor);
+	/// Creates the physics representation of @a attachment, seeds it with the stored state and returns it.
+	Box2DGripper *addAttachment(view::ServoAttachmentItem *attachment);
+	/// Destroys the physics representation of @a attachment.
+	void removeAttachment(view::ServoAttachmentItem *attachment);
 	void moveToPoint(b2Vec2 destination);
 	void setRotation(float angle);
 	void keepConstantSpeed(float speed1, float speed2) const;
 	void reinitSensor(const view::SensorItem *sensor);
 	void reinitSensors();
+	/// Re-positions the attachment physics after it was moved/rotated relative to the robot.
+	void reinitAttachment(view::ServoAttachmentItem *attachment);
+	/// Resets the attachment actuator to its design-time state (used by "return to start").
+	void resetAttachmentState(view::ServoAttachmentItem *attachment);
 
 	void applyForceToCenter(b2Vec2 force, bool wake);
 
@@ -73,9 +85,13 @@ private:
 	void connectSensor(const Box2DItem &sensor);
 	void turnOffCollisionsBetweenWheelAndSensor(b2BodyId sensorId);
 
+	/// Returns the attachment pose relative to the robot center: local position (pixels) and rotation (degrees).
+	QPair<QPointF, qreal> attachmentPose(const kitBase::robotModel::PortInfo &port) const;
+
 	b2BodyId mBodyId {b2_nullBodyId};
 	std::vector<std::unique_ptr<Box2DWheel>> mWheels;
 	std::unordered_map<const twoDModel::view::SensorItem *, std::unique_ptr<Box2DItem>> mSensors;
+	std::unordered_map<twoDModel::view::ServoAttachmentItem *, std::unique_ptr<Box2DGripper>> mAttachments;
 
 	twoDModel::model::RobotModel *const mModel; // Doesn't take ownership
 	twoDModel::model::physics::Box2DPhysicsEngine *mEngine; // Doesn't take ownership

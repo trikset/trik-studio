@@ -14,13 +14,13 @@
 
 #pragma once
 
-#include <kitBase/robotModel/robotParts/motor.h>
+#include <kitBase/robotModel/robotParts/servoMotor.h>
 
 namespace trik {
 namespace robotModel {
 namespace parts {
 
-class TrikServoMotor : public kitBase::robotModel::robotParts::Motor
+class TrikServoMotor : public kitBase::robotModel::robotParts::ServoMotor
 {
 	Q_OBJECT
 	Q_CLASSINFO("name", "servo")

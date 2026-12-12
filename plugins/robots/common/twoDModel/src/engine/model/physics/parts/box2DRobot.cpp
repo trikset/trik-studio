@@ -14,6 +14,7 @@
 #include "box2DRobot.h"
 
 #include <box2d/box2d.h>
+#include <QtGui/QTransform>
 #include "src/engine/model/physics/box2DPhysicsEngine.h"
 #include "src/engine/view/scene/rangeSensorItem.h"
 #include "twoDModel/engine/model/robotModel.h"
@@ -21,6 +22,9 @@
 #include "twoDModel/engine/model/twoDModelRobotParameters.h"
 #include "box2DWheel.h"
 #include "box2DItem.h"
+#include "box2DGripper.h"
+#include "src/engine/view/scene/gripperItem.h"
+#include "src/engine/view/scene/servoAttachmentItem.h"
 
 using namespace twoDModel::model::physics;
 using namespace parts;
@@ -127,17 +131,69 @@ void Box2DRobot::removeSensor(const twoDModel::view::SensorItem *sensor)
 	mSensors.erase(sensor);
 }
 
+Box2DGripper *Box2DRobot::addAttachment(view::ServoAttachmentItem *attachment)
+{
+	if (!attachment) {
+		return nullptr;
+	}
+
+	const auto pose = attachmentPose(attachment->port());
+
+	std::unique_ptr<Box2DGripper> part;
+	switch (attachment->kind()) {
+	case model::ServoAttachmentKind::gripper: {
+		auto *gripper = static_cast<view::GripperItem *>(attachment);
+		part = std::make_unique<Box2DGripper>(mEngine, gripper, gripper->collidingPolygon(),
+			gripper->gripperParameters(), mBodyId, pose.first, pose.second);
+		break;
+	}
+	case model::ServoAttachmentKind::unknown:
+		return nullptr;
+	}
+
+	const auto bodies = part->bodyIds();
+	for (const b2BodyId bodyId : bodies) {
+		if (!b2Body_IsValid(bodyId)) {
+			continue;
+		}
+		filterJointFactory(mWorldId, bodyId, mBodyId);
+		for (auto &&wheel : mWheels) {
+			filterJointFactory(mWorldId, bodyId, wheel->getBodyId());
+		}
+		for (auto &&sensor : mSensors) {
+			filterJointFactory(mWorldId, bodyId, sensor.second->getBodyId());
+		}
+	}
+	for (int i = 0; i < bodies.size(); ++i) {
+		for (int j = i + 1; j < bodies.size(); ++j) {
+			filterJointFactory(mWorldId, bodies[i], bodies[j]);
+		}
+	}
+
+	Box2DGripper *const added = part.get();
+	mAttachments.emplace(attachment, std::move(part));
+	resetAttachmentState(attachment);
+	return added;
+}
+
+void Box2DRobot::removeAttachment(view::ServoAttachmentItem *attachment)
+{
+	// The unique_ptr destructor destroys the Box2D bodies and joints. It does not touch the (already
+	// deleted) view item, so this is safe to call after the item was removed.
+	mAttachments.erase(attachment);
+}
+
 void Box2DRobot::moveToPoint(b2Vec2 destination)
 {
 	// it is just a parallel transport, there is no need to reinit joints and etc
-	const b2Vec2 oldPosition = b2Body_GetPosition(mBodyId);
+	const auto oldPosition = b2Body_GetPosition(mBodyId);
 	if (oldPosition == destination) {
 		return;
 	}
 
 	auto rotation = b2Body_GetRotation(mBodyId);
 	b2Body_SetTransform(mBodyId, destination, rotation);
-	const b2Vec2 shift = destination - oldPosition;
+	const auto shift = destination - oldPosition;
 
 	for (auto &&wheel : mWheels) {
 		b2BodyId wheelBodyID = wheel->getBodyId();
@@ -150,6 +206,12 @@ void Box2DRobot::moveToPoint(b2Vec2 destination)
 		b2BodyId sensorBody = sensor.second->getBodyId();
 		b2Body_SetTransform(sensorBody, b2Body_GetPosition(sensorBody) + shift, b2Body_GetRotation(sensorBody));
 	}
+
+	for (auto &&attachment : mAttachments) {
+		if (attachment.second) {
+			attachment.second->translate(shift);
+		}
+	}
 }
 
 void Box2DRobot::keepConstantSpeed(float speed1, float speed2) const
@@ -160,6 +222,7 @@ void Box2DRobot::keepConstantSpeed(float speed1, float speed2) const
 
 void Box2DRobot::setRotation(float angle)
 {
+	const auto previousAngle = b2Rot_GetAngle(b2Body_GetRotation(mBodyId));
 	auto rotation = b2MakeRot(angle);
 	b2Body_SetTransform(mBodyId, b2Body_GetPosition(mBodyId), rotation);
 
@@ -181,6 +244,14 @@ void Box2DRobot::setRotation(float angle)
 				b2Body_SetTransform(wheelBodyId, point, rotation);
 			}
 		});
+	}
+
+	const auto deltaAngle = angle - previousAngle;
+	const auto center = b2Body_GetPosition(mBodyId);
+	for (auto &&attachment : mAttachments) {
+		if (attachment.second) {
+			attachment.second->rotateAround(center, static_cast<qreal>(deltaAngle));
+		}
 	}
 
 	reinitSensors();
@@ -225,7 +296,7 @@ void Box2DRobot::reinitSensor(const twoDModel::view::SensorItem *sensor)
 	transform.translate(dif.x(), dif.y());
 	localPos = transform.map(localPos);
 
-	const b2Vec2 pos = mEngine->positionToBox2D(localPos - localCenter + mModel->robotCenter());
+	const auto pos = mEngine->positionToBox2D(localPos - localCenter + mModel->robotCenter());
 	// IMPORTANT: we connect every sensor with box2d circle item.
 	// So rotation of sensor doesn't matter, we set rotation corresponding to robot.
 	// if in future it will be changed, you'll see some strange behavior, because of joints. See connectSensor method.
@@ -239,6 +310,39 @@ void Box2DRobot::reinitSensors()
 	for (auto &&sensor : mSensors) {
 		reinitSensor(sensor.first);
 	}
+}
+
+void Box2DRobot::reinitAttachment(view::ServoAttachmentItem *attachment)
+{
+	auto it = mAttachments.find(attachment);
+	if (it == mAttachments.end() || !it->second) {
+		return;
+	}
+
+	const auto pose = attachmentPose(attachment->port());
+	it->second->repositionToLocalPose(pose.first, pose.second);
+	it->second->updateViewItem();
+}
+
+QPair<QPointF, qreal> Box2DRobot::attachmentPose(const kitBase::robotModel::PortInfo &port) const
+{
+	const auto &configuration = mModel->attachmentsConfiguration();
+	return {configuration.position(port) - mModel->parameters()->robotCenter(), configuration.direction(port)};
+}
+
+void Box2DRobot::resetAttachmentState(view::ServoAttachmentItem *attachment)
+{
+	auto it = mAttachments.find(attachment);
+	if (it == mAttachments.end() || !it->second) {
+		return;
+	}
+
+	const kitBase::robotModel::PortInfo port = attachment->port();
+	// Snap the actuator to the currently commanded power instead of animating to it: resetting must place
+	// the attachment into its initial state, not run the closing physics. The model seeds that power from
+	// the design-time state when an attachment appears and on "return to start".
+	it->second->resetToPower(mModel->servoPower(port));
+	it->second->updateViewItem();
 }
 
 void Box2DRobot::applyForceToCenter(b2Vec2 force, bool wake)

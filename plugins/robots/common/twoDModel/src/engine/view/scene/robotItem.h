@@ -25,6 +25,8 @@
 namespace twoDModel {
 namespace view {
 
+class ServoAttachmentItem;
+
 /** @brief Class that represents a robot in 2D model */
 class RobotItem : public graphicsUtils::RotateItem, public items::SolidItem
 {
@@ -49,10 +51,19 @@ public:
 	/// Returns a mapping of ports to connected configured sensors.
 	QMap<kitBase::robotModel::PortInfo, SensorItem *> const &sensors() const;
 
+	/// Returns a mapping of ports to connected servo attachments.
+	QMap<kitBase::robotModel::PortInfo, ServoAttachmentItem *> const &attachments() const;
+
 	void addSensor(const kitBase::robotModel::PortInfo &port, SensorItem *sensor);
 	void removeSensor(const kitBase::robotModel::PortInfo &port);
+
+	void addAttachment(const kitBase::robotModel::PortInfo &port, ServoAttachmentItem *attachment);
+	void removeAttachment(const kitBase::robotModel::PortInfo &port);
 	void updateSensorPosition(const kitBase::robotModel::PortInfo &port);
 	void updateSensorRotation(const kitBase::robotModel::PortInfo &port);
+	void updateAttachmentPosition(const kitBase::robotModel::PortInfo &port);
+	void updateAttachmentRotation(const kitBase::robotModel::PortInfo &port);
+	void updateAttachmentState(const kitBase::robotModel::PortInfo &port);
 
 	void setNeededBeep(bool isNeededBeep);
 
@@ -81,6 +92,10 @@ Q_SIGNALS:
 	void sensorAdded(twoDModel::view::SensorItem *sensor);
 	void sensorRemoved(twoDModel::view::SensorItem *sensor);
 	void sensorUpdated(twoDModel::view::SensorItem *sensor);
+	void attachmentAdded(twoDModel::view::ServoAttachmentItem *attachment);
+	void attachmentRemoved(twoDModel::view::ServoAttachmentItem *attachment);
+	void attachmentUpdated(twoDModel::view::ServoAttachmentItem *attachment);
+	void attachmentStateChanged(twoDModel::view::ServoAttachmentItem *attachment);
 
 private:
 	class BeepItem : public QGraphicsItem
@@ -111,6 +126,7 @@ private:
 	BeepItem mBeepItem;
 
 	QMap<kitBase::robotModel::PortInfo, SensorItem *> mSensors; // Does not have ownership
+	QMap<kitBase::robotModel::PortInfo, ServoAttachmentItem *> mServoAttachments; // Does not have ownership
 
 	QPointF mDragStart;
 	QPointF mMarkerPoint;

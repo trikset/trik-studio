@@ -16,6 +16,7 @@
 #include "ui_twoDModelWidget.h"
 
 #include <QtCore/qmath.h>
+#include <QtCore/QSignalBlocker>
 
 #include <qrkernel/settingsManager.h>
 #include <qrkernel/exception/exception.h>
@@ -30,6 +31,7 @@
 
 #include <kitBase/devicesConfigurationWidget.h>
 #include <kitBase/robotModel/robotParts/motor.h>
+#include <kitBase/robotModel/robotParts/servoMotor.h>
 
 #include "parts/actionsBox.h"
 #include "parts/colorItemPopup.h"
@@ -55,6 +57,7 @@
 #include "src/engine/commands/loadWorldCommand.h"
 
 #include "twoDModel/engine/model/constants.h"
+#include "twoDModel/engine/model/servoAttachmentsConfiguration.h"
 #include "twoDModel/engine/model/twoDModelRobotParameters.h"
 #include "twoDModel/engine/model/model.h"
 #include "twoDModel/engine/model/metricSystem.h"
@@ -448,8 +451,17 @@ void TwoDModelWidget::setPortsGroupBoxAndWheelComboBoxes()
 	connectWheelComboBox(mUi->leftWheelComboBox, RobotModel::left);
 	connectWheelComboBox(mUi->rightWheelComboBox, RobotModel::right);
 
+	connect(mUi->gripperComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int index) {
+		if (!mSelectedRobotItem) {
+			return;
+		}
+
+		applyGripperPort(mUi->gripperComboBox->itemData(index).value<PortInfo>());
+	});
+
 	mUi->detailsTab->setDevicesConfigurer(mUi->portsFrame);
 	mUi->detailsTab->setMotorsConfigurer(mUi->motorsFrame);
+	mUi->detailsTab->setGripperConfigurer(mUi->gripperFrame);
 }
 
 void TwoDModelWidget::unsetPortsGroupBoxAndWheelComboBoxes()
@@ -865,9 +877,12 @@ void TwoDModelWidget::setInteractivityFlags(ReadOnlyFlags flags)
 	mCurrentConfigurer->setEnabled(!sensorsReadOnly);
 
 	const bool robotConfigurationReadOnly = flags.testFlag(ReadOnly::RobotSetup);
+	mRobotConfigurationReadOnly = robotConfigurationReadOnly;
 	mUi->detailsTab->setMotorsSectionsVisible(!robotConfigurationReadOnly);
 	mUi->leftWheelComboBox->setEnabled(!robotConfigurationReadOnly);
 	mUi->rightWheelComboBox->setEnabled(!robotConfigurationReadOnly);
+	mUi->gripperComboBox->setEnabled(!robotConfigurationReadOnly);
+	updateGripperComboBox();
 
 	const bool simulationSettingsReadOnly = flags.testFlag(ReadOnly::SimulationSettings);
 	mUi->detailsTab->setPhysicsSectionsVisible(!simulationSettingsReadOnly);
@@ -1145,6 +1160,7 @@ void TwoDModelWidget::updateWheelComboBoxes()
 	if (!mSelectedRobotItem) {
 		mUi->leftWheelComboBox->hide();
 		mUi->rightWheelComboBox->hide();
+		mUi->detailsTab->setGripperSectionsVisible(false);
 		return;
 	}
 
@@ -1162,11 +1178,12 @@ void TwoDModelWidget::updateWheelComboBoxes()
 
 	for (auto &&port : mSelectedRobotItem->robotModel().info().availablePorts()) {
 		for (auto &&device : mSelectedRobotItem->robotModel().info().allowedDevices(port)) {
-			if (device.isA<Motor>()) {
+			if (device.isA<Motor>() && !device.isA<ServoMotor>()) {
 				const QString item =
 					tr("%1 (port %2)").arg(device.friendlyName(), port.userFriendlyName());
 				mUi->leftWheelComboBox->addItem(item, QVariant::fromValue(port));
 				mUi->rightWheelComboBox->addItem(item, QVariant::fromValue(port));
+				break;
 			}
 		}
 	}
@@ -1196,6 +1213,77 @@ void TwoDModelWidget::updateWheelComboBoxes()
 			}
 		}
 	}
+
+	updateGripperComboBox();
+}
+
+void TwoDModelWidget::updateGripperComboBox()
+{
+	if (!mSelectedRobotItem) {
+		mUi->detailsTab->setGripperSectionsVisible(false);
+		return;
+	}
+
+	auto &robotModel = mSelectedRobotItem->robotModel();
+	auto const &info = robotModel.info();
+	auto const currentPort =
+		robotModel.attachmentsConfiguration().portOfKind(ServoAttachmentKind::gripper);
+	auto *const comboBox = mUi->gripperComboBox;
+
+	QSignalBlocker blocker(comboBox);
+	comboBox->clear();
+	comboBox->addItem(tr("Unused"), QVariant::fromValue(PortInfo()));
+
+	bool hasServoPort = false;
+	for (auto const &port : info.availablePorts()) {
+		for (auto const &device : info.allowedDevices(port)) {
+			if (device.isA<robotParts::ServoMotor>()) {
+				auto const item =
+					tr("%1 (port %2)").arg(device.friendlyName(), port.userFriendlyName());
+				comboBox->addItem(item, QVariant::fromValue(port));
+				hasServoPort = true;
+				break;
+			}
+		}
+	}
+
+	mUi->detailsTab->setGripperSectionsVisible(hasServoPort && !mRobotConfigurationReadOnly);
+	if (!hasServoPort) {
+		return;
+	}
+
+	// The combo supports a single selection, so select the configured gripper if it is available.
+	if (!setSelectedValue(comboBox, currentPort)) {
+		comboBox->setCurrentIndex(0);
+	}
+}
+
+void TwoDModelWidget::applyGripperPort(const PortInfo &port)
+{
+	if (!mSelectedRobotItem) {
+		return;
+	}
+
+	auto &robotModel = mSelectedRobotItem->robotModel();
+	auto &attachmentsConfiguration = robotModel.attachmentsConfiguration();
+
+	// The combo represents a single gripper: drop every existing gripper first, then add the selected
+	// one. This guarantees at most one gripper afterwards (so portOfKind() is unambiguous) and leaves
+	// attachments of other kinds intact.
+	const auto existingPorts = attachmentsConfiguration.ports();
+	for (auto const &existingPort : existingPorts) {
+		if (attachmentsConfiguration.kind(existingPort) == ServoAttachmentKind::gripper) {
+			attachmentsConfiguration.removeAttachment(existingPort);
+		}
+	}
+
+	if (port.isValid()) {
+		const QSizeF robotSize = robotModel.info().size();
+		attachmentsConfiguration.addAttachment(port, ServoAttachmentKind::gripper,
+			QPointF(robotSize.width() * 3 / 2, robotSize.height() / 2), 0);
+	}
+
+	saveWorldModelToRepo();
 }
 
 void TwoDModelWidget::onRobotListChange(RobotItem *robotItem)
@@ -1235,6 +1323,12 @@ void TwoDModelWidget::onRobotListChange(RobotItem *robotItem)
 					port);
 			}
 		});
+
+		auto &attachmentsConfiguration = robotItem->robotModel().attachmentsConfiguration();
+		connect(&attachmentsConfiguration, &ServoAttachmentsConfiguration::attachmentAdded, this,
+			&TwoDModelWidget::updateGripperComboBox);
+		connect(&attachmentsConfiguration, &ServoAttachmentsConfiguration::attachmentRemoved, this,
+			&TwoDModelWidget::updateGripperComboBox);
 	}
 }
 

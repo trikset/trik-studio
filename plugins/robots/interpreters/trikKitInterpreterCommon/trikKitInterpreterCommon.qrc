@@ -26,5 +26,7 @@
         <file>icons/twoDVideoModule.svg</file>
         <file>icons/twoDIrRangeSensor.svg</file>
         <file>icons/twoDUsRangeSensor.svg</file>
+        <file>icons/gripper/gripperBase.svg</file>
+        <file>icons/gripper/gripperJaw.svg</file>
     </qresource>
 </RCC>

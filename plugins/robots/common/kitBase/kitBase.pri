@@ -92,6 +92,7 @@ HEADERS += \
 	$$PWD/include/kitBase/robotModel/robotParts/shell.h \
 	$$PWD/include/kitBase/robotModel/robotParts/motorsAggregator.h \
 	$$PWD/include/kitBase/robotModel/robotParts/lidarSensor.h \
+	$$PWD/include/kitBase/robotModel/robotParts/servoMotor.h
 
 SOURCES += \
 	$$PWD/src/devicesConfigurationProvider.cpp \
@@ -151,3 +152,4 @@ SOURCES += \
 	$$PWD/src/robotModel/robotParts/shell.cpp \
 	$$PWD/src/robotModel/robotParts/motorsAggregator.cpp \
 	$$PWD/src/robotModel/robotParts/lidarSensor.cpp \
+	$$PWD/src/robotModel/robotParts/servoMotor.cpp
