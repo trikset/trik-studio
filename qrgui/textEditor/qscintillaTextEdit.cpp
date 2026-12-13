@@ -77,7 +77,6 @@ void QScintillaTextEdit::setCurrentLanguage(const LanguageInfo &language)
 	setLexer(mLanguage.lexer.get());
 
 	if (mLanguage.lexer) {
-		mFont.setPointSize(mLanguage.lexer->defaultFont().pointSize());
 		mLanguage.lexer->setFont(mFont);
 		auto *const api = new QsciAPIs(mLanguage.lexer.get());
 		for (const QString &additionalToken : mLanguage.additionalAutocompletionTokens) {
@@ -167,9 +166,7 @@ void QScintillaTextEdit::init()
 void QScintillaTextEdit::setDefaultSettings()
 {
 	// Default font
-	int id = QFontDatabase::addApplicationFont(BrandManager::fonts()->monospaceFont());
-	QString family = QFontDatabase::applicationFontFamilies(id).at(0);
-	mFont = QFont(family, 9, 50);
+	mFont = BrandManager::fonts()->codeEditorFont();
 	QFontMetrics metrics(mFont);
 	mAverageCharWidth = metrics.averageCharWidth();
 	setFont(mFont);

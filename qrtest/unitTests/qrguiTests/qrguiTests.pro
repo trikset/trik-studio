@@ -18,7 +18,7 @@ QT += xml
 
 include(../common.pri)
 
-links(qrkernel qrutils qrrepo qrgui-controller qrgui-plugin-manager qrgui-tool-plugin-interface)
+links(qrkernel qrutils qrrepo qrgui-controller qrgui-plugin-manager qrgui-tool-plugin-interface qrgui-brand-manager)
 
 INCLUDEPATH += \
 	# A little hack to make .ui files happy. They include other files by relative path based on qrgui/.ui \
@@ -26,5 +26,7 @@ INCLUDEPATH += \
 	$$PWD/../../../qrgui/ \
 
 include(modelsTests/modelsTests.pri)
+
+include(fontsTests/fontsTests.pri)
 
 include(helpers/helpers.pri)

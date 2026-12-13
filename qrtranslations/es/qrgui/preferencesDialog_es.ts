@@ -2,6 +2,29 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="es_ES">
 <context>
+    <name>FontSettingsWidget</name>
+    <message>
+        <source>Fonts</source>
+        <translation>Fuentes</translation>
+    </message>
+    <message>
+        <source>%1:</source>
+        <translation>%1:</translation>
+    </message>
+    <message>
+        <source>Choose Font...</source>
+        <translation>Elegir fuente...</translation>
+    </message>
+    <message>
+        <source>Diagram labels</source>
+        <translation>Etiquetas del diagrama</translation>
+    </message>
+    <message>
+        <source>Code editor</source>
+        <translation>Editor de código</translation>
+    </message>
+</context>
+<context>
     <name>PreferencesBehaviourPage</name>
     <message>
         <source>User Interface</source>
@@ -108,18 +131,6 @@
 </context>
 <context>
     <name>PreferencesEditorPage</name>
-    <message>
-        <source>Font</source>
-        <translation>Fuente</translation>
-    </message>
-    <message>
-        <source>Use some of system fonts</source>
-        <translation>Usar una de las fuentes del sistema</translation>
-    </message>
-    <message>
-        <source>Choose Font</source>
-        <translation>Elegir fuente</translation>
-    </message>
     <message>
         <source>Grid</source>
         <translation>Cuadrícula</translation>
