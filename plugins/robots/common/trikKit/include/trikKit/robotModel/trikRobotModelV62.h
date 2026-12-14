@@ -27,6 +27,9 @@ public:
 	TrikRobotModelV62(const QString &kitId, const QString &robotId);
 
 	QString robotConfigFileVersion() const override;
+
+protected:
+	kitBase::robotModel::DeviceInfo servoMotorInfo() const override;
 };
 
 }

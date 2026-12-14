@@ -16,6 +16,8 @@
 
 #include <kitBase/robotModel/robotParts/encoderSensor.h>
 
+#include "trikKit/robotModel/parts/trikServoMotor.h"
+
 using namespace trik::robotModel;
 using namespace kitBase::robotModel;
 
@@ -38,4 +40,9 @@ TrikRobotModelV62::TrikRobotModelV62(const QString &kitId, const QString &robotI
 QString TrikRobotModelV62::robotConfigFileVersion() const
 {
 	return "model-2015";
+}
+
+DeviceInfo TrikRobotModelV62::servoMotorInfo() const
+{
+	return DeviceInfo::create<parts::TrikServoMotor>();
 }
