@@ -111,7 +111,7 @@ mkdir -p "$(pwd)/trajectories/$fileNameWithoutExtension"
 if [ ! -f "$mainFolderWithFields/no-check-self" ]; then
 	log "Running save with its own field"
 
-	$TIMELIM "$twoDModel" --platform minimal -b "$fileWithPath" \
+	$TIMELIM "$twoDModel" --platform minimal -b -s 5 "$fileWithPath" \
 			--report "$(pwd)/reports/$fileNameWithoutExtension/_$fileNameWithoutExtension" \
 			--trajectory "$(pwd)/trajectories/$fileNameWithoutExtension/_$fileNameWithoutExtension" \
 			--input "$mainFolderWithFields/check-self.txt" \
@@ -173,7 +173,7 @@ if [ -d "$mainFolderWithFields" ]; then
 
 		log "Running Checker"
 		currentField="${i%.*}"
-		$TIMELIM "$twoDModel" --platform minimal -b "./$solutionCopy" \
+		$TIMELIM "$twoDModel" --platform minimal -b -s 5 "./$solutionCopy" \
 				--report "$(pwd)/reports/$fileNameWithoutExtension/$currentField" \
 				--trajectory "$(pwd)/trajectories/$fileNameWithoutExtension/$currentField" \
 				--input "$mainFolderWithFields/$currentField.txt" \
