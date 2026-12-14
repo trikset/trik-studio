@@ -20,6 +20,7 @@
 #include <kitBase/robotModel/robotParts/encoderSensor.h>
 #include <kitBase/robotModel/robotParts/motor.h>
 #include <kitBase/robotModel/robotParts/rangeSensor.h>
+#include <kitBase/robotModel/robotParts/servoMotor.h>
 
 #include "twoDModel/engine/model/constants.h"
 #include "twoDModel/engine/model/settings.h"
@@ -45,6 +46,7 @@ RobotModel::RobotModel(robotModel::TwoDRobotModel &robotModel, Settings *setting
 	, mAliasConfiguration(new twoDModel::model::AliasConfiguration(mRobotModel))
 	, mSensorsConfiguration(new twoDModel::model::SensorsConfiguration(metricSystem, mAliasConfiguration,
 		  robotModel.robotId(), parameters()->size(), this))
+	, mAttachmentsConfiguration(new twoDModel::model::ServoAttachmentsConfiguration(metricSystem, this))
 	, mMarker(Qt::transparent)
 	, mPosStamps(positionStampsCount)
 	, mStartPositionMarker(new items::StartPosition(metricSystem, parameters()->size()))
@@ -53,6 +55,10 @@ RobotModel::RobotModel(robotModel::TwoDRobotModel &robotModel, Settings *setting
 	connect(this, &RobotModel::sizeChanged, mStartPositionMarker, &twoDModel::items::StartPosition::onSizeUpdated);
 	connect(this, &RobotModel::sizeChanged, mSensorsConfiguration,
 		&twoDModel::model::SensorsConfiguration::onSizeUpdated);
+	connect(mAttachmentsConfiguration, &ServoAttachmentsConfiguration::attachmentAdded, this,
+		[this](const PortInfo &port) { resetServoPowerToDesignState(port); });
+	connect(mAttachmentsConfiguration, &ServoAttachmentsConfiguration::attachmentRemoved, this,
+		[this](const PortInfo &port) { mServoPower.remove(port); });
 	reinit();
 }
 
@@ -62,7 +68,8 @@ void RobotModel::reinitMotors()
 {
 	mMotors.clear();
 	for (auto &&device : mRobotModel.configuration().devices()) {
-		if (device->deviceInfo().isA<robotParts::Motor>()) {
+		if (device->deviceInfo().isA<robotParts::Motor>()
+			&& !device->deviceInfo().isA<robotParts::ServoMotor>()) {
 			const auto wheelDiameter = mRobotModelParameters->wheelDiameter();
 			initMotor(static_cast<int>(wheelDiameter / 2), 0, 0, device->port(), false);
 		}
@@ -88,6 +95,10 @@ void RobotModel::returnToStartMarker()
 {
 	setRotation(mStartPositionMarker->rotation());
 	setPosition(mStartPositionMarker->pos() - mRobotModelParameters->robotCenter());
+
+	for (auto const &port : mAttachmentsConfiguration->ports()) {
+		resetServoPowerToDesignState(port);
+	}
 }
 
 RobotModel::Wheel *RobotModel::initMotor(int radius, int speed, int degrees, const PortInfo &port, bool isUsed)
@@ -139,6 +150,22 @@ void RobotModel::setNewMotor(int speed, int degrees, const PortInfo &port, bool 
 	}
 }
 
+int RobotModel::servoPower(const PortInfo &port) const
+{
+	return mServoPower.value(port, 0);
+}
+
+void RobotModel::setServoPower(const PortInfo &port, int power)
+{
+	mServoPower[port] = mathUtils::Math::truncateToInterval(mAttachmentsConfiguration->minControlRange(port),
+		mAttachmentsConfiguration->maxControlRange(port), power);
+}
+
+void RobotModel::resetServoPowerToDesignState(const PortInfo &port)
+{
+	setServoPower(port, static_cast<int>(mAttachmentsConfiguration->state(port)));
+}
+
 void RobotModel::countMotorTurnover()
 {
 	for (auto &&motor : mMotors) {
@@ -173,6 +200,11 @@ QSharedPointer<AliasConfiguration> RobotModel::aliasConfiguration()
 SensorsConfiguration &RobotModel::configuration()
 {
 	return *mSensorsConfiguration;
+}
+
+ServoAttachmentsConfiguration &RobotModel::attachmentsConfiguration()
+{
+	return *mAttachmentsConfiguration;
 }
 
 const RobotModel::Wheel &RobotModel::leftWheel() const
@@ -446,6 +478,7 @@ void RobotModel::serialize(QDomElement &parent) const
 	curRobot.setAttribute("id", mRobotModel.robotId());
 	mAliasConfiguration->serialize(curRobot);
 	mSensorsConfiguration->serialize(curRobot);
+	mAttachmentsConfiguration->serialize(curRobot);
 	serializeWheels(curRobot);
 
 	bool replaced = false;
@@ -571,6 +604,7 @@ void RobotModel::deserialize(const QDomElement &robotElement)
 	mAliasConfiguration->deserialize(robotElement);
 	deserializeWheels(robotElement);
 	configuration().deserialize(robotElement);
+	mAttachmentsConfiguration->deserialize(robotElement);
 	nextFragment();
 }
 
