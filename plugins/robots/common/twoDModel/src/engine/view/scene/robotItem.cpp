@@ -14,6 +14,8 @@
 
 #include "robotItem.h"
 
+#include "servoAttachmentItem.h"
+
 #include "twoDModel/engine/model/constants.h"
 #include "src/engine/items/startPosition.h"
 #include "twoDModel/engine/model/twoDModelRobotParameters.h"
@@ -46,6 +48,10 @@ RobotItem::RobotItem(graphicsUtils::AbstractCoordinateSystem *metricSystem, cons
 		&RobotItem::updateSensorPosition);
 	connect(&mRobotModel.configuration(), &model::SensorsConfiguration::rotationChanged, this,
 		&RobotItem::updateSensorRotation);
+	connect(&mRobotModel.attachmentsConfiguration(), &model::ServoAttachmentsConfiguration::positionChanged, this,
+		&RobotItem::updateAttachmentPosition);
+	connect(&mRobotModel.attachmentsConfiguration(), &model::ServoAttachmentsConfiguration::rotationChanged, this,
+		&RobotItem::updateAttachmentRotation);
 
 	connect(&mRobotModel.info(), &twoDModel::robotModel::TwoDRobotModel::settingsChanged, this,
 		&RobotItem::updateImage);
@@ -197,6 +203,11 @@ QMap<kitBase::robotModel::PortInfo, SensorItem *> const &RobotItem::sensors() co
 	return mSensors;
 }
 
+QMap<kitBase::robotModel::PortInfo, ServoAttachmentItem *> const &RobotItem::attachments() const
+{
+	return mServoAttachments;
+}
+
 void RobotItem::setPos(QPointF newPos)
 {
 	QGraphicsItem::setPos(newPos);
@@ -229,6 +240,25 @@ void RobotItem::addSensor(const kitBase::robotModel::PortInfo &port, SensorItem 
 	Q_EMIT sensorAdded(sensor);
 }
 
+void RobotItem::addAttachment(const kitBase::robotModel::PortInfo &port, ServoAttachmentItem *attachment)
+{
+	mServoAttachments[port] = attachment;
+	attachment->setParentItem(this);
+	Q_EMIT attachmentAdded(attachment);
+}
+
+void RobotItem::removeAttachment(const kitBase::robotModel::PortInfo &port)
+{
+	if (!mServoAttachments.contains(port) || !mServoAttachments.value(port)) {
+		return;
+	}
+
+	auto *attachment = mServoAttachments.take(port);
+	scene()->removeItem(attachment);
+	delete attachment;
+	Q_EMIT attachmentRemoved(attachment);
+}
+
 void RobotItem::removeSensor(const kitBase::robotModel::PortInfo &port)
 {
 	if (!mSensors.contains(port) || !mSensors.value(port)) {
@@ -256,6 +286,30 @@ void RobotItem::updateSensorRotation(const kitBase::robotModel::PortInfo &port)
 	if (mSensors[port]) {
 		mSensors[port]->setRotation(mRobotModel.configuration().direction(port));
 		Q_EMIT sensorUpdated(mSensors[port]);
+	}
+}
+
+void RobotItem::updateAttachmentPosition(const kitBase::robotModel::PortInfo &port)
+{
+	if (ServoAttachmentItem *attachment = mServoAttachments.value(port)) {
+		attachment->setPos(mRobotModel.attachmentsConfiguration().position(port));
+		Q_EMIT attachmentUpdated(attachment);
+	}
+}
+
+void RobotItem::updateAttachmentRotation(const kitBase::robotModel::PortInfo &port)
+{
+	if (ServoAttachmentItem *attachment = mServoAttachments.value(port)) {
+		attachment->setRotation(mRobotModel.attachmentsConfiguration().direction(port));
+		Q_EMIT attachmentUpdated(attachment);
+	}
+}
+
+void RobotItem::updateAttachmentState(const kitBase::robotModel::PortInfo &port)
+{
+	if (ServoAttachmentItem *attachment = mServoAttachments.value(port)) {
+		attachment->resetToDesignState();
+		Q_EMIT attachmentStateChanged(attachment);
 	}
 }
 
@@ -297,6 +351,10 @@ void RobotItem::returnToStartPosition()
 {
 	mRobotModel.returnToStartMarker();
 	Q_EMIT recoverRobotPosition(mRobotModel.position());
+
+	for (auto const &port : mServoAttachments.keys()) {
+		updateAttachmentState(port);
+	}
 }
 
 QPolygonF RobotItem::collidingPolygon() const
