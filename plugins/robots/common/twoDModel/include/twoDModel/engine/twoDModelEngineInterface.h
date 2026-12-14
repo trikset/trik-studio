@@ -42,6 +42,9 @@ public:
 	/// timed motion and keeps the command when the robot is stopped.
 	virtual void setServoPower(const kitBase::robotModel::PortInfo &port, int power) = 0;
 
+	/// Returns the last commanded power of the servo motor on @a port (0 if it was never commanded).
+	virtual int servoPower(const kitBase::robotModel::PortInfo &port) const = 0;
+
 	/// Returns the encoder value on the given port.
 	virtual int readEncoder(const kitBase::robotModel::PortInfo &port) const = 0;
 

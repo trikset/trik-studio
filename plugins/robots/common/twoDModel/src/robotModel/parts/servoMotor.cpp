@@ -41,7 +41,8 @@ void ServoMotor::stop()
 
 void ServoMotor::off()
 {
-	// A servo keeps its last position when powered off, so the commanded power does not change; it is
-	// re-sent through the engine so power-off is serialized with ordinary motor commands across threads.
-	mEngine.setServoPower(port(), power());
+	// A servo keeps its last position when powered off, so the commanded power does not change; re-send the
+	// model's current power through the engine so power-off is serialized with ordinary motor commands
+	// across threads without overwriting the design-time state with the part's stale power.
+	mEngine.setServoPower(port(), mEngine.servoPower(port()));
 }

@@ -33,22 +33,9 @@ class ROBOTS_KIT_BASE_EXPORT ServoMotor : public Motor
 	Q_CLASSINFO("name", "servo")
 	Q_CLASSINFO("friendlyName", tr("Servo Motor"))
 
-	Q_PROPERTY(int minControlRange READ minControlRange)
-	Q_PROPERTY(int maxControlRange READ maxControlRange)
-
 public:
 	/// Constructor.
 	ServoMotor(const DeviceInfo &info, const PortInfo &port);
-
-	/// Returns the minimal control value accepted by this servo.
-	int minControlRange() const;
-
-	/// Returns the maximal control value accepted by this servo.
-	int maxControlRange() const;
-
-private:
-	int mMinControlRange = 0;
-	int mMaxControlRange = 100;
 };
 
 }

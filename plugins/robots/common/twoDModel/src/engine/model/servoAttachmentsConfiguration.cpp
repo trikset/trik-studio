@@ -57,6 +57,16 @@ ServoAttachmentsConfiguration::ServoAttachmentsConfiguration(MetricCoordinateSys
 {
 }
 
+int ServoAttachmentsConfiguration::defaultMinControlRange()
+{
+	return defaultMinControlRangeValue;
+}
+
+int ServoAttachmentsConfiguration::defaultMaxControlRange()
+{
+	return defaultMaxControlRangeValue;
+}
+
 QList<kitBase::robotModel::PortInfo> ServoAttachmentsConfiguration::ports() const
 {
 	return mAttachments.keys();
@@ -93,14 +103,25 @@ qreal ServoAttachmentsConfiguration::state(const kitBase::robotModel::PortInfo &
 	return mAttachments.value(port).state;
 }
 
-void ServoAttachmentsConfiguration::addAttachment(const kitBase::robotModel::PortInfo &port, ServoAttachmentKind kind,
-	QPointF position, qreal direction)
+int ServoAttachmentsConfiguration::minControlRange(const kitBase::robotModel::PortInfo &port) const
 {
-	addAttachment(port, kind, position, direction, defaultState);
+	return mAttachments.value(port).minControlRange;
+}
+
+int ServoAttachmentsConfiguration::maxControlRange(const kitBase::robotModel::PortInfo &port) const
+{
+	return mAttachments.value(port).maxControlRange;
 }
 
 void ServoAttachmentsConfiguration::addAttachment(const kitBase::robotModel::PortInfo &port, ServoAttachmentKind kind,
-	QPointF position, qreal direction, qreal state)
+	QPointF position, qreal direction)
+{
+	addAttachment(port, kind, position, direction, defaultState, defaultMinControlRangeValue,
+		defaultMaxControlRangeValue);
+}
+
+void ServoAttachmentsConfiguration::addAttachment(const kitBase::robotModel::PortInfo &port, ServoAttachmentKind kind,
+	QPointF position, qreal direction, qreal state, int minControlRange, int maxControlRange)
 {
 	const auto isNew = !mAttachments.contains(port);
 	auto &info = mAttachments[port];
@@ -108,6 +129,8 @@ void ServoAttachmentsConfiguration::addAttachment(const kitBase::robotModel::Por
 	info.position = position;
 	info.direction = direction;
 	info.state = state;
+	info.minControlRange = minControlRange;
+	info.maxControlRange = maxControlRange;
 
 	if (isNew) {
 		Q_EMIT attachmentAdded(port);
@@ -168,6 +191,12 @@ void ServoAttachmentsConfiguration::serialize(QDomElement &robot) const
 		}
 		attachmentElem.setAttribute("direction", QString::number(it.value().direction));
 		attachmentElem.setAttribute("state", QString::number(it.value().state));
+		if (it.value().minControlRange != defaultMinControlRangeValue) {
+			attachmentElem.setAttribute("minControlRange", QString::number(it.value().minControlRange));
+		}
+		if (it.value().maxControlRange != defaultMaxControlRangeValue) {
+			attachmentElem.setAttribute("maxControlRange", QString::number(it.value().maxControlRange));
+		}
 	}
 }
 
@@ -202,7 +231,13 @@ void ServoAttachmentsConfiguration::deserialize(const QDomElement &robot)
 
 		bool stateIsValid = false;
 		const auto state = attachmentElem.attribute("state").toDouble(&stateIsValid);
+		const auto minControlRange =
+			attachmentElem.attribute("minControlRange", QString::number(defaultMinControlRangeValue))
+				.toInt();
+		const auto maxControlRange =
+			attachmentElem.attribute("maxControlRange", QString::number(defaultMaxControlRangeValue))
+				.toInt();
 		addAttachment(port, kind, position, attachmentElem.attribute("direction", "0").toDouble(),
-			stateIsValid ? state : defaultState);
+			stateIsValid ? state : defaultState, minControlRange, maxControlRange);
 	}
 }

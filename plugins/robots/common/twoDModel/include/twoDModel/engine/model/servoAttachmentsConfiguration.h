@@ -46,6 +46,11 @@ class TWO_D_MODEL_EXPORT ServoAttachmentsConfiguration : public QObject
 public:
 	explicit ServoAttachmentsConfiguration(MetricCoordinateSystem *metricSystem, QObject *parent = nullptr);
 
+	/// Returns the default minimal control value accepted by a servo attached to the robot.
+	static int defaultMinControlRange();
+	/// Returns the default maximal control value accepted by a servo attached to the robot.
+	static int defaultMaxControlRange();
+
 	/// Returns all ports that currently host an attachment.
 	QList<kitBase::robotModel::PortInfo> ports() const;
 
@@ -61,6 +66,12 @@ public:
 	/// Attachment state in percent, on the same scale as the servo power (0 = fully open, 100 = fully closed).
 	/// The value is persisted in the project file; a missing value falls back to the default state.
 	qreal state(const kitBase::robotModel::PortInfo &port) const;
+	/// Returns the minimal control value accepted by the servo on @a port.
+	/// A missing attachment falls back to the default control range.
+	int minControlRange(const kitBase::robotModel::PortInfo &port) const;
+	/// Returns the maximal control value accepted by the servo on @a port.
+	/// A missing attachment falls back to the default control range.
+	int maxControlRange(const kitBase::robotModel::PortInfo &port) const;
 
 	/// Adds an attachment of @a kind on @a port (or updates an existing one) using the default state.
 	/// Emits attachmentAdded() for a new port.
@@ -70,7 +81,7 @@ public:
 	/// Adds an attachment of @a kind on @a port (or updates an existing one) with the given @a state.
 	/// Emits attachmentAdded() for a new port.
 	void addAttachment(const kitBase::robotModel::PortInfo &port, ServoAttachmentKind kind, QPointF position,
-		qreal direction, qreal state);
+		qreal direction, qreal state, int minControlRange, int maxControlRange);
 
 	/// Removes the attachment from @a port. Emits attachmentRemoved() if there was one.
 	void removeAttachment(const kitBase::robotModel::PortInfo &port);
@@ -95,11 +106,16 @@ Q_SIGNALS:
 	void rotationChanged(const kitBase::robotModel::PortInfo &port);
 
 private:
+	static constexpr int defaultMinControlRangeValue = 0;
+	static constexpr int defaultMaxControlRangeValue = 100;
+
 	struct AttachmentInfo {
 		ServoAttachmentKind kind = ServoAttachmentKind::gripper;
 		QPointF position;
 		qreal direction = 0;
 		qreal state = 0;
+		int minControlRange = defaultMinControlRangeValue;
+		int maxControlRange = defaultMaxControlRangeValue;
 	};
 
 	MetricCoordinateSystem *mMetricSystem; // Does not have ownership.

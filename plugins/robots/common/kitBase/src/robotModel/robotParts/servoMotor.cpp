@@ -24,13 +24,3 @@ ServoMotor::ServoMotor(const DeviceInfo &info, const PortInfo &port)
 	: Motor(info, port)
 {
 }
-
-int ServoMotor::minControlRange() const
-{
-	return mMinControlRange;
-}
-
-int ServoMotor::maxControlRange() const
-{
-	return mMaxControlRange;
-}

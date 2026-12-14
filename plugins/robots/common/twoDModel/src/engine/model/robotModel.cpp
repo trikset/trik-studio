@@ -159,11 +159,8 @@ int RobotModel::servoPower(const PortInfo &port) const
 
 void RobotModel::setServoPower(const PortInfo &port, int power)
 {
-	if (const auto *servo = qobject_cast<robotParts::ServoMotor *>(mRobotModel.configuration().device(port))) {
-		const auto minControl = servo->minControlRange();
-		const auto maxControl = servo->maxControlRange();
-		mServoPower[port] = mathUtils::Math::truncateToInterval(minControl, maxControl, power);
-	}
+	mServoPower[port] = mathUtils::Math::truncateToInterval(mAttachmentsConfiguration->minControlRange(port),
+		mAttachmentsConfiguration->maxControlRange(port), power);
 }
 
 void RobotModel::resetServoPowerToDesignState(const PortInfo &port)

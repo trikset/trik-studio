@@ -37,6 +37,7 @@ public:
 
 	void setNewMotor(int speed, uint degrees, const kitBase::robotModel::PortInfo &port, bool breakMode) override;
 	void setServoPower(const kitBase::robotModel::PortInfo &port, int power) override;
+	int servoPower(const kitBase::robotModel::PortInfo &port) const override;
 
 	int readEncoder(const kitBase::robotModel::PortInfo &port) const override;
 	void resetEncoder(const kitBase::robotModel::PortInfo &port) override;
