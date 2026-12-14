@@ -122,7 +122,7 @@ void TwoDRobotModel::setEngine(engine::TwoDModelEngineInterface &engine)
 
 QPolygonF TwoDRobotModel::collidingPolygon() const
 {
-	return QPolygonF(QRectF({0, 0}, size()));
+	return {QRectF({0, 0}, size())};
 }
 
 qreal TwoDRobotModel::restitution() const
