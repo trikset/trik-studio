@@ -264,6 +264,8 @@ SOURCES += \
 	$$PWD/src/engine/model/physics/parts/box2DItem.cpp \
 	$$PWD/src/engine/view/scene/gripperItem.cpp \
 	$$PWD/src/engine/view/scene/servoAttachmentItem.cpp \
+	$$PWD/src/engine/model/geometry.cpp \
+	$$PWD/src/engine/model/gripperGeometry.cpp \
 	$$PWD/src/engine/model/servoAttachmentsConfiguration.cpp \
 	$$PWD/src/engine/model/physics/parts/box2DGripper.cpp \
 	$$PWD/src/robotModel/parts/servoMotor.cpp
