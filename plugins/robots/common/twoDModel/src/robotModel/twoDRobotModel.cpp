@@ -16,6 +16,8 @@
 
 #include <qrkernel/exception/exception.h>
 
+#include <kitBase/robotModel/robotParts/servoMotor.h>
+
 #include "twoDModel/robotModel/parts/button.h"
 #include "twoDModel/robotModel/parts/colorSensorFull.h"
 #include "twoDModel/robotModel/parts/colorSensorPassive.h"
@@ -29,6 +31,7 @@
 #include "twoDModel/robotModel/parts/encoderSensor.h"
 #include "twoDModel/robotModel/parts/lightSensor.h"
 #include "twoDModel/robotModel/parts/motor.h"
+#include "twoDModel/robotModel/parts/servoMotor.h"
 #include "twoDModel/robotModel/parts/rangeSensor.h"
 #include "twoDModel/robotModel/parts/touchSensor.h"
 #include "twoDModel/robotModel/parts/gyroscope.h"
@@ -181,6 +184,10 @@ robotParts::Device *TwoDRobotModel::createDevice(const PortInfo &port, const Dev
 	if (deviceInfo.isA<robotParts::Button>()) {
 		const auto codes = buttonCodes();
 		return new parts::Button(deviceInfo, port, codes[port.name() + "Button"], *mEngine);
+	}
+
+	if (deviceInfo.isA<robotParts::ServoMotor>()) {
+		return new parts::ServoMotor(deviceInfo, port, *mEngine);
 	}
 
 	if (deviceInfo.isA<robotParts::Motor>()) {

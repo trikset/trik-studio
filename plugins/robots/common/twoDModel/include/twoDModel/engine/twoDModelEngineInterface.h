@@ -38,6 +38,10 @@ public:
 	virtual void setNewMotor(int speed, uint degrees, const kitBase::robotModel::PortInfo &port,
 		bool breakMode) = 0;
 
+	/// Sets the commanded power of the servo motor on the given port. Unlike setNewMotor(), this starts no
+	/// timed motion and keeps the command when the robot is stopped.
+	virtual void setServoPower(const kitBase::robotModel::PortInfo &port, int power) = 0;
+
 	/// Returns the encoder value on the given port.
 	virtual int readEncoder(const kitBase::robotModel::PortInfo &port) const = 0;
 

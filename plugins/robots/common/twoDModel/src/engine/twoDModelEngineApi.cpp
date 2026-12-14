@@ -67,6 +67,14 @@ void TwoDModelEngineApi::setNewMotor(int speed, uint degrees, const PortInfo &po
 		QThread::currentThread() != target->thread() ? Qt::BlockingQueuedConnection : Qt::DirectConnection);
 }
 
+void TwoDModelEngineApi::setServoPower(const PortInfo &port, int power)
+{
+	const auto &robotModels = mModel.robotModels();
+	auto target = robotModels[0];
+	QMetaObject::invokeMethod(target, [&]() { target->setServoPower(port, power); },
+		QThread::currentThread() != target->thread() ? Qt::BlockingQueuedConnection : Qt::DirectConnection);
+}
+
 int TwoDModelEngineApi::readEncoder(const PortInfo &port) const
 {
 	int t;
