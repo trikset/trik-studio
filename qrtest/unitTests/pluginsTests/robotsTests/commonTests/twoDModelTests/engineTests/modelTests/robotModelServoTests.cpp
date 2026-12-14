@@ -117,7 +117,7 @@ TEST_F(RobotModelServoTests, modelDeserializeLoadsAttachmentState)
 	EXPECT_EQ(mRobot->servoPower(port), 35);
 }
 
-TEST_F(RobotModelServoTests, deserializesLegacyAttachmentWithDefaults)
+TEST_F(RobotModelServoTests, deserializesAttachmentWithoutStateAndRangeToDefaults)
 {
 	const auto port = servoPort();
 	deserializeAttachment(QString());
