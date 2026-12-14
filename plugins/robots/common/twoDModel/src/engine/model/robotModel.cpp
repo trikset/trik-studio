@@ -87,8 +87,6 @@ void RobotModel::reinit()
 
 void RobotModel::clear()
 {
-	mAttachmentsConfiguration->clear();
-	mServoPower.clear();
 	reinit();
 	returnToStartMarker();
 }
