@@ -25,6 +25,9 @@ using namespace twoDModel::model;
 
 namespace {
 
+/// Default state of a newly created attachment: half open keeps it visually open but ready to move.
+constexpr qreal defaultState = 50.0;
+
 QString kindToString(ServoAttachmentKind kind)
 {
 	switch (kind) {
@@ -88,6 +91,12 @@ ServoAttachmentKind ServoAttachmentsConfiguration::kind(const kitBase::robotMode
 qreal ServoAttachmentsConfiguration::state(const kitBase::robotModel::PortInfo &port) const
 {
 	return mAttachments.value(port).state;
+}
+
+void ServoAttachmentsConfiguration::addAttachment(const kitBase::robotModel::PortInfo &port, ServoAttachmentKind kind,
+	QPointF position, qreal direction)
+{
+	addAttachment(port, kind, position, direction, defaultState);
 }
 
 void ServoAttachmentsConfiguration::addAttachment(const kitBase::robotModel::PortInfo &port, ServoAttachmentKind kind,
@@ -158,6 +167,7 @@ void ServoAttachmentsConfiguration::serialize(QDomElement &robot) const
 					+ QString::number(mMetricSystem->toUnit(it.value().position.y())));
 		}
 		attachmentElem.setAttribute("direction", QString::number(it.value().direction));
+		attachmentElem.setAttribute("state", QString::number(it.value().state));
 	}
 }
 
@@ -190,8 +200,9 @@ void ServoAttachmentsConfiguration::deserialize(const QDomElement &robot)
 			position = mMetricSystem->toPx({x, y});
 		}
 
-		// The attachment state is deliberately not stored in the project file; every loaded attachment
-		// starts from the default state.
-		addAttachment(port, kind, position, attachmentElem.attribute("direction", "0").toDouble());
+		bool stateIsValid = false;
+		const auto state = attachmentElem.attribute("state").toDouble(&stateIsValid);
+		addAttachment(port, kind, position, attachmentElem.attribute("direction", "0").toDouble(),
+			stateIsValid ? state : defaultState);
 	}
 }

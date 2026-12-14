@@ -215,6 +215,11 @@ private:
 
 	int varySpeed(const int speed) const;
 
+	/// Sets the commanded power of the servo on @a port to the design-time attachment state. Called when an
+	/// attachment appears and when the robot is returned to its start marker, so consumers only read the
+	/// runtime value from this model.
+	void resetServoPowerToDesignState(const kitBase::robotModel::PortInfo &port);
+
 	void serializeWheels(QDomElement &robotElement) const;
 	void deserializeWheels(const QDomElement &robotElement);
 
