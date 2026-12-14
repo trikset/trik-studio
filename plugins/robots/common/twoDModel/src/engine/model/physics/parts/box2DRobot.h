@@ -15,6 +15,9 @@
 #pragma once
 
 #include "src/engine/model/physics/box2DPhysicsEngine.h"
+#include "box2DServoAttachment.h"
+
+#include <memory>
 #include <unordered_map>
 
 class b2World;
@@ -24,6 +27,7 @@ class b2Body;
 namespace twoDModel {
 namespace view {
 class SensorItem;
+class ServoAttachmentItem;
 }
 
 namespace model {
@@ -48,11 +52,30 @@ public:
 
 	void addSensor(const view::SensorItem *sensor);
 	void removeSensor(const view::SensorItem *sensor);
+	/// Creates the physics representation of @a attachment and seeds it with the stored state.
+	void addAttachment(view::ServoAttachmentItem *attachment);
+	/// Destroys the physics representation of @a attachment.
+	void removeAttachment(view::ServoAttachmentItem *attachment);
+	/// Advances the servo targets of every attachment by @a secondsInterval.
+	void prepareAttachments(qreal secondsInterval);
+	/// Applies the optional per-substep constraint for every attachment.
+	void synchronizeAttachments(float substepSeconds);
+	/// True if this robot has at least one attachment. Worlds without attachments can step the physics
+	/// normally and skip the optional stepping split.
+	bool hasAttachments() const;
+	/// Reads the simulated state of every attachment back from the physics.
+	void readbackAttachments();
+	/// Pushes the state read back from physics into the view items (per-frame synchronization).
+	void syncAttachmentItems();
 	void moveToPoint(b2Vec2 destination);
 	void setRotation(float angle);
 	void keepConstantSpeed(float speed1, float speed2) const;
 	void reinitSensor(const view::SensorItem *sensor);
 	void reinitSensors();
+	/// Re-positions the attachment physics after it was moved/rotated relative to the robot.
+	void reinitAttachment(view::ServoAttachmentItem *attachment);
+	/// Resets the attachment actuator to its design-time state (used by "return to start").
+	void resetAttachmentState(view::ServoAttachmentItem *attachment);
 
 	void applyForceToCenter(b2Vec2 force, bool wake);
 
@@ -73,9 +96,13 @@ private:
 	void connectSensor(const Box2DItem &sensor);
 	void turnOffCollisionsBetweenWheelAndSensor(b2BodyId sensorId);
 
+	/// Returns the attachment pose relative to the robot center: local position (pixels) and rotation (degrees).
+	QPair<QPointF, qreal> attachmentPose(const kitBase::robotModel::PortInfo &port) const;
+
 	b2BodyId mBodyId {b2_nullBodyId};
 	std::vector<std::unique_ptr<Box2DWheel>> mWheels;
 	std::unordered_map<const twoDModel::view::SensorItem *, std::unique_ptr<Box2DItem>> mSensors;
+	std::unordered_map<twoDModel::view::ServoAttachmentItem *, std::unique_ptr<Box2DServoAttachment>> mAttachments;
 
 	twoDModel::model::RobotModel *const mModel; // Doesn't take ownership
 	twoDModel::model::physics::Box2DPhysicsEngine *mEngine; // Doesn't take ownership
