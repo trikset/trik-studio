@@ -35,6 +35,7 @@ namespace view {
 class TwoDModelScene;
 class RobotItem;
 class SensorItem;
+class ServoAttachmentItem;
 }
 
 namespace model {
@@ -44,6 +45,15 @@ namespace parts {
 class Box2DRobot;
 class Box2DWheel;
 class Box2DItem;
+class Box2DGripper;
+}
+
+/// Cancels the linear and angular velocity of @a bodyId, so a manually moved or stopped body does not
+/// drift by inertia.
+inline void stopBody(b2BodyId bodyId)
+{
+	b2Body_SetLinearVelocity(bodyId, b2Vec2 {0.0f, 0.0f});
+	b2Body_SetAngularVelocity(bodyId, 0.0f);
 }
 
 class Box2DPhysicsEngine : public PhysicsEngineBase
@@ -114,6 +124,19 @@ private:
 
 	bool itemTracked(QGraphicsItem *const item);
 
+	/// Returns the attachments of @a robot, or nullptr if it has none.
+	const QMap<twoDModel::view::ServoAttachmentItem *, parts::Box2DGripper *> *attachmentsFor(
+		RobotModel *robot) const;
+
+	/// Advances the servo targets of every attachment of @a robot by @a secondsInterval.
+	void prepareAttachments(RobotModel *robot, qreal secondsInterval);
+	/// Applies the optional per-substep constraint for every attachment of @a robot.
+	void synchronizeAttachments(RobotModel *robot, float substepSeconds);
+	/// Reads the simulated state of every attachment of @a robot back from the physics.
+	void readbackAttachments(RobotModel *robot);
+	/// True if @a robot has at least one attachment.
+	bool hasAttachments(RobotModel *robot) const;
+
 	twoDModel::view::TwoDModelScene *mScene {}; // Doesn't take ownership
 	qreal mPixelsInCm;
 	b2WorldId mWorldId {b2_nullWorldId};
@@ -122,6 +145,11 @@ private:
 	QMap<QGraphicsItem *, parts::Box2DItem *> mBox2DResizableItems; // Takes ownership on b2Body instances
 	QMap<QGraphicsItem *, parts::Box2DItem *> mBox2DDynamicItems; // Doesn't take ownership
 	QMap<RobotModel *, QSet<twoDModel::view::SensorItem *>> mRobotSensors; // Doesn't take ownership
+
+	/// Physics representations of the attachments, grouped by robot. The grippers are owned by the
+	/// corresponding Box2DRobot; this map lets the engine drive their per-tick simulation and per-frame
+	/// view synchronization from one place.
+	QMap<RobotModel *, QMap<twoDModel::view::ServoAttachmentItem *, parts::Box2DGripper *>> mRobotAttachments;
 
 	b2Vec2 mPrevPosition;
 	float mPrevAngle;

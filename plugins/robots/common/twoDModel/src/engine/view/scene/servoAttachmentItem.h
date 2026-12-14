@@ -17,8 +17,6 @@
 
 #pragma once
 
-#include <QtGui/QPainterPath>
-
 #include "sensorItem.h"
 #include "twoDModel/engine/model/servoAttachmentsConfiguration.h"
 
@@ -39,13 +37,16 @@ public:
 		const kitBase::robotModel::PortInfo &port, const QString &pathToImage, QRect imageRect);
 
 	/// Port the attachment is configured on.
-	kitBase::robotModel::PortInfo port() const;
+	kitBase::robotModel::PortInfo port() const
+	{
+		return mPort;
+	}
 
 	/// Kind of this attachment.
-	model::ServoAttachmentKind kind() const;
-
-	/// Footprint used for scene conflict checks at the current rendered state.
-	virtual QPainterPath conflictShape() const = 0;
+	model::ServoAttachmentKind kind() const
+	{
+		return mAttachmentsConfiguration.kind(mPort);
+	}
 
 	/// Snaps the rendered state to the design-time servo state (used by "return to start").
 	virtual void resetToDesignState() = 0;

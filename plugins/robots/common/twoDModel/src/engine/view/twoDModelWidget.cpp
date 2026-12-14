@@ -822,6 +822,7 @@ void TwoDModelWidget::loadModelXmls(const QDomDocument &model, bool withUndo)
 	mModel.deserialize(model);
 	mLoadingModel = false;
 	updateWheelComboBoxes();
+	updateGripperComboBox();
 	mUi->trainingModeButton->setVisible(mModel.hasConstraints());
 }
 
@@ -877,8 +878,8 @@ void TwoDModelWidget::setInteractivityFlags(ReadOnlyFlags flags)
 	mCurrentConfigurer->setEnabled(!sensorsReadOnly);
 
 	const bool robotConfigurationReadOnly = flags.testFlag(ReadOnly::RobotSetup);
-	mRobotConfigurationReadOnly = robotConfigurationReadOnly;
 	mUi->detailsTab->setMotorsSectionsVisible(!robotConfigurationReadOnly);
+	mUi->detailsTab->setGripperSectionsVisible(!robotConfigurationReadOnly);
 	mUi->leftWheelComboBox->setEnabled(!robotConfigurationReadOnly);
 	mUi->rightWheelComboBox->setEnabled(!robotConfigurationReadOnly);
 	mUi->gripperComboBox->setEnabled(!robotConfigurationReadOnly);
@@ -1073,6 +1074,7 @@ void TwoDModelWidget::onDeviceConfigurationChanged(const QString &robotId, const
 	/// @todo Convert configuration between models or something?
 	if (mSelectedRobotItem && robotId == mSelectedRobotItem->robotModel().info().robotId()) {
 		updateWheelComboBoxes();
+		updateGripperComboBox();
 	}
 }
 
@@ -1160,7 +1162,6 @@ void TwoDModelWidget::updateWheelComboBoxes()
 	if (!mSelectedRobotItem) {
 		mUi->leftWheelComboBox->hide();
 		mUi->rightWheelComboBox->hide();
-		mUi->detailsTab->setGripperSectionsVisible(false);
 		return;
 	}
 
@@ -1213,8 +1214,6 @@ void TwoDModelWidget::updateWheelComboBoxes()
 			}
 		}
 	}
-
-	updateGripperComboBox();
 }
 
 void TwoDModelWidget::updateGripperComboBox()
@@ -1226,8 +1225,7 @@ void TwoDModelWidget::updateGripperComboBox()
 
 	auto &robotModel = mSelectedRobotItem->robotModel();
 	auto const &info = robotModel.info();
-	auto const currentPort =
-		robotModel.attachmentsConfiguration().portOfKind(ServoAttachmentKind::gripper);
+	auto const currentPort = robotModel.attachmentsConfiguration().portOfKind(ServoAttachmentKind::gripper);
 	auto *const comboBox = mUi->gripperComboBox;
 
 	QSignalBlocker blocker(comboBox);
@@ -1247,7 +1245,6 @@ void TwoDModelWidget::updateGripperComboBox()
 		}
 	}
 
-	mUi->detailsTab->setGripperSectionsVisible(hasServoPort && !mRobotConfigurationReadOnly);
 	if (!hasServoPort) {
 		return;
 	}
@@ -1341,6 +1338,7 @@ void TwoDModelWidget::setSelectedRobotItem(RobotItem *robotItem)
 
 	setPortsGroupBoxAndWheelComboBoxes();
 	updateWheelComboBoxes();
+	updateGripperComboBox();
 
 	mUi->detailsTab->setDisplay(nullptr);
 	mDisplay = mSelectedRobotItem->robotModel().info().displayWidget();

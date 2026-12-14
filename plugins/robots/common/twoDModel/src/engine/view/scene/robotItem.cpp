@@ -291,7 +291,7 @@ void RobotItem::updateSensorRotation(const kitBase::robotModel::PortInfo &port)
 
 void RobotItem::updateAttachmentPosition(const kitBase::robotModel::PortInfo &port)
 {
-	if (ServoAttachmentItem *attachment = mServoAttachments.value(port)) {
+	if (auto *attachment = mServoAttachments.value(port)) {
 		attachment->setPos(mRobotModel.attachmentsConfiguration().position(port));
 		Q_EMIT attachmentUpdated(attachment);
 	}
@@ -299,7 +299,7 @@ void RobotItem::updateAttachmentPosition(const kitBase::robotModel::PortInfo &po
 
 void RobotItem::updateAttachmentRotation(const kitBase::robotModel::PortInfo &port)
 {
-	if (ServoAttachmentItem *attachment = mServoAttachments.value(port)) {
+	if (auto *attachment = mServoAttachments.value(port)) {
 		attachment->setRotation(mRobotModel.attachmentsConfiguration().direction(port));
 		Q_EMIT attachmentUpdated(attachment);
 	}
@@ -307,7 +307,7 @@ void RobotItem::updateAttachmentRotation(const kitBase::robotModel::PortInfo &po
 
 void RobotItem::updateAttachmentState(const kitBase::robotModel::PortInfo &port)
 {
-	if (ServoAttachmentItem *attachment = mServoAttachments.value(port)) {
+	if (auto *attachment = mServoAttachments.value(port)) {
 		attachment->resetToDesignState();
 		Q_EMIT attachmentStateChanged(attachment);
 	}
@@ -352,8 +352,8 @@ void RobotItem::returnToStartPosition()
 	mRobotModel.returnToStartMarker();
 	Q_EMIT recoverRobotPosition(mRobotModel.position());
 
-	for (auto const &port : mServoAttachments.keys()) {
-		updateAttachmentState(port);
+	for (auto it = mServoAttachments.cbegin(); it != mServoAttachments.cend(); ++it) {
+		updateAttachmentState(it.key());
 	}
 }
 

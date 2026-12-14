@@ -23,31 +23,19 @@
 namespace twoDModel {
 namespace model {
 
-/// Raw geometry of a single jaw in its local coordinates (pixels, origin = jaw rotation center).
-/// Shared between the view item (which builds the outline) and the physics layer (which builds
-/// the exact convex decomposition). Living in the model layer keeps the physics independent of
-/// the view item type.
-struct JawGeometry {
-	QPointF rootCenter;
-	qreal rootRadius = 0;
-	QPointF clawCenter;
-	qreal innerRadius = 0;
-	qreal outerRadius = 0;
-	QPointF tipCenter;
-	qreal tipRadius = 0;
-	QPointF bandStart;
-	QPointF bandEnd;
-};
+/// Maps a servo power/state in percent (0 = fully open, 100 = fully closed) to the jaw opening angle in
+/// degrees, clamping the percent into the valid range. Single source of the percent-to-angle mapping.
+inline qreal jawOpeningAngleDegrees(qreal percent, qreal maxAngleDeg)
+{
+	const auto closedFraction = qBound(0.0, percent / 100.0, 1.0);
+	return (1.0 - closedFraction) * maxAngleDeg;
+}
 
 /// Physical and behavioural parameters of a gripper, defined by the gripper item and consumed by
 /// the physics layer. This way the tuning values are not hardcoded inside the physics engine; they
 /// are owned (and can eventually be serialized) by the item, like other solid items own their
 /// mass/friction.
 struct GripperParameters {
-	JawGeometry jaw;
-	/// Jaw rotation centers in the item's local coordinates (pixels).
-	QPointF upperPivot;
-	QPointF lowerPivot;
 	/// Maximum jaw opening angle (degrees).
 	qreal maxAngleDeg = 90.0;
 
@@ -61,7 +49,7 @@ struct GripperParameters {
 	/// Density of the jaw fixtures. The jaws are dynamic bodies, so this sets their mass.
 	qreal jawDensity = 0.3;
 	/// Number of rectangular slices used to approximate the claw band fixture.
-	int bandSlices = 8;
+	int bandSlices = 4;
 
 	/// Motor torque of each jaw joint (Box2D units). This is the clamping strength: the jaws press
 	/// the object with torque / lever arm, and the object is held by friction. Larger values hold

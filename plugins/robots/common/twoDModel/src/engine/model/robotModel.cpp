@@ -606,7 +606,6 @@ void RobotModel::deserializeWorldModel(const QDomElement &world)
 
 void RobotModel::deserialize(const QDomElement &robotElement)
 {
-	mServoPower.clear();
 	mAliasConfiguration->deserialize(robotElement);
 	deserializeWheels(robotElement);
 	configuration().deserialize(robotElement);

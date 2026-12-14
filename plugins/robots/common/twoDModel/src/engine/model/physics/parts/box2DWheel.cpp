@@ -130,6 +130,5 @@ void Box2DWheel::keepConstantSpeed(float speed)
 
 void Box2DWheel::stop()
 {
-	b2Body_SetLinearVelocity(mBodyId, {0, 0});
-	b2Body_SetAngularVelocity(mBodyId, 0);
+	stopBody(mBodyId);
 }

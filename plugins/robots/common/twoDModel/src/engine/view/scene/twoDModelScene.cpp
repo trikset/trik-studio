@@ -195,11 +195,9 @@ bool TwoDModelScene::intersectsWithRobot(const RobotItem *robot, const graphicsU
 		return true;
 	}
 
-	const QPainterPath itemShape = item->realShape();
 	return std::any_of(robot->attachments().cbegin(), robot->attachments().cend(),
-		[&itemShape](const ServoAttachmentItem *attachment) {
-		return attachment != nullptr
-		       && attachment->sceneTransform().map(attachment->conflictShape()).intersects(itemShape);
+		[this, item](const ServoAttachmentItem *attachment) {
+		return attachment != nullptr && hasIntersect(attachment, item);
 	});
 }
 

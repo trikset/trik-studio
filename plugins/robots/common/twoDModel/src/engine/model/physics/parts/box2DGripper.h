@@ -17,10 +17,13 @@
 
 #pragma once
 
+#include <QtCore/QPointF>
+
+#include <vector>
+
 #include <box2d/box2d.h>
 
 #include "twoDModel/engine/model/gripperParameters.h"
-#include "box2DServoAttachment.h"
 
 class QPolygonF;
 
@@ -48,23 +51,30 @@ constexpr float gripperContactRestitution = 0.0f;
 /// Physics representation of a gripper. The base is a dynamic body welded to the robot body with a
 /// (configurable) compliant mount. The jaws are dynamic bodies attached to the base by revolute joints
 /// with motors: the motor torque clamps them on an object and the object is held by friction.
-class Box2DGripper : public Box2DServoAttachment
+class Box2DGripper
 {
 public:
 	Box2DGripper(Box2DPhysicsEngine *engine, view::GripperItem *item, const QPolygonF &baseCollidingPolygon,
 		const model::GripperParameters &parameters, b2BodyId robotBody, QPointF localPos,
 		qreal localRotationDeg);
-	~Box2DGripper() override;
+	~Box2DGripper();
 
-	void prepareStep(qreal secondsInterval, int power) override;
-	void synchronizeSubstep(float substepSeconds) override;
-	void readback() override;
-	void syncView() override;
-	void resetToPower(int power) override;
-	void translate(b2Vec2 shift) override;
-	void rotateAround(b2Vec2 pivot, qreal deltaRadians) override;
-	void repositionToLocalPose(QPointF localPos, qreal localRotationDeg) override;
-	QVector<b2BodyId> bodyIds() const override;
+	/// Advances the jaw servo target towards the commanded @a power over @a secondsInterval.
+	void prepareStep(qreal secondsInterval, int power);
+	/// Keeps both jaws geared to a common opening between solver substeps of @a substepSeconds.
+	void synchronizeSubstep(float substepSeconds);
+	/// Reads the simulated jaw openings back from the joints, to be pushed to the view item.
+	void readback();
+	/// Pushes the state read back from physics into the view item (per-frame synchronization).
+	void updateViewItem();
+	/// Snaps the jaws to the opening commanded by @a power without simulating the motion.
+	void resetToPower(int power);
+	/// Rigidly moves the whole gripper by @a shift.
+	void translate(b2Vec2 shift) const;
+	/// Re-places the whole gripper at the given local pose relative to the robot and re-welds it.
+	void repositionToLocalPose(QPointF localPos, qreal localRotationDeg);
+	/// Bodies of the gripper (base and both jaws), for rigid transforms and collision filtering.
+	std::vector<b2BodyId> bodyIds() const;
 
 private:
 	Box2DPhysicsEngine *const mEngine; // Doesn't take ownership

@@ -28,6 +28,8 @@
 #include "twoDModel/engine/model/gripperParameters.h"
 #include "servoAttachmentItem.h"
 
+class QTransform;
+
 namespace twoDModel {
 namespace view {
 
@@ -46,10 +48,10 @@ public:
 	/// Hit-testing area for dragging/rotating: the base detail only (jaws are pure visuals).
 	QPainterPath shape() const override;
 
-	/// Footprint used for scene conflict checks: the base plate united with both jaws at their current
-	/// rendered angles (item-local coordinates). Unlike shape() it includes the jaws, so objects
-	/// cannot be placed or moved into the jaws' solid material.
-	QPainterPath conflictShape() const override;
+	/// The item's real shape in scene coordinates: the base plate united with both jaws at their
+	/// current rendered angles. Unlike shape() it includes the jaws, so objects cannot be placed or
+	/// moved into the jaws' solid material.
+	QPainterPath realShape() const override;
 	/// RotateItem places the rotation handle relative to this rect; keep it centered on the rotation origin.
 	QRectF rect() const override;
 	void drawItem(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override;
@@ -64,10 +66,6 @@ public:
 	/// Jaw rotation centers in the item's local coordinates (pixels).
 	QPointF upperPivot() const;
 	QPointF lowerPivot() const;
-
-	/// Raw geometry of a single jaw in its local coordinates (pixels, origin = jaw rotation center).
-	/// Provided so the physics layer can build an exact convex decomposition without parsing the outline.
-	model::JawGeometry jawGeometry() const;
 
 	/// Collects all physical and behavioural parameters of this gripper for the physics layer.
 	model::GripperParameters gripperParameters() const;
@@ -84,10 +82,9 @@ private:
 	/// pxPerMm pixels and the image's (0,0) lands on the item's (0,0).
 	QRectF imageFrame(const model::Image &image) const;
 
-	void drawBase(QPainter *painter) const;
-	void drawJaw(QPainter *painter, QPointF pivot, qreal angle, bool mirrored) const;
+	/// Draws @a image into its frame, transformed by @a transform in the item's local coordinates.
+	void drawImage(QPainter *painter, const model::Image &image, const QTransform &transform) const;
 
-	const model::Image mBaseImage;
 	const model::Image mJawImage;
 	QPainterPath mBasePath;
 	QPolygonF mBaseCollidingPolygon;
@@ -98,7 +95,8 @@ private:
 	ItemProperty<qreal> mJawFriction {"jawFriction", 4.0};
 	ItemProperty<qreal> mBaseDensity {"baseDensity", 1.0};
 	ItemProperty<qreal> mJawDensity {"jawDensity", 0.3};
-	ItemProperty<int> mJawBandSlices {"jawBandSlices", 8};
+	ItemProperty<int> mJawBandSlices {"jawBandSlices", 4};
+	ItemProperty<qreal> mMaxJawAngleDeg {"maxJawAngleDeg", 90.0};
 	ItemProperty<qreal> mJawMaxTorque {"jawMaxTorque", 20.0};
 	ItemProperty<qreal> mJawMaxMotorSpeed {"jawMaxMotorSpeed", 4.0};
 	ItemProperty<qreal> mJawMotorGain {"jawMotorGain", 8.0};

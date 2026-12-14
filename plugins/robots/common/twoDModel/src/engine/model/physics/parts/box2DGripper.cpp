@@ -17,61 +17,64 @@
 
 #include "box2DGripper.h"
 
-#include <cmath>
 #include <vector>
 
-#include <QtCore/QList>
+#include <QtCore/QPair>
 #include <QtCore/QPointF>
-#include <QtCore/QRectF>
 #include <QtCore/QtMath>
 #include <QtGui/QPolygonF>
-#include <QtGui/QTransform>
 
-#include <qrutils/mathUtils/math.h>
-
-#include "twoDModel/engine/model/geometry.h"
+#include "twoDModel/engine/model/gripperGeometry.h"
 #include "src/engine/model/physics/box2DPhysicsEngine.h"
 #include "src/engine/view/scene/gripperItem.h"
 
-using namespace twoDModel::geometry;
 using namespace twoDModel::model::physics;
 using namespace twoDModel::model::physics::parts;
 
 namespace {
 
-/// Small filler discs at the band ends. The root circle, the curved band and the tip circle are only
-/// tangent to each other, so their union has a sharp cusp that a small object can wedge into. The
-/// fillers overlap both neighbours and turn the cusp into a smooth convex bump.
-constexpr qreal jawJointFillMm = 1.0;
-
-/// Creates an empty body of the given type at the given scene-space pose.
-b2BodyId createBodyWithType(Box2DPhysicsEngine *engine, b2WorldId worldId, b2BodyType type, QPointF worldPosPx,
+/// Creates an empty dynamic body for a gripper part at the given world pose (scene pixels / degrees).
+/// Bullet, so fast-moving parts (the gripper rides on the robot) do not tunnel through thin objects.
+b2BodyId createGripperBody(const Box2DPhysicsEngine *engine, b2WorldId worldId, QPointF worldPosPx,
 	qreal worldRotationDeg)
 {
 	auto bodyDef = b2DefaultBodyDef();
-	bodyDef.type = type;
-	// Fast-moving parts (the gripper moves with the robot) must not tunnel through thin objects.
+	bodyDef.type = b2_dynamicBody;
 	bodyDef.isBullet = true;
 	bodyDef.position = engine->positionToBox2D(worldPosPx);
 	bodyDef.rotation = b2MakeRot(engine->angleToBox2D(worldRotationDeg));
 	return b2CreateBody(worldId, &bodyDef);
 }
 
-void addCircleFixture(Box2DPhysicsEngine *engine, b2BodyId bodyId, QPointF centerPx, qreal radiusPx, qreal density,
-	qreal friction)
+/// Builds the shape definition shared by every gripper fixture.
+b2ShapeDef gripperShapeDef(qreal density, qreal friction)
 {
-	b2Circle circle = {};
-	circle.center = engine->positionToBox2D(centerPx);
-	circle.radius = static_cast<float>(engine->pxToM(radiusPx));
 	auto shapeDef = b2DefaultShapeDef();
 	shapeDef.density = static_cast<float>(density);
 	shapeDef.material.friction = static_cast<float>(friction);
 	shapeDef.material.restitution = 0.0f;
 	shapeDef.material.userMaterialId = gripperMaterialId;
-	b2CreateCircleShape(bodyId, &shapeDef, &circle);
+	return shapeDef;
 }
 
-void addPolygonFixture(Box2DPhysicsEngine *engine, b2BodyId bodyId, const QPolygonF &polygonPx, qreal density,
+/// Teleports a body to @a position / @a rotation and stops it.
+void placeBody(b2BodyId bodyId, b2Vec2 position, b2Rot rotation)
+{
+	b2Body_SetTransform(bodyId, position, rotation);
+	stopBody(bodyId);
+}
+
+/// World pose (pixels / degrees) of the gripper base for the given local pose relative to the robot.
+QPair<QPointF, qreal> localPoseToWorld(const Box2DPhysicsEngine *engine, b2Vec2 robotPos, b2Rot robotRot,
+	QPointF localPos, qreal localRotationDeg)
+{
+	const auto worldPos = robotPos + b2RotateVector(robotRot, engine->positionToBox2D(localPos));
+	const auto worldAngle = b2Rot_GetAngle(b2MulRot(robotRot, b2MakeRot(engine->angleToBox2D(localRotationDeg))));
+	return {engine->positionToScene(worldPos), engine->angleToScene(static_cast<float>(worldAngle))};
+}
+
+/// Adds a single convex polygon fixture converted from scene pixels to Box2D units.
+void addPolygonFixture(const Box2DPhysicsEngine *engine, b2BodyId bodyId, const QPolygonF &polygonPx, qreal density,
 	qreal friction)
 {
 	if (polygonPx.size() < 3 || polygonPx.size() > B2_MAX_POLYGON_VERTICES) {
@@ -89,94 +92,34 @@ void addPolygonFixture(Box2DPhysicsEngine *engine, b2BodyId bodyId, const QPolyg
 		return;
 	}
 	const auto polygon = b2MakePolygon(&hull, 0.0f);
-	auto shapeDef = b2DefaultShapeDef();
-	shapeDef.density = static_cast<float>(density);
-	shapeDef.material.friction = static_cast<float>(friction);
-	shapeDef.material.restitution = 0.0f;
-	shapeDef.material.userMaterialId = gripperMaterialId;
+	auto shapeDef = gripperShapeDef(density, friction);
 	b2CreatePolygonShape(bodyId, &shapeDef, &polygon);
 }
 
-void addCapsuleFixture(Box2DPhysicsEngine *engine, b2BodyId bodyId, QPointF fromPx, QPointF toPx, qreal radiusPx,
-	qreal density, qreal friction)
+/// Adds the convex jaw polygons (discs and band slices) as fixtures of @a jawId.
+void addJawFixtures(const Box2DPhysicsEngine *engine, b2BodyId jawId, bool mirrored, qreal density, qreal friction,
+	int bandSlices)
 {
-	b2Capsule capsule = {};
-	capsule.center1 = engine->positionToBox2D(fromPx);
-	capsule.center2 = engine->positionToBox2D(toPx);
-	capsule.radius = static_cast<float>(engine->pxToM(radiusPx));
-	auto shapeDef = b2DefaultShapeDef();
-	shapeDef.density = static_cast<float>(density);
-	shapeDef.material.friction = static_cast<float>(friction);
-	shapeDef.material.restitution = 0.0f;
-	shapeDef.material.userMaterialId = gripperMaterialId;
-	b2CreateCapsuleShape(bodyId, &shapeDef, &capsule);
+	for (const QPolygonF &jawPolygon : twoDModel::model::gripperGeometry::jawPolygons(mirrored, bandSlices,
+		     twoDModel::model::gripperGeometry::jawDiscSides)) {
+		addPolygonFixture(engine, jawId, jawPolygon, density, friction);
+	}
 }
 
-/// One straight segment of the claw band's center line, in jaw-local pixels.
-struct BandSegment {
-	QPointF from;
-	QPointF to;
-};
-
-/// Builds the center line of the claw band as a polyline along the mid-radius arc. The band itself is
-/// a chain of capsules (round-ended segments) along this line, so its gripping surface is smooth and
-/// has no polygon seams or facet vertices for an object to catch on.
-QList<BandSegment> buildBandSegments(const twoDModel::model::JawGeometry &geometry, bool mirrored, int segments)
+/// Maps a pivot given in the base's local pixels to the world using the base world pose.
+QPointF pivotToWorld(const QPair<QPointF, qreal> &basePose, QPointF localPivot)
 {
-	const auto mapPoint = [mirrored](QPointF point) { return mirrored ? mirroredAcrossHorizontalAxis(point) : point; };
-
-	const auto startAngle = std::atan2(geometry.bandStart.y() - geometry.clawCenter.y(),
-		geometry.bandStart.x() - geometry.clawCenter.x());
-	const auto endAngle = std::atan2(geometry.bandEnd.y() - geometry.clawCenter.y(),
-		geometry.bandEnd.x() - geometry.clawCenter.x());
-	qreal delta = endAngle - startAngle;
-	while (delta <= -mathUtils::pi) {
-		delta += 2 * mathUtils::pi;
-	}
-	while (delta > mathUtils::pi) {
-		delta -= 2 * mathUtils::pi;
-	}
-
-	const auto midRadius = 0.5 * (geometry.innerRadius + geometry.outerRadius);
-	const int count = qMax(1, segments);
-	QList<BandSegment> result;
-	QPointF previous;
-	for (int i = 0; i <= count; ++i) {
-		const auto angle = startAngle + delta * i / count;
-		const auto point =
-			mapPoint(geometry.clawCenter + midRadius * QPointF(std::cos(angle), std::sin(angle)));
-		if (i > 0) {
-			result << BandSegment {previous, point};
-		}
-		previous = point;
-	}
-	return result;
-}
-
-void addJawFixtures(Box2DPhysicsEngine *engine, b2BodyId bodyId, const twoDModel::model::JawGeometry &geometry,
-	bool mirrored, qreal density, qreal friction, int bandSlices)
-{
-	const auto mapPoint = [mirrored](QPointF point) { return mirrored ? mirroredAcrossHorizontalAxis(point) : point; };
-
-	addCircleFixture(engine, bodyId, mapPoint(geometry.rootCenter), geometry.rootRadius, density, friction);
-	addCircleFixture(engine, bodyId, mapPoint(geometry.tipCenter), geometry.tipRadius, density, friction);
-	// Fill the cusps where the band meets the root and tip circles.
-	addCircleFixture(engine, bodyId, mapPoint(geometry.bandStart), millimetersToPixels(jawJointFillMm), density, friction);
-	addCircleFixture(engine, bodyId, mapPoint(geometry.bandEnd), millimetersToPixels(jawJointFillMm), density, friction);
-	const auto bandRadiusPx = 0.5 * (geometry.outerRadius - geometry.innerRadius);
-	for (const BandSegment &segment : buildBandSegments(geometry, mirrored, bandSlices)) {
-		addCapsuleFixture(engine, bodyId, segment.from, segment.to, bandRadiusPx, density, friction);
-	}
+	QTransform transform;
+	transform.translate(basePose.first.x(), basePose.first.y());
+	transform.rotate(basePose.second);
+	return transform.map(localPivot);
 }
 
 }
 
 qreal Box2DGripper::commandedAngleDegreesForPower(int power) const
 {
-	// Linear mapping: 0 % is fully open, 100 % is fully closed. The jaws open with the remaining
-	// fraction of the maximum angle.
-	const auto closedFraction = qBound(0.0, power / 100.0, 1.0);
-	return (1.0 - closedFraction) * mParameters.maxAngleDeg;
+	return jawOpeningAngleDegrees(power, mParameters.maxAngleDeg);
 }
 
 Box2DGripper::Box2DGripper(Box2DPhysicsEngine *engine, view::GripperItem *item, const QPolygonF &baseCollidingPolygon,
@@ -192,35 +135,27 @@ Box2DGripper::Box2DGripper(Box2DPhysicsEngine *engine, view::GripperItem *item, 
 	// World pose of the base computed from the robot body and the gripper's local pose, so the physics
 	// starts exactly where the model says (independent of the frame-quantized graphics).
 	const auto robotTransform = b2Body_GetTransform(mRobotBody);
-	const auto baseCenterBox =
-		robotTransform.p + b2RotateVector(robotTransform.q, engine->positionToBox2D(localPos));
-	const auto baseAngleBox =
-		b2Rot_GetAngle(b2MulRot(robotTransform.q, b2MakeRot(engine->angleToBox2D(localRotationDeg))));
-	const auto baseCenter = engine->positionToScene(baseCenterBox);
-	const auto baseRotationDeg = engine->angleToScene(static_cast<float>(baseAngleBox));
-
-	const auto baseTransform = QTransform().translate(baseCenter.x(), baseCenter.y()).rotate(baseRotationDeg);
-	const auto upperPivot = baseTransform.map(mParameters.upperPivot);
-	const auto lowerPivot = baseTransform.map(mParameters.lowerPivot);
+	const auto basePose = localPoseToWorld(engine, robotTransform.p, robotTransform.q, localPos, localRotationDeg);
 
 	// Base: a dynamic body (a single rectangle covering the plate) welded to the robot, so contacts
 	// with the environment are transmitted to the robot instead of being pushed through by an
 	// infinitely strong kinematic body.
-	mBaseId = createBodyWithType(engine, worldId, b2_dynamicBody, baseCenter, baseRotationDeg);
-	const auto baseRect = baseCollidingPolygon.boundingRect();
-	QPolygonF baseRectangle;
-	baseRectangle << baseRect.topLeft() << baseRect.topRight() << baseRect.bottomRight() << baseRect.bottomLeft();
-	addPolygonFixture(engine, mBaseId, baseRectangle, mParameters.baseDensity, mParameters.friction);
+	mBaseId = createGripperBody(engine, worldId, basePose.first, basePose.second);
+	addPolygonFixture(engine, mBaseId, baseCollidingPolygon.boundingRect(), mParameters.baseDensity,
+		mParameters.friction);
 
-	// Jaws: dynamic bodies hinged to the base. The servo torque applied by the joint motors presses
-	// them on an object, which is then held by friction (no weld).
-	mUpperJawId = createBodyWithType(engine, worldId, b2_dynamicBody, upperPivot, baseRotationDeg);
-	addJawFixtures(engine, mUpperJawId, mParameters.jaw, false, mParameters.jawDensity, mParameters.friction,
-		mParameters.bandSlices);
-
-	mLowerJawId = createBodyWithType(engine, worldId, b2_dynamicBody, lowerPivot, baseRotationDeg);
-	addJawFixtures(engine, mLowerJawId, mParameters.jaw, true, mParameters.jawDensity, mParameters.friction,
-		mParameters.bandSlices);
+	// Jaws: dynamic bodies hinged to the base at their pivots. The servo torque applied by the joint
+	// motors presses them on an object, which is then held by friction (no weld). The jaw shape is the
+	// set of convex polygons from the shared gripper geometry, one Box2D polygon fixture per piece.
+	const auto createJaw = [&](QPointF localPivot, bool mirrored) {
+		const b2BodyId jawId =
+			createGripperBody(engine, worldId, pivotToWorld(basePose, localPivot), basePose.second);
+		addJawFixtures(engine, jawId, mirrored, mParameters.jawDensity, mParameters.friction,
+			mParameters.bandSlices);
+		return jawId;
+	};
+	mUpperJawId = createJaw(model::gripperGeometry::upperJawPivot, false);
+	mLowerJawId = createJaw(model::gripperGeometry::lowerJawPivot, true);
 
 	// Hinge each jaw to the base at its pivot. At creation the jaws are aligned with the base (joint
 	// angle 0 = closed), so the upper jaw works in [0, +max] and the lower one in [-max, 0].
@@ -243,8 +178,8 @@ Box2DGripper::Box2DGripper(Box2DPhysicsEngine *engine, view::GripperItem *item, 
 		def.base.collideConnected = false;
 		joint = b2CreateRevoluteJoint(worldId, &def);
 	};
-	hingeJaw(mUpperJawId, mParameters.upperPivot, mUpperJoint, true);
-	hingeJaw(mLowerJawId, mParameters.lowerPivot, mLowerJoint, false);
+	hingeJaw(mUpperJawId, model::gripperGeometry::upperJawPivot, mUpperJoint, true);
+	hingeJaw(mLowerJawId, model::gripperGeometry::lowerJawPivot, mLowerJoint, false);
 
 	connectToRobot();
 }
@@ -256,20 +191,15 @@ void Box2DGripper::resetToPower(int power)
 
 	if (b2Body_IsValid(mBaseId)) {
 		const auto baseAngle = b2Rot_GetAngle(b2Body_GetRotation(mBaseId));
-		if (b2Body_IsValid(mUpperJawId)) {
-			b2Body_SetTransform(mUpperJawId, b2Body_GetPosition(mUpperJawId),
-				b2MakeRot(static_cast<float>(baseAngle + mServoOpen)));
-			b2Body_SetLinearVelocity(mUpperJawId, b2Vec2 {0.0f, 0.0f});
-			b2Body_SetAngularVelocity(mUpperJawId, 0.0f);
-			b2Body_SetAwake(mUpperJawId, true);
-		}
-		if (b2Body_IsValid(mLowerJawId)) {
-			b2Body_SetTransform(mLowerJawId, b2Body_GetPosition(mLowerJawId),
-				b2MakeRot(static_cast<float>(baseAngle - mServoOpen)));
-			b2Body_SetLinearVelocity(mLowerJawId, b2Vec2 {0.0f, 0.0f});
-			b2Body_SetAngularVelocity(mLowerJawId, 0.0f);
-			b2Body_SetAwake(mLowerJawId, true);
-		}
+		const auto placeJaw = [](b2BodyId jawId, float angle) {
+			if (!b2Body_IsValid(jawId)) {
+				return;
+			}
+			placeBody(jawId, b2Body_GetPosition(jawId), b2MakeRot(angle));
+			b2Body_SetAwake(jawId, true);
+		};
+		placeJaw(mUpperJawId, static_cast<float>(baseAngle + mServoOpen));
+		placeJaw(mLowerJawId, static_cast<float>(baseAngle - mServoOpen));
 	}
 
 	mRenderUpperDeg = qRadiansToDegrees(mServoOpen);
@@ -290,8 +220,6 @@ void Box2DGripper::connectToRobot()
 	def.base.localFrameA.q = b2InvMulRot(b2Body_GetRotation(mRobotBody), b2Body_GetRotation(mBaseId));
 	def.base.localFrameB.p = b2Body_GetLocalCenterOfMass(mBaseId);
 	def.base.localFrameB.q = b2MakeRot(0.0f);
-	// Mount compliance. The jaw servo reaction is transmitted to the robot through this weld. A soft
-	// mount lets the base absorb part of it instead of kicking the robot. 0 Hz = rigid (max stiffness).
 	def.linearHertz = static_cast<float>(mParameters.mountLinearHertz);
 	def.angularHertz = static_cast<float>(mParameters.mountAngularHertz);
 	def.linearDampingRatio = static_cast<float>(mParameters.mountLinearDamping);
@@ -307,31 +235,23 @@ void Box2DGripper::repositionToLocalPose(QPointF localPos, qreal localRotationDe
 	}
 
 	const auto robotTransform = b2Body_GetTransform(mRobotBody);
-	const auto desiredPos = robotTransform.p + b2RotateVector(robotTransform.q, mEngine->positionToBox2D(localPos));
-	const auto desiredAngle =
-		b2Rot_GetAngle(b2MulRot(robotTransform.q, b2MakeRot(mEngine->angleToBox2D(localRotationDeg))));
+	const auto desiredPose =
+		localPoseToWorld(mEngine, robotTransform.p, robotTransform.q, localPos, localRotationDeg);
+	const auto desiredPos = mEngine->positionToBox2D(desiredPose.first);
+	const auto desiredAngle = mEngine->angleToBox2D(desiredPose.second);
 
 	const auto currentPos = b2Body_GetPosition(mBaseId);
 	const auto currentAngle = b2Rot_GetAngle(b2Body_GetRotation(mBaseId));
-	qreal deltaAngle = desiredAngle - currentAngle;
-	while (deltaAngle > mathUtils::pi) {
-		deltaAngle -= 2 * mathUtils::pi;
-	}
-	while (deltaAngle < -mathUtils::pi) {
-		deltaAngle += 2 * mathUtils::pi;
-	}
+	const auto deltaAngle = b2UnwindAngle(desiredAngle - currentAngle);
 	const auto deltaRot = b2MakeRot(static_cast<float>(deltaAngle));
 
-	const b2BodyId bodies[] = {mBaseId, mUpperJawId, mLowerJawId};
-	for (const b2BodyId bodyId : bodies) {
+	for (const b2BodyId bodyId : bodyIds()) {
 		if (!b2Body_IsValid(bodyId)) {
 			continue;
 		}
 		const auto relative = b2Body_GetPosition(bodyId) - currentPos;
-		b2Body_SetTransform(bodyId, desiredPos + b2RotateVector(deltaRot, relative),
+		placeBody(bodyId, desiredPos + b2RotateVector(deltaRot, relative),
 			b2MulRot(deltaRot, b2Body_GetRotation(bodyId)));
-		b2Body_SetLinearVelocity(bodyId, b2Vec2 {0.0f, 0.0f});
-		b2Body_SetAngularVelocity(bodyId, 0.0f);
 	}
 
 	if (b2Joint_IsValid(mRobotJoint)) {
@@ -354,41 +274,17 @@ Box2DGripper::~Box2DGripper()
 	}
 }
 
-void Box2DGripper::translate(b2Vec2 shift)
+void Box2DGripper::translate(b2Vec2 shift) const
 {
 	if (b2LengthSquared(shift) <= 0.0f) {
 		return;
 	}
 
-	const b2BodyId bodies[] = {mBaseId, mUpperJawId, mLowerJawId};
-	for (const b2BodyId bodyId : bodies) {
+	for (const b2BodyId bodyId : bodyIds()) {
 		if (!b2Body_IsValid(bodyId)) {
 			continue;
 		}
-		b2Body_SetTransform(bodyId, b2Body_GetPosition(bodyId) + shift, b2Body_GetRotation(bodyId));
-		b2Body_SetLinearVelocity(bodyId, b2Vec2 {0.0f, 0.0f});
-		b2Body_SetAngularVelocity(bodyId, 0.0f);
-	}
-}
-
-void Box2DGripper::rotateAround(b2Vec2 pivot, qreal deltaRadians)
-{
-	if (qAbs(deltaRadians) <= 0.0) {
-		return;
-	}
-
-	const auto deltaRotation = b2MakeRot(static_cast<float>(deltaRadians));
-	const b2BodyId bodies[] = {mBaseId, mUpperJawId, mLowerJawId};
-	for (const b2BodyId bodyId : bodies) {
-		if (!b2Body_IsValid(bodyId)) {
-			continue;
-		}
-		const auto relative = b2Body_GetPosition(bodyId) - pivot;
-		const auto newPosition = pivot + b2RotateVector(deltaRotation, relative);
-		const auto newRotation = b2MulRot(deltaRotation, b2Body_GetRotation(bodyId));
-		b2Body_SetTransform(bodyId, newPosition, newRotation);
-		b2Body_SetLinearVelocity(bodyId, b2Vec2 {0.0f, 0.0f});
-		b2Body_SetAngularVelocity(bodyId, 0.0f);
+		placeBody(bodyId, b2Body_GetPosition(bodyId) + shift, b2Body_GetRotation(bodyId));
 	}
 }
 
@@ -518,12 +414,12 @@ void Box2DGripper::readback()
 	mRenderLowerDeg = qRadiansToDegrees(lowerOpen);
 }
 
-void Box2DGripper::syncView()
+void Box2DGripper::updateViewItem()
 {
 	mItem->setRenderAngles(mRenderUpperDeg, mRenderLowerDeg);
 }
 
-QVector<b2BodyId> Box2DGripper::bodyIds() const
+std::vector<b2BodyId> Box2DGripper::bodyIds() const
 {
 	return {mBaseId, mUpperJawId, mLowerJawId};
 }

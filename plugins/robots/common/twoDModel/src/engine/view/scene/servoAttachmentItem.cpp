@@ -29,16 +29,6 @@ ServoAttachmentItem::ServoAttachmentItem(graphicsUtils::AbstractCoordinateSystem
 	setRotation(attachmentsConfiguration.direction(port));
 }
 
-kitBase::robotModel::PortInfo ServoAttachmentItem::port() const
-{
-	return mPort;
-}
-
-twoDModel::model::ServoAttachmentKind ServoAttachmentItem::kind() const
-{
-	return mAttachmentsConfiguration.kind(mPort);
-}
-
 QVariant ServoAttachmentItem::itemChange(GraphicsItemChange change, const QVariant &value)
 {
 	if (change == ItemPositionHasChanged) {
