@@ -32,11 +32,15 @@ HEADERS += \
 	$$PWD/engineTests/constraintsTests/constraintsParserTests.h \
 	$$PWD/engineTests/constraintsTests/templateParserTests.h \
 	$$PWD/engineTests/modelTests/modelParserTests.h \
+	$$PWD/engineTests/modelTests/robotModelServoTests.h \
+	$$PWD/engineTests/modelTests/servoAttachmentsConfigurationTests.h \
 
 SOURCES += \
 	$$PWD/engineTests/constraintsTests/constraintsParserTests.cpp \
 	$$PWD/engineTests/constraintsTests/templateParserTests.cpp \
 	$$PWD/engineTests/modelTests/modelParserTests.cpp \
+	$$PWD/engineTests/modelTests/robotModelServoTests.cpp \
+	$$PWD/engineTests/modelTests/servoAttachmentsConfigurationTests.cpp \
 
 # Support classes
 HEADERS += \
