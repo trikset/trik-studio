@@ -26,7 +26,7 @@ ReadAverageGenerator::ReadAverageGenerator(const qrRepo::RepoApi &repo, generato
 	const Id &id, QObject *parent)
 	: BindingGenerator(repo, customizer, id, "sensors/lineLeader/readAverage.t",
 		  QList<Binding *>() << Binding::createConverting("@@PORT@@", "Port",
-			  static_cast<Ev3GeneratorFactory *>(customizer.factory())->portNameConverter()),
+			  dynamic_cast<Ev3GeneratorFactory *>(customizer.factory())->portNameConverter()),
 		  parent)
 {
 	Binding::ConverterInterface *nameNormalizer = customizer.factory()->nameNormalizerConverter();

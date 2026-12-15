@@ -246,23 +246,19 @@ void LuaSemanticAnalyzer::analyzeBinaryOperator(const QSharedPointer<core::ast::
 		constrain(node, left, {mFloat});
 		constrain(node, right, {mFloat});
 		assign(node, mFloat);
-	} else if (node->is<ast::IntegerDivision>() || node->is<ast::Modulo>()) {
+	} else if (node->is<ast::IntegerDivision>() || node->is<ast::Modulo>() || node->is<ast::BitwiseAnd>()
+		   || node->is<ast::BitwiseXor>() || node->is<ast::BitwiseOr>() || node->is<ast::BitwiseRightShift>()
+		   || node->is<ast::BitwiseLeftShift>()) {
 		constrain(node, left, {mInteger});
 		constrain(node, right, {mInteger});
 		assign(node, mInteger);
-	} else if (node->is<ast::BitwiseAnd>() || node->is<ast::BitwiseXor>() || node->is<ast::BitwiseOr>()
-		   || node->is<ast::BitwiseRightShift>() || node->is<ast::BitwiseLeftShift>()) {
-		constrain(node, left, {mInteger});
-		constrain(node, right, {mInteger});
-		assign(node, mInteger);
-	} else if (node->is<ast::Equality>() || node->is<ast::Inequality>()) {
-		assign(node, mBoolean);
 	} else if (node->is<ast::LessThan>() || node->is<ast::LessOrEqual>() || node->is<ast::GreaterThan>()
 		   || node->is<ast::GreaterOrEqual>()) {
 		constrain(node, left, {mInteger, mFloat, mString});
 		constrain(node, right, {mInteger, mFloat, mString});
 		assign(node, mBoolean);
-	} else if (node->is<ast::LogicalAnd>() || node->is<ast::LogicalOr>()) {
+	} else if (node->is<ast::Equality>() || node->is<ast::Inequality>() || node->is<ast::LogicalAnd>()
+		   || node->is<ast::LogicalOr>()) {
 		/// @todo Actually, Lua type system allows logical operators to return everything:
 		///       "The conjunction operator 'and' returns its first argument if this value is false or nil; otherwise,
 		///       'and' returns its second argument. The disjunction operator 'or' returns its first argument if this

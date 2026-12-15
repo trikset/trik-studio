@@ -156,18 +156,18 @@ public:
 
 	/// Produces converter for expressions which should have int type
 	/// without taking ownership on it
-	virtual simple::Binding::ConverterInterface *intPropertyConverter(const qReal::Id &block,
+	virtual simple::Binding::ConverterInterface *intPropertyConverter(const qReal::Id &id,
 		const QString &property) const;
 
 	/// Produces converter for expressions which should have float type
 	/// without taking ownership on it
-	virtual simple::Binding::ConverterInterface *floatPropertyConverter(const qReal::Id &block,
+	virtual simple::Binding::ConverterInterface *floatPropertyConverter(const qReal::Id &id,
 		const QString &property) const;
 
 	/// Produces converter for expressions which should have bool type
 	/// without taking ownership on it
-	virtual simple::Binding::ConverterInterface *boolPropertyConverter(const qReal::Id &block,
-		const QString &property, bool needInverting) const;
+	virtual simple::Binding::ConverterInterface *boolPropertyConverter(const qReal::Id &id, const QString &property,
+		bool needInverting) const;
 
 	/// Produces converter for expressions which should have string type
 	/// without taking ownership on it

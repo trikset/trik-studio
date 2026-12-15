@@ -60,7 +60,7 @@ void GotoControlFlowGenerator::visitConditional(const Id &id, const QList<LinkIn
 	const LinkInfo thenLink = branches.first;
 	const LinkInfo elseLink = branches.second;
 
-	auto *const thisNode = static_cast<IfNode *>(mSemanticTree->findNodeFor(id));
+	auto *const thisNode = dynamic_cast<IfNode *>(mSemanticTree->findNodeFor(id));
 	thisNode->thenZone()->appendChild(produceGotoNode(thenLink.target));
 	thisNode->elseZone()->appendChild(produceGotoNode(elseLink.target));
 
@@ -76,7 +76,7 @@ void GotoControlFlowGenerator::visitLoop(const Id &id, const QList<LinkInfo> &li
 	const LinkInfo bodyLink = branches.first;
 	const LinkInfo nextLink = branches.second;
 
-	auto *const thisNode = static_cast<LoopNode *>(mSemanticTree->findNodeFor(id));
+	auto *const thisNode = dynamic_cast<LoopNode *>(mSemanticTree->findNodeFor(id));
 	thisNode->bodyZone()->appendChild(produceGotoNode(bodyLink.target));
 	thisNode->insertSiblingAfterThis(produceGotoNode(nextLink.target));
 
@@ -91,7 +91,7 @@ void GotoControlFlowGenerator::visitPreconditionalLoop(const Id &id, const QList
 
 void GotoControlFlowGenerator::visitSwitch(const Id &id, const QList<LinkInfo> &links)
 {
-	auto *const thisNode = static_cast<SwitchNode *>(mSemanticTree->findNodeFor(id));
+	auto *const thisNode = dynamic_cast<SwitchNode *>(mSemanticTree->findNodeFor(id));
 	for (const LinkInfo &branch : links) {
 		const QString value = mRepo.property(branch.linkId, "Guard").toString();
 		thisNode->addBranch(value, produceGotoNode(branch.target));

@@ -457,9 +457,9 @@ QMap<PortInfo, DeviceInfo> GeneratorFactoryBase::currentConfiguration() const
 	const auto curId = mRobotModelManager.model().robotId();
 	auto robotsConfig = RobotModelUtils::deserializeFromWorldModel(worldModel);
 	QMap<PortInfo, DeviceInfo> robotConfig;
-	for (const auto &id : robotsConfig.keys()) {
-		if (id.startsWith(curId.left(3))) {
-			robotConfig = robotsConfig[id];
+	for (auto it = robotsConfig.cbegin(); it != robotsConfig.cend(); ++it) {
+		if (it.key().startsWith(curId.left(3))) {
+			robotConfig = it.value();
 			break;
 		}
 	}

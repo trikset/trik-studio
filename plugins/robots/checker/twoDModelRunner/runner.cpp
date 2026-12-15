@@ -20,6 +20,8 @@
 #include <QtCore/QJsonValue>
 #include <QtWidgets/QApplication>
 
+#include <utility>
+
 #include <qrutils/widgets/consoleDock.h>
 #include <kitBase/robotModel/robotParts/shell.h>
 #include <kitBase/robotModel/robotModelUtils.h>
@@ -29,11 +31,11 @@
 
 using namespace twoDModel;
 
-Runner::Runner(const QString &report, const QString &trajectory, const QString &input, const QString &mode,
-	const QString &qrsFile, uint32_t delayBeforeExit)
-	: mInputsFile(input)
-	, mMode(mode)
-	, mSaveFile(qrsFile)
+Runner::Runner(const QString &report, const QString &trajectory, QString input, QString mode, QString qrsFile,
+	uint32_t delayBeforeExit)
+	: mInputsFile(std::move(input))
+	, mMode(std::move(mode))
+	, mSaveFile(std::move(qrsFile))
 	, mDelayBeforeExit(delayBeforeExit)
 {
 	mQRealFacade.reset(new qReal::SystemFacade());
@@ -212,7 +214,7 @@ void Runner::connectRobotModel(const model::RobotModel *robotModel, const qReal:
 
 void Runner::onRobotRided(QPointF newPosition, const qreal newRotation)
 {
-	mReporter->newTrajectoryPoint(static_cast<model::RobotModel *>(sender())->info().robotId(),
+	mReporter->newTrajectoryPoint(qobject_cast<model::RobotModel *>(sender())->info().robotId(),
 		mPluginFacade->interpreter().timeElapsed(), newPosition, newRotation);
 }
 

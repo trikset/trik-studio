@@ -26,7 +26,7 @@ ReadRGBGenerator::ReadRGBGenerator(const qrRepo::RepoApi &repo, generatorBase::G
 	const Id &id, QObject *parent)
 	: BindingGenerator(repo, customizer, id, "sensors/readRGBIntoVariables.t",
 		  QList<Binding *>() << Binding::createConverting("@@PORT@@", "Port",
-			  static_cast<Ev3GeneratorFactory *>(customizer.factory())->portNameConverter()),
+			  dynamic_cast<Ev3GeneratorFactory *>(customizer.factory())->portNameConverter()),
 		  parent)
 {
 	Binding::ConverterInterface *nameNormalizer = customizer.factory()->nameNormalizerConverter();
