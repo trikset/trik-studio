@@ -86,3 +86,8 @@ QString Ev3LuaProcessor::arraysInitialization() const
 {
 	return mPrinter->arraysEvaluation();
 }
+
+QString Ev3LuaProcessor::variableTypeSuffix(const QString &variable) const
+{
+	return mPrinter ? mPrinter->variableTypeSuffix(variable) : QString();
+}

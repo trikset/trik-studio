@@ -67,6 +67,12 @@ qrtext::LanguageToolboxInterface &LuaProcessor::toolbox() const
 	return mTextLanguage;
 }
 
+QString LuaProcessor::variableTypeSuffix(const QString &variable) const
+{
+	Q_UNUSED(variable)
+	return {};
+}
+
 PrecedenceConverterInterface &LuaProcessor::precedenceConverter()
 {
 	return mPrecedenceConverter;

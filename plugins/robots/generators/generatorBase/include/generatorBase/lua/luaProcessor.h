@@ -59,6 +59,10 @@ public:
 	/// Returns facade object for manipulating text language.
 	qrtext::LanguageToolboxInterface &toolbox() const;
 
+	/// Returns the target-language type suffix for the given variable, or an empty string
+	/// when the target language does not use type suffixes.
+	virtual QString variableTypeSuffix(const QString &variable) const;
+
 protected:
 	/// Can be overrided to return precedence precedence table for the target language.
 	/// By default C precedence table is returned (because most languages have same precedences).

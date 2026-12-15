@@ -32,5 +32,7 @@ ReadAverageGenerator::ReadAverageGenerator(const qrRepo::RepoApi &repo, generato
 	Binding::ConverterInterface *nameNormalizer = customizer.factory()->nameNormalizerConverter();
 	const QString variable = nameNormalizer->convert(mRepo.property(mId, "Variable").toString());
 	addBinding(Binding::createStatic("@@VARIABLE@@", variable));
-	customizer.factory()->functionBlockConverter(id, "Variable")->convert(QString("%1 = 0").arg(variable));
+	customizer.factory()->functionBlockConverter(id, "Variable")->convert(variable);
+	addBinding(Binding::createStaticConverting("@@VARIABLE_TYPE@@", variable,
+		customizer.factory()->variableTypeConverter()));
 }

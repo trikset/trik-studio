@@ -208,6 +208,13 @@ public:
 	/// Produces converter for variable type specification without taking ownership on it
 	virtual simple::Binding::ConverterInterface *typeConverter() const;
 
+	/// Returns EV3-style suffix for the inferred type of the given variable, or an empty string
+	/// when the target language does not use type suffixes.
+	virtual QString variableTypeSuffix(const QString &variable) const;
+
+	/// Produces converter replacing an output variable with its type suffix without taking ownership on it.
+	virtual simple::Binding::ConverterInterface *variableTypeConverter() const;
+
 	/// Returns a pointer to a converter that makes one composite switch enumeration block from a set
 	/// of their values. Accepts an expression that will be compared to @arg values.
 	virtual simple::Binding::ConverterInterface *switchConditionsMerger(const QStringList &values,

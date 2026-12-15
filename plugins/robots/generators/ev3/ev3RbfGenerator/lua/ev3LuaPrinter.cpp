@@ -160,6 +160,11 @@ void Ev3LuaPrinter::reportError(const QString &message) const
 	mErrorReporter.addError(message, mId);
 }
 
+void Ev3LuaPrinter::reportWarning(const QString &message) const
+{
+	mErrorReporter.addWarning(message, mId);
+}
+
 Ev3RbfType Ev3LuaPrinter::typeOf(const QSharedPointer<qrtext::lua::ast::Node> &node)
 {
 	return toEv3Type(mTextLanguage.type(node));
@@ -206,10 +211,13 @@ QString Ev3LuaPrinter::newRegister(Ev3RbfType type)
 		result = registerNames[type] + QString::number(++mRegistersCount[mId][type]);
 	}
 
-	const QString declarationTemplate = (type == Ev3RbfType::dataS)
-	                                            ? "DATA%1 %2 255"
-	                                            : (isArray(type) ? QString("HANDLE %2").arg(result) : "DATA%1 %2");
-	mVariables.appendManualDeclaration(declarationTemplate.arg(typeNames[type], result));
+	if (isArray(type)) {
+		mVariables.appendManualDeclaration(QString("HANDLE %1").arg(result));
+	} else {
+		const QString declarationTemplate = (type == Ev3RbfType::dataS) ? "DATA%1 %2 255" : "DATA%1 %2";
+		mVariables.appendManualDeclaration(declarationTemplate.arg(typeNames[type], result));
+	}
+
 	return result;
 }
 
@@ -231,6 +239,29 @@ QString Ev3LuaPrinter::castTo(const QSharedPointer<qrtext::core::types::TypeExpr
 QStringList Ev3LuaPrinter::additionalCode(const QSharedPointer<qrtext::core::ast::Node> &node) const
 {
 	return mAdditionalCode[node.data()];
+}
+
+QString Ev3LuaPrinter::variableTypeSuffix(const QString &variable) const
+{
+	const auto variableTypes = mTextLanguage.variableTypes();
+	const auto it = variableTypes.find(variable);
+	if (it == variableTypes.end()) {
+		return QStringLiteral("32");
+	}
+
+	const auto &type = it.value();
+	if (type->is<qrtext::lua::types::Boolean>()) {
+		return QStringLiteral("8");
+	} else if (type->is<qrtext::lua::types::Float>()) {
+		return QStringLiteral("F");
+	} else if (type->is<qrtext::lua::types::Integer>()) {
+		return QStringLiteral("32");
+	} else if (type->is<qrtext::lua::types::String>() || type->is<qrtext::lua::types::Table>()) {
+		reportError(QObject::tr("Variable '%1' has unsupported type '%2' for numeric output")
+				    .arg(variable, type->toString()));
+	}
+
+	return QStringLiteral("32");
 }
 
 QString Ev3LuaPrinter::constantsEvaluation() const
@@ -542,13 +573,21 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::Equality> &node
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::LessThan> &node,
 	const QSharedPointer<qrtext::core::ast::Node> &)
 {
-	processBinary(node, Ev3RbfType::data8, "lessThan.t");
+	const Ev3RbfType operandsType = moreCommon(typeOf(node->leftOperand()), typeOf(node->rightOperand()));
+	if (operandsType == Ev3RbfType::dataS) {
+		reportWarning(QObject::tr("String ordering comparison is not supported by EV3 generator"));
+	}
+	processBinary(node, operandsType, Ev3RbfType::data8, "lessThan.t");
 }
 
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::LessOrEqual> &node,
 	const QSharedPointer<qrtext::core::ast::Node> &)
 {
-	processBinary(node, Ev3RbfType::data8, "lessOrEqual.t");
+	const Ev3RbfType operandsType = moreCommon(typeOf(node->leftOperand()), typeOf(node->rightOperand()));
+	if (operandsType == Ev3RbfType::dataS) {
+		reportWarning(QObject::tr("String ordering comparison is not supported by EV3 generator"));
+	}
+	processBinary(node, operandsType, Ev3RbfType::data8, "lessOrEqual.t");
 }
 
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::Inequality> &node,
@@ -565,13 +604,21 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::Inequality> &no
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::GreaterThan> &node,
 	const QSharedPointer<qrtext::core::ast::Node> &)
 {
-	processBinary(node, Ev3RbfType::data8, "greaterThan.t");
+	const Ev3RbfType operandsType = moreCommon(typeOf(node->leftOperand()), typeOf(node->rightOperand()));
+	if (operandsType == Ev3RbfType::dataS) {
+		reportWarning(QObject::tr("String ordering comparison is not supported by EV3 generator"));
+	}
+	processBinary(node, operandsType, Ev3RbfType::data8, "greaterThan.t");
 }
 
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::GreaterOrEqual> &node,
 	const QSharedPointer<qrtext::core::ast::Node> &)
 {
-	processBinary(node, Ev3RbfType::data8, "greaterOrEqual.t");
+	const Ev3RbfType operandsType = moreCommon(typeOf(node->leftOperand()), typeOf(node->rightOperand()));
+	if (operandsType == Ev3RbfType::dataS) {
+		reportWarning(QObject::tr("String ordering comparison is not supported by EV3 generator"));
+	}
+	processBinary(node, operandsType, Ev3RbfType::data8, "greaterOrEqual.t");
 }
 
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::IntegerNumber> &node,

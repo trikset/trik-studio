@@ -96,6 +96,9 @@ public:
 	/// Returns code that initializes all known arrays.
 	QString arraysEvaluation();
 
+	/// Returns EV3 type suffix for the inferred type of the given variable.
+	QString variableTypeSuffix(const QString &variable) const;
+
 private:
 	void visit(const QSharedPointer<qrtext::lua::ast::Number> &node,
 		const QSharedPointer<qrtext::core::ast::Node> &parent) override;
@@ -209,6 +212,7 @@ private:
 	QString newRegister(const QSharedPointer<qrtext::lua::ast::Node> &node);
 	QString newRegister(Ev3RbfType type);
 	void reportError(const QString &message) const;
+	void reportWarning(const QString &message) const;
 
 	const qrtext::LanguageToolboxInterface &mTextLanguage;
 	generatorBase::parts::Variables &mVariables;
