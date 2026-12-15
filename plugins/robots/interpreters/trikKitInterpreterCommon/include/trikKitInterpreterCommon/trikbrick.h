@@ -34,6 +34,7 @@
 #include "trikEmulation/trikGyroscopeAdapter.h" /// @todo: replace with forward refs
 #include "trikEmulation/trikProxyMarker.h"
 #include "trikEmulation/triklidaremu.h"
+#include "trikEmulation/trikbatteryemu.h"
 
 namespace utils {
 class AbstractTimer;
@@ -102,7 +103,7 @@ public Q_SLOTS:
 	trikControl::EncoderInterface *encoder(const QString &port) override;
 	trikControl::BatteryInterface *battery() override
 	{
-		return nullptr;
+		return &mBattery;
 	}
 	trikControl::KeysInterface *keys() override
 	{
@@ -157,6 +158,7 @@ private:
 
 	TrikDisplayEmu mDisplay;
 	TrikKeysInterfaceStub mKeys;
+	TrikBatteryEmu mBattery;
 
 	QScopedPointer<utils::AbstractTimer> mSensorUpdater;
 
