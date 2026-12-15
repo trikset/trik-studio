@@ -663,7 +663,7 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::FunctionCall> &
 	const QString expression = popResult(node->function());
 
 	const QStringList unused = {"print"};
-	const QStringList int32Functions = {"time", "sgn"};
+	const QStringList int32Functions = {"time", "sgn", "sensor"};
 	const QStringList int16Functions = {"random"};
 	const QStringList shouldCastFromFloatToIntAfterFunctions = {"ceil", "floor"};
 	const QStringList shouldCastFromInt16ToIntAfterFunctions = {"random"};
