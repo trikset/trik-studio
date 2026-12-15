@@ -14,14 +14,41 @@
 
 #include "repoApiTest.h"
 
+#include <QtCore/QFile>
 #include <QtCore/QPointF>
+
+#ifdef TS_USE_SYSTEM_QUAZIP
+#	include <quazip5/quazip.h>
+#	include <quazip5/quazipfile.h>
+#else
+#	include <quazip/quazip.h>
+#	include <quazip/quazipfile.h>
+#endif
+
+#include <qrrepo/exceptions/qrrepoException.h>
 
 using namespace qrTest;
 using namespace qrRepo;
 using namespace qReal;
 
-const Id logicalElement("editor", "diagram", "element", "id");
-const Id graphicalElement("editor", "diagram", "element", "graphicalId");
+// clazy:excludeall=returning-void-expression
+
+const Id logicalElement("editor", "diagram", "element", "id"); // clazy:exclude=non-pod-global-static
+const Id graphicalElement("editor", "diagram", "element", "graphicalId"); // clazy:exclude=non-pod-global-static
+
+static void addEntryThatCannotBeDecompressed(const QString &saveFile)
+{
+	QuaZip zip(saveFile);
+	ASSERT_TRUE(zip.open(QuaZip::mdAdd));
+	QuaZipFile entry(&zip);
+	QuaZipNewInfo info("tree/newerFormatEntry");
+	const QByteArray reservedBlockTypeDeflateData("\xff\xff\xff\xff", 4);
+	info.uncompressedSize = static_cast<quint64>(reservedBlockTypeDeflateData.size());
+	ASSERT_TRUE(entry.open(QIODevice::WriteOnly, info, nullptr, 0, Z_DEFLATED, Z_DEFAULT_COMPRESSION, true));
+	entry.write(reservedBlockTypeDeflateData);
+	entry.close();
+	zip.close();
+}
 
 void RepoApiTest::SetUp()
 {
@@ -43,4 +70,42 @@ TEST_F(RepoApiTest, graphicalPartPropertyTest)
 	QPointF const position = mRepoApi->graphicalPartProperty(graphicalElement, 0, "position").toPointF();
 	ASSERT_FLOAT_EQ(10.0, position.x());
 	ASSERT_FLOAT_EQ(20.0, position.y());
+}
+
+TEST_F(RepoApiTest, savedMetaInformationTest)
+{
+	const QString saveFile = "savedMetaInformationTest.qrs";
+	mRepoApi->setMetaInformation("RobotsMetamodelVersion", "2099.1.0");
+	ASSERT_TRUE(mRepoApi->saveTo(saveFile));
+
+	const QHash<QString, QVariant> metaInformation = mRepoApi->savedMetaInformation(saveFile);
+	EXPECT_EQ("2099.1.0", metaInformation.value("RobotsMetamodelVersion").toString());
+	QFile::remove(saveFile);
+}
+
+TEST_F(RepoApiTest, savedMetaInformationOfBadFileTest)
+{
+	EXPECT_TRUE(mRepoApi->savedMetaInformation("nonexistentFile.qrs").isEmpty());
+
+	const QString corruptFile = "savedMetaInformationCorrupt.qrs";
+	QFile file(corruptFile);
+	ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+	file.write("not a save file");
+	file.close();
+	EXPECT_TRUE(mRepoApi->savedMetaInformation(corruptFile).isEmpty());
+	QFile::remove(corruptFile);
+}
+
+TEST_F(RepoApiTest, savedMetaInformationOfUnreadableSaveTest)
+{
+	const QString saveFile = "savedMetaInformationUnreadable.qrs";
+	mRepoApi->setMetaInformation("RobotsMetamodelVersion", "2099.1.0");
+	ASSERT_TRUE(mRepoApi->saveTo(saveFile));
+
+	ASSERT_NO_FATAL_FAILURE(addEntryThatCannotBeDecompressed(saveFile));
+
+	EXPECT_THROW(mRepoApi->open(saveFile), QrRepoException);
+	const QHash<QString, QVariant> metaInformation = mRepoApi->savedMetaInformation(saveFile);
+	EXPECT_EQ("2099.1.0", metaInformation.value("RobotsMetamodelVersion").toString());
+	QFile::remove(saveFile);
 }
