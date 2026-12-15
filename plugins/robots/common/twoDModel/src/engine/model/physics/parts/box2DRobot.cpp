@@ -96,6 +96,20 @@ void Box2DRobot::filterCollisionsWithWheelsAndSensors(b2BodyId bodyId)
 	}
 }
 
+void Box2DRobot::filterCollisionsWithAttachments(b2BodyId bodyId)
+{
+	for (auto &&attachment : mAttachments) {
+		if (!attachment.second) {
+			continue;
+		}
+		for (const b2BodyId attachmentBodyId : attachment.second->bodyIds()) {
+			if (b2Body_IsValid(attachmentBodyId)) {
+				filterJointFactory(mWorldId, bodyId, attachmentBodyId);
+			}
+		}
+	}
+}
+
 Box2DRobot::~Box2DRobot()
 {
 	b2DestroyBody(mBodyId);
@@ -129,7 +143,10 @@ bool Box2DRobot::isStopping() const
 void Box2DRobot::addSensor(const twoDModel::view::SensorItem *sensor)
 {
 	auto box2DSensorItem = std::make_unique<Box2DItem>(mEngine, sensor, b2Vec2 {0, 0}, 0.0f);
-	filterCollisionsWithWheelsAndSensors(box2DSensorItem->getBodyId());
+	const b2BodyId sensorBodyId = box2DSensorItem->getBodyId();
+	filterJointFactory(mWorldId, sensorBodyId, mBodyId);
+	filterCollisionsWithWheelsAndSensors(sensorBodyId);
+	filterCollisionsWithAttachments(sensorBodyId);
 	mSensors.emplace(sensor, std::move(box2DSensorItem));
 	reinitSensor(sensor);
 }
@@ -166,6 +183,7 @@ Box2DGripper *Box2DRobot::addAttachment(view::ServoAttachmentItem *attachment)
 		}
 		filterJointFactory(mWorldId, bodyId, mBodyId);
 		filterCollisionsWithWheelsAndSensors(bodyId);
+		filterCollisionsWithAttachments(bodyId);
 	}
 	for (std::size_t i = 0; i < bodies.size(); ++i) {
 		for (std::size_t j = i + 1; j < bodies.size(); ++j) {

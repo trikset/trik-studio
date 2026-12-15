@@ -111,6 +111,7 @@ private:
 	void connectWheel(Box2DWheel &wheel);
 	void connectSensor(const Box2DItem &sensor);
 	void filterCollisionsWithWheelsAndSensors(b2BodyId bodyId);
+	void filterCollisionsWithAttachments(b2BodyId bodyId);
 
 	/// Returns the attachment pose relative to the robot center: local position (pixels) and rotation (degrees).
 	QPair<QPointF, qreal> attachmentPose(const view::ServoAttachmentItem *attachment) const;
