@@ -40,6 +40,7 @@ Ev3RbfGeneratorPlugin::Ev3RbfGeneratorPlugin()
 {
 	mGenerateCodeAction->setText(tr("Generate to Ev3 Robot Byte Code File"));
 	mGenerateCodeAction->setIcon(QIcon(":/ev3/rbf/images/generateRbfCode.svg"));
+	mGenerateCodeAction->setObjectName("generateEv3RbfCode");
 	connect(mGenerateCodeAction, &QAction::triggered, this, &Ev3RbfGeneratorPlugin::generateCode);
 
 	mUploadProgramAction->setText(tr("Upload program"));

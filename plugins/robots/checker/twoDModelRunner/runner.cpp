@@ -108,6 +108,11 @@ bool Runner::generate(const QString &generatePath, const QString &generateMode)
 				Q_EMIT action.action()->triggered();
 			}
 		}
+		if (generateMode == "ev3") {
+			if (action.action()->objectName() == "generateEv3RbfCode") {
+				Q_EMIT action.action()->triggered();
+			}
+		}
 	}
 
 	auto codes = mTextManager->code(mMainWindow->activeDiagram());
