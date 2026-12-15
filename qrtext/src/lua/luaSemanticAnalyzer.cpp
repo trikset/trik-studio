@@ -207,6 +207,7 @@ void LuaSemanticAnalyzer::analyzeUnaryOperator(const QSharedPointer<core::ast::N
 	} else if (node->is<ast::Length>()) {
 		auto genericTableType = core::wrap(new types::Table(any(), -1));
 		constrain(node, operand, {mString, genericTableType});
+		assign(node, mInteger);
 	} else if (node->is<ast::BitwiseNegation>()) {
 		/// @todo Support coercion, as in http://www.lua.org/work/doc/manual.html#3.4.3
 		constrain(node, operand, {mInteger});
