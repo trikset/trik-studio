@@ -1,2 +1,6 @@
-UI_DRAW(PIXEL, FG_COLOR, @@XCoordinatePix@@, @@YCoordinatePix@@)
+DATA16 _x16@@RANDOM_ID_1@@
+DATA16 _y16@@RANDOM_ID_2@@
+MOVE32_16(@@XCoordinatePix@@, _x16@@RANDOM_ID_1@@)
+MOVE32_16(@@YCoordinatePix@@, _y16@@RANDOM_ID_2@@)
+UI_DRAW(PIXEL, FG_COLOR, _x16@@RANDOM_ID_1@@, _y16@@RANDOM_ID_2@@)
 @@REDRAW@@

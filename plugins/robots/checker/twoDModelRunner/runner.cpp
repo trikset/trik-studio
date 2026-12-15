@@ -20,6 +20,8 @@
 #include <QtCore/QJsonValue>
 #include <QtWidgets/QApplication>
 
+#include <utility>
+
 #include <qrutils/widgets/consoleDock.h>
 #include <kitBase/robotModel/robotParts/shell.h>
 #include <kitBase/robotModel/robotModelUtils.h>
@@ -29,11 +31,11 @@
 
 using namespace twoDModel;
 
-Runner::Runner(const QString &report, const QString &trajectory, const QString &input, const QString &mode,
-	const QString &qrsFile, uint32_t delayBeforeExit)
-	: mInputsFile(input)
-	, mMode(mode)
-	, mSaveFile(qrsFile)
+Runner::Runner(const QString &report, const QString &trajectory, QString input, QString mode, QString qrsFile,
+	uint32_t delayBeforeExit)
+	: mInputsFile(std::move(input))
+	, mMode(std::move(mode))
+	, mSaveFile(std::move(qrsFile))
 	, mDelayBeforeExit(delayBeforeExit)
 {
 	mQRealFacade.reset(new qReal::SystemFacade());
@@ -62,10 +64,10 @@ Runner::Runner(const QString &report, const QString &trajectory, const QString &
 	connect(&*mErrorReporter, &qReal::ConsoleErrorReporter::criticalAdded, &*mReporter, &Reporter::addError);
 	connect(&*mErrorReporter, &qReal::ConsoleErrorReporter::logAdded, &*mReporter, &Reporter::addLog);
 
-	/* 
-	HACK: Upon initialization of the EV3 kit plugin, a subscription to the sensorAdded event in the Box2DPhysicsEngine 
-	is registered with a delay using QTimerSingleShot(10). While this does not pose an issue when 
-	utilizing TRIK Studio, it becomes problematic when using the 2D-model projectManager->open function, 
+	/*
+	HACK: Upon initialization of the EV3 kit plugin, a subscription to the sensorAdded event in the Box2DPhysicsEngine
+	is registered with a delay using QTimerSingleShot(10). While this does not pose an issue when
+	utilizing TRIK Studio, it becomes problematic when using the 2D-model projectManager->open function,
 	as the subscription is established too late. As a consequence, the sensors are not properly processed by Box2D.
 	*/
 	QEventLoop loop;
@@ -105,6 +107,11 @@ bool Runner::generate(const QString &generatePath, const QString &generateMode)
 		}
 		if (generateMode == "nxt") {
 			if (action.action()->objectName() == "generateCode") {
+				Q_EMIT action.action()->triggered();
+			}
+		}
+		if (generateMode == "ev3") {
+			if (action.action()->objectName() == "generateEv3RbfCode") {
 				Q_EMIT action.action()->triggered();
 			}
 		}
@@ -207,7 +214,7 @@ void Runner::connectRobotModel(const model::RobotModel *robotModel, const qReal:
 
 void Runner::onRobotRided(QPointF newPosition, const qreal newRotation)
 {
-	mReporter->newTrajectoryPoint(static_cast<model::RobotModel *>(sender())->info().robotId(),
+	mReporter->newTrajectoryPoint(qobject_cast<model::RobotModel *>(sender())->info().robotId(),
 		mPluginFacade->interpreter().timeElapsed(), newPosition, newRotation);
 }
 

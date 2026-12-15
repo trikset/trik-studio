@@ -63,6 +63,7 @@
 #include <qrtext/lua/types/boolean.h>
 #include <qrtext/lua/types/string.h>
 #include <qrtext/lua/types/table.h>
+#include <qrgui/plugins/toolPluginInterface/usedInterfaces/errorReporterInterface.h>
 
 using namespace ev3::rbf::lua;
 
@@ -78,10 +79,11 @@ const QMap<Ev3RbfType, QString> typeNames = { // clazy:exclude=non-pod-global-st
 	{Ev3RbfType::dataS, "S"}};
 
 Ev3LuaPrinter::Ev3LuaPrinter(const QStringList &pathsToTemplates, const qrtext::LanguageToolboxInterface &textLanguage,
-	generatorBase::parts::Variables &variables)
+	generatorBase::parts::Variables &variables, qReal::ErrorReporterInterface &errorReporter)
 	: generatorBase::TemplateParametrizedEntity(addSuffix(pathsToTemplates))
 	, mTextLanguage(textLanguage)
 	, mVariables(variables)
+	, mErrorReporter(errorReporter)
 	, mReservedFunctionsConverter(pathsToTemplates)
 {
 	mArrayDeclarationCount[Ev3RbfType::array8] = 0;
@@ -142,10 +144,25 @@ Ev3RbfType Ev3LuaPrinter::toEv3Type(const QSharedPointer<qrtext::core::types::Ty
 		if (tableType->is<qrtext::lua::types::Float>()) {
 			return Ev3RbfType::arrayF;
 		}
+
+		reportError(QObject::tr("Unsupported table element type '%1' for EV3 generator")
+				.arg(tableType->toString()));
+		return Ev3RbfType::other;
 	}
 
+	reportError(QObject::tr("Unsupported type '%1' for EV3 generator").arg(type->toString()));
 	qWarning() << "Ev3LuaPrinter::typeOf: Unsupported type" << qUtf8Printable(type->toString());
 	return Ev3RbfType::other;
+}
+
+void Ev3LuaPrinter::reportError(const QString &message) const
+{
+	mErrorReporter.addError(message, mId);
+}
+
+void Ev3LuaPrinter::reportWarning(const QString &message) const
+{
+	mErrorReporter.addWarning(message, mId);
 }
 
 Ev3RbfType Ev3LuaPrinter::typeOf(const QSharedPointer<qrtext::lua::ast::Node> &node)
@@ -194,10 +211,13 @@ QString Ev3LuaPrinter::newRegister(Ev3RbfType type)
 		result = registerNames[type] + QString::number(++mRegistersCount[mId][type]);
 	}
 
-	const QString declarationTemplate = (type == Ev3RbfType::dataS)
-	                                            ? "DATA%1 %2 255"
-	                                            : (isArray(type) ? QString("HANDLE %2").arg(result) : "DATA%1 %2");
-	mVariables.appendManualDeclaration(declarationTemplate.arg(typeNames[type], result));
+	if (isArray(type)) {
+		mVariables.appendManualDeclaration(QString("HANDLE %1").arg(result));
+	} else {
+		const QString declarationTemplate = (type == Ev3RbfType::dataS) ? "DATA%1 %2 255" : "DATA%1 %2";
+		mVariables.appendManualDeclaration(declarationTemplate.arg(typeNames[type], result));
+	}
+
 	return result;
 }
 
@@ -219,6 +239,29 @@ QString Ev3LuaPrinter::castTo(const QSharedPointer<qrtext::core::types::TypeExpr
 QStringList Ev3LuaPrinter::additionalCode(const QSharedPointer<qrtext::core::ast::Node> &node) const
 {
 	return mAdditionalCode[node.data()];
+}
+
+QString Ev3LuaPrinter::variableTypeSuffix(const QString &variable) const
+{
+	const auto variableTypes = mTextLanguage.variableTypes();
+	const auto it = variableTypes.find(variable);
+	if (it == variableTypes.end()) {
+		return QStringLiteral("32");
+	}
+
+	const auto &type = it.value();
+	if (type->is<qrtext::lua::types::Boolean>()) {
+		return QStringLiteral("8");
+	} else if (type->is<qrtext::lua::types::Float>()) {
+		return QStringLiteral("F");
+	} else if (type->is<qrtext::lua::types::Integer>()) {
+		return QStringLiteral("32");
+	} else if (type->is<qrtext::lua::types::String>() || type->is<qrtext::lua::types::Table>()) {
+		reportError(QObject::tr("Variable '%1' has unsupported type '%2' for numeric output")
+				.arg(variable, type->toString()));
+	}
+
+	return QStringLiteral("32");
 }
 
 QString Ev3LuaPrinter::constantsEvaluation() const
@@ -248,9 +291,7 @@ QString Ev3LuaPrinter::arraysEvaluation()
 		const auto &arrayVariable = it.key();
 		if (variables[arrayVariable].data()->is<qrtext::lua::types::Table>()
 			&& !mTextLanguage.specialIdentifiers().contains(arrayVariable)) {
-			Ev3RbfType ev3Type =
-				toEv3Type(dynamic_cast<qrtext::lua::types::Table *>(variables[arrayVariable].data())
-						->elementType());
+			Ev3RbfType ev3Type = elementType(toEv3Type(variables[arrayVariable]));
 			QString constuctorTemplate = tableConstuctorTemplate;
 			code << constuctorTemplate.replace("@@TYPE@@", typeNames[ev3Type])
 					.replace("@@RESULT@@", arrayVariable);
@@ -348,14 +389,16 @@ void Ev3LuaPrinter::processTemplate(const QSharedPointer<qrtext::lua::ast::Node>
 }
 
 void Ev3LuaPrinter::processUnary(const QSharedPointer<qrtext::core::ast::UnaryOperator> &node,
-	const QString &templateFileName)
+	const QString &templateFileName, Ev3RbfType operandType)
 {
 	const Ev3RbfType type = typeOf(node);
 	QString templateCode = readTemplate(templateFileName);
 	const bool hasAdditionalCode = templateCode.contains("@@RESULT@@");
 	const QString result = hasAdditionalCode ? newRegister(type) : QString();
+	const QString operand =
+		operandType == Ev3RbfType::other ? popResult(node->operand()) : castTo(operandType, node->operand());
 	const QString code = templateCode.replace("@@TYPE@@", typeNames[type])
-	                             .replace("@@OPERAND@@", popResult(node->operand()))
+	                             .replace("@@OPERAND@@", operand)
 	                             .replace("@@RESULT@@", result);
 	pushResult(node, hasAdditionalCode ? result : code, hasAdditionalCode ? code : QString());
 }
@@ -395,13 +438,13 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::Number> &node,
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::UnaryMinus> &node,
 	const QSharedPointer<qrtext::core::ast::Node> &)
 {
-	processUnary(node, "unaryMinus.t");
+	processUnary(node, "unaryMinus.t", typeOf(node));
 }
 
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::Not> &node,
 	const QSharedPointer<qrtext::core::ast::Node> &)
 {
-	processUnary(node, "not.t");
+	processUnary(node, "not.t", Ev3RbfType::data8);
 }
 
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::BitwiseNegation> &node,
@@ -413,7 +456,9 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::BitwiseNegation
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::Length> &node,
 	const QSharedPointer<qrtext::core::ast::Node> &)
 {
-	processUnary(node, "length.t");
+	reportError(QObject::tr("Length computation is not supported by EV3 generator"));
+	popResult(node->operand());
+	pushResult(node, QString(), QString());
 }
 
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::LogicalAnd> &node,
@@ -497,7 +542,10 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::BitwiseLeftShif
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::BitwiseRightShift> &node,
 	const QSharedPointer<qrtext::core::ast::Node> &)
 {
-	processBinary(node, Ev3RbfType::data32, Ev3RbfType::data32, "bitwiseRightShift.t");
+	reportError(QObject::tr("Bitwise right shift is not supported by EV3 generator"));
+	popResult(node->leftOperand());
+	popResult(node->rightOperand());
+	pushResult(node, QString(), QString());
 }
 
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::Concatenation> &node,
@@ -525,13 +573,21 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::Equality> &node
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::LessThan> &node,
 	const QSharedPointer<qrtext::core::ast::Node> &)
 {
-	processBinary(node, Ev3RbfType::data8, "lessThan.t");
+	const Ev3RbfType operandsType = moreCommon(typeOf(node->leftOperand()), typeOf(node->rightOperand()));
+	if (operandsType == Ev3RbfType::dataS) {
+		reportWarning(QObject::tr("String ordering comparison is not supported by EV3 generator"));
+	}
+	processBinary(node, operandsType, Ev3RbfType::data8, "lessThan.t");
 }
 
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::LessOrEqual> &node,
 	const QSharedPointer<qrtext::core::ast::Node> &)
 {
-	processBinary(node, Ev3RbfType::data8, "lessOrEqual.t");
+	const Ev3RbfType operandsType = moreCommon(typeOf(node->leftOperand()), typeOf(node->rightOperand()));
+	if (operandsType == Ev3RbfType::dataS) {
+		reportWarning(QObject::tr("String ordering comparison is not supported by EV3 generator"));
+	}
+	processBinary(node, operandsType, Ev3RbfType::data8, "lessOrEqual.t");
 }
 
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::Inequality> &node,
@@ -548,13 +604,21 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::Inequality> &no
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::GreaterThan> &node,
 	const QSharedPointer<qrtext::core::ast::Node> &)
 {
-	processBinary(node, Ev3RbfType::data8, "greaterThan.t");
+	const Ev3RbfType operandsType = moreCommon(typeOf(node->leftOperand()), typeOf(node->rightOperand()));
+	if (operandsType == Ev3RbfType::dataS) {
+		reportWarning(QObject::tr("String ordering comparison is not supported by EV3 generator"));
+	}
+	processBinary(node, operandsType, Ev3RbfType::data8, "greaterThan.t");
 }
 
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::GreaterOrEqual> &node,
 	const QSharedPointer<qrtext::core::ast::Node> &)
 {
-	processBinary(node, Ev3RbfType::data8, "greaterOrEqual.t");
+	const Ev3RbfType operandsType = moreCommon(typeOf(node->leftOperand()), typeOf(node->rightOperand()));
+	if (operandsType == Ev3RbfType::dataS) {
+		reportWarning(QObject::tr("String ordering comparison is not supported by EV3 generator"));
+	}
+	processBinary(node, operandsType, Ev3RbfType::data8, "greaterOrEqual.t");
 }
 
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::IntegerNumber> &node,
@@ -575,8 +639,8 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::FieldInitializa
 	QString value;
 	const auto &tableType = mTextLanguage.type(parent);
 	QString indexerType = typeNames[Ev3RbfType::data32];
-	if (const auto *table = dynamic_cast<qrtext::lua::types::Table *>(tableType.data())) {
-		const auto ev3TableType = toEv3Type(table->elementType());
+	if (dynamic_cast<qrtext::lua::types::Table *>(tableType.data())) {
+		const auto ev3TableType = elementType(toEv3Type(tableType));
 		value = castTo(ev3TableType, node->value());
 		indexerType = typeNames[ev3TableType];
 	} else {
@@ -650,7 +714,7 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::FunctionCall> &
 {
 	const QString expression = popResult(node->function());
 
-	const QStringList unused = {"print"};
+	const QStringList unused = {"print", "sensor", "vectorSensor"};
 	const QStringList int32Functions = {"time", "sgn"};
 	const QStringList int16Functions = {"random"};
 	const QStringList shouldCastFromFloatToIntAfterFunctions = {"ceil", "floor"};
@@ -666,7 +730,10 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::FunctionCall> &
 	if (auto idNode = dynamic_cast<qrtext::lua::ast::Identifier *>(node->function().data())) {
 		nodeName = idNode->name();
 		if (unused.contains(nodeName)) {
+			reportError(QObject::tr("Function '%1' is not supported by EV3 generator").arg(nodeName));
 			arguments = popResults(qrtext::as<qrtext::lua::ast::Node>(node->arguments()));
+			pushResult(node, QString(), QString());
+			return;
 		} else {
 			if (shouldCastFromFloatToIntAfterFunctions.contains(nodeName)) {
 				shouldCastToIntAfterType = Ev3RbfType::dataF;
@@ -705,7 +772,8 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::FunctionCall> &
 	}
 
 	const QString functionResult = newRegister(type);
-	QString result = (shouldCastToIntAfterType != Ev3RbfType::other) ? newRegister(Ev3RbfType::data32) : functionResult;
+	QString result =
+		(shouldCastToIntAfterType != Ev3RbfType::other) ? newRegister(Ev3RbfType::data32) : functionResult;
 
 	if (reservedFunctionCall.isEmpty()) {
 		pushResult(node, result,
@@ -717,8 +785,9 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::FunctionCall> &
 		additionalResults << reservedFunctionCall.replace("@@RESULT@@", functionResult);
 		pushResult(node, result, additionalResults.join("\n"));
 		if (shouldCastToIntAfterType != Ev3RbfType::other) {
-			mAdditionalCode[node.data()] << QString("MOVE%1_32(%2, %3)").arg(
-								typeNames[shouldCastToIntAfterType], functionResult, result);
+			mAdditionalCode[node.data()]
+				<< QString("MOVE%1_32(%2, %3)")
+					   .arg(typeNames[shouldCastToIntAfterType], functionResult, result);
 		}
 	}
 }
@@ -804,7 +873,11 @@ QString Ev3LuaPrinter::toString(const QSharedPointer<qrtext::lua::ast::Node> &no
 	} else if (type->is<qrtext::lua::types::Boolean>()) {
 		code = readTemplate("boolToString.t").replace("@@VALUE@@", value);
 	} else {
-		code = readTemplate("otherToString.t").replace("@@VALUE@@", value);
+		reportError(
+			QObject::tr("Type '%1' cannot be converted to string by EV3 generator").arg(type->toString()));
+		auto result = newRegister(Ev3RbfType::dataS);
+		pushChildrensAdditionalCode(node);
+		return result;
 	}
 
 	auto result = newRegister(Ev3RbfType::dataS);
@@ -826,15 +899,17 @@ QString Ev3LuaPrinter::castTo(Ev3RbfType targetType, const QSharedPointer<qrtext
 	}
 
 	if (actualType == Ev3RbfType::dataS) {
-		return QObject::tr("/* Warning: cast from string to numeric type is not supported */ 0");
+		reportError(QObject::tr("Cast from string to numeric type is not supported by EV3 generator"));
+		return {};
 	}
 
 	if (isArray(actualType)) {
-		return QObject::tr("/* Warning: autocast from array to other type is not supported */ 0");
+		reportError(QObject::tr("Cast from array to other type is not supported by EV3 generator"));
+		return {};
 	}
 
 	if (targetType == Ev3RbfType::other || actualType == Ev3RbfType::other) {
-		return QObject::tr("/* Warning: autocast is supported only for numeric types */ 0");
+		return {};
 	}
 
 	auto result = newRegister(targetType);

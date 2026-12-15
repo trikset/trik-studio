@@ -29,10 +29,10 @@ constexpr int TWO_D_MODEL_RUNNER_GENERATE_MODE_NOT_EXIST = 4;
 
 const QString description =
 	QObject::tr("Emulates robot`s behaviour on TRIK Studio 2D model separately from programming environment. "
-		    "Passed .qrs will be interpreted just like when 'Run' button was pressed in TRIK Studio. \n"
+		    "Passed .qrs will be interpreted just like when 'Run' button was pressed in TRIK Studio.\n"
 		    "In background mode the session will be terminated just after the execution ended and return code "
 		    "will then contain binary information about program correctness."
-		    "Example: \n")
+		    "Example:\n")
 	+ "    2D-model -b --platform minimal --report report.json --trajectory trajectory.fifo example.qrs";
 
 bool loadTranslators(const QString &locale)
@@ -107,7 +107,7 @@ int main(int argc, char *argv[])
 	QCommandLineOption trajectoryOption({"t", "trajectory"},
 		QObject::tr("A path to file where robot`s trajectory will be"
 			    " written. The writing will not be performed not immediately, each trajectory point will "
-	                    "be written"
+			    "be written"
 			    " just when obtained by checker, so FIFOs are recommended to be targets for this option."),
 		"path-to-trajectory", "trajectory.fifo");
 	QCommandLineOption inputOption({"i", "input"},
@@ -131,8 +131,8 @@ int main(int argc, char *argv[])
 		QObject::tr("The complete file path, including the filename"
 			    ", to save the generated JavaScript or Python code."),
 		"path-to-save-code", QString());
-	QCommandLineOption generateModeOption("generate-mode", QObject::tr(R"(Select "python" or "javascript".)"),
-		"generate-mode", "javascript");
+	QCommandLineOption generateModeOption("generate-mode",
+		QObject::tr(R"(Select "python", "javascript", "nxt" or "ev3".)"), "generate-mode", "javascript");
 	QCommandLineOption directScriptExecutionPathOption("script-path",
 		QObject::tr("The path to the Python or JavaScript file that will be used for interpretation."),
 		"script-path", QString());
@@ -189,7 +189,8 @@ int main(int argc, char *argv[])
 	auto speedFactor = parser.value(speedOption).toInt();
 
 	if (!generatePath.isEmpty()) {
-		if (generateMode != "python" and generateMode != "javascript" and generateMode != "nxt") {
+		if (generateMode != "python" and generateMode != "javascript" and generateMode != "nxt"
+			and generateMode != "ev3") {
 			parser.showHelp();
 			QLOG_ERROR() << "Problem with generate code to " << generatePath;
 			return TWO_D_MODEL_RUNNER_GENERATE_MODE_NOT_EXIST;

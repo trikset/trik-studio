@@ -24,9 +24,11 @@ RandomInitGenerator::RandomInitGenerator(const qrRepo::RepoApi &repo, GeneratorC
 		  {Binding::createConverting("@@VARIABLE@@", "Variable",
 			   customizer.factory()->functionBlockConverter(id, "Variable")),
 			  Binding::createStaticConverting("@@FROM@@", repo.property(id, "LowerBound").toString(),
-				  customizer.factory()->functionBlockConverter(id, "LowerBound")),
+				  customizer.factory()->intPropertyConverter(id, "LowerBound")),
 			  Binding::createStaticConverting("@@TO@@", repo.property(id, "UpperBound").toString(),
-				  customizer.factory()->functionBlockConverter(id, "UpperBound"))},
+				  customizer.factory()->intPropertyConverter(id, "UpperBound")),
+			  Binding::createConverting("@@VARIABLE_TYPE@@", "Variable",
+				  customizer.factory()->variableTypeConverter())},
 		  parent)
 {
 }

@@ -13,15 +13,55 @@
     </message>
     <message>
         <source>/* Warning: cast from string to numeric type is not supported */ 0</source>
-        <translation>/* Внимание: преобразование типа из строки в числовой тип пока не поддерживается. Пожалуйста, обратитесь к разработчикам с запросом. */ 0</translation>
+        <translation type="vanished">/* Внимание: преобразование типа из строки в числовой тип пока не поддерживается. Пожалуйста, обратитесь к разработчикам с запросом. */ 0</translation>
     </message>
     <message>
         <source>/* Warning: autocast from array to other type is not supported */ 0</source>
-        <translation>/* Внимание: автоматическое преобразование типа из массива в другой тип не поддерживается. */ 0</translation>
+        <translation type="vanished">/* Внимание: автоматическое преобразование типа из массива в другой тип не поддерживается. */ 0</translation>
     </message>
     <message>
         <source>/* Warning: autocast is supported only for numeric types */ 0</source>
-        <translation>/* Внимание: автоматическое преобразование типов поддерживается только для числовых типов */ 0</translation>
+        <translation type="vanished">/* Внимание: автоматическое преобразование типов поддерживается только для числовых типов */ 0</translation>
+    </message>
+    <message>
+        <source>Unsupported table element type &apos;%1&apos; for EV3 generator</source>
+        <translation>Неподдерживаемый тип элемента таблицы &apos;%1&apos; для генератора EV3</translation>
+    </message>
+    <message>
+        <source>Unsupported type &apos;%1&apos; for EV3 generator</source>
+        <translation>Неподдерживаемый тип &apos;%1&apos; для генератора EV3</translation>
+    </message>
+    <message>
+        <source>Variable &apos;%1&apos; has unsupported type &apos;%2&apos; for numeric output</source>
+        <translation>Переменная &apos;%1&apos; имеет неподдерживаемый тип &apos;%2&apos; для числового вывода</translation>
+    </message>
+    <message>
+        <source>Length computation is not supported by EV3 generator</source>
+        <translation>Вычисление длины не поддерживается генератором EV3</translation>
+    </message>
+    <message>
+        <source>Bitwise right shift is not supported by EV3 generator</source>
+        <translation>Побитовый сдвиг вправо не поддерживается генератором EV3</translation>
+    </message>
+    <message>
+        <source>String ordering comparison is not supported by EV3 generator</source>
+        <translation>Сравнение строк на порядок не поддерживается генератором EV3</translation>
+    </message>
+    <message>
+        <source>Function &apos;%1&apos; is not supported by EV3 generator</source>
+        <translation>Функция &apos;%1&apos; не поддерживается генератором EV3</translation>
+    </message>
+    <message>
+        <source>Type &apos;%1&apos; cannot be converted to string by EV3 generator</source>
+        <translation>Тип &apos;%1&apos; не может быть преобразован в строку генератором EV3</translation>
+    </message>
+    <message>
+        <source>Cast from string to numeric type is not supported by EV3 generator</source>
+        <translation>Преобразование строки в числовой тип не поддерживается генератором EV3</translation>
+    </message>
+    <message>
+        <source>Cast from array to other type is not supported by EV3 generator</source>
+        <translation>Преобразование массива в другой тип не поддерживается генератором EV3</translation>
     </message>
 </context>
 <context>

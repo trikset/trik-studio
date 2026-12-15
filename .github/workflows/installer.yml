@@ -167,3 +167,21 @@ jobs:
           cat "$i".c
         done
       timeout-minutes: 5
+
+    - name: Run ev3 generation tests
+      if: ${{ !startsWith(inputs.os, 'windows') }}
+      run: |
+        set -eux
+        qrs="$GITHUB_WORKSPACE/buildScripts/tests/ev3_mega.qrs"
+        lms="$qrs.lms"
+        rbf="$qrs.rbf"
+        rm -f "$lms" "$rbf"
+        "$TWOD_EXEC_NAME" --generate-mode ev3 --generate-path "$lms" --only-generate "$qrs"
+        test -s "$lms"
+        lmsasm="$(find "$APP_DIR" -name lmsasm -type f -print -quit)"
+        test -n "$lmsasm"
+        "$lmsasm" -output "$rbf" "$lms"
+        test -s "$rbf"
+        ls -l "$lms" "$rbf"
+        rm -f "$lms" "$rbf"
+      timeout-minutes: 5
