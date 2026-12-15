@@ -29,10 +29,10 @@ constexpr int TWO_D_MODEL_RUNNER_GENERATE_MODE_NOT_EXIST = 4;
 
 const QString description =
 	QObject::tr("Emulates robot`s behaviour on TRIK Studio 2D model separately from programming environment. "
-		    "Passed .qrs will be interpreted just like when 'Run' button was pressed in TRIK Studio. \n"
+		    "Passed .qrs will be interpreted just like when 'Run' button was pressed in TRIK Studio.\n"
 		    "In background mode the session will be terminated just after the execution ended and return code "
 		    "will then contain binary information about program correctness."
-		    "Example: \n")
+		    "Example:\n")
 	+ "    2D-model -b --platform minimal --report report.json --trajectory trajectory.fifo example.qrs";
 
 bool loadTranslators(const QString &locale)
