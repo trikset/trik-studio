@@ -358,14 +358,16 @@ void Ev3LuaPrinter::processTemplate(const QSharedPointer<qrtext::lua::ast::Node>
 }
 
 void Ev3LuaPrinter::processUnary(const QSharedPointer<qrtext::core::ast::UnaryOperator> &node,
-	const QString &templateFileName)
+	const QString &templateFileName, Ev3RbfType operandType)
 {
 	const Ev3RbfType type = typeOf(node);
 	QString templateCode = readTemplate(templateFileName);
 	const bool hasAdditionalCode = templateCode.contains("@@RESULT@@");
 	const QString result = hasAdditionalCode ? newRegister(type) : QString();
+	const QString operand =
+		operandType == Ev3RbfType::other ? popResult(node->operand()) : castTo(operandType, node->operand());
 	const QString code = templateCode.replace("@@TYPE@@", typeNames[type])
-	                             .replace("@@OPERAND@@", popResult(node->operand()))
+	                             .replace("@@OPERAND@@", operand)
 	                             .replace("@@RESULT@@", result);
 	pushResult(node, hasAdditionalCode ? result : code, hasAdditionalCode ? code : QString());
 }
@@ -405,13 +407,13 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::Number> &node,
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::UnaryMinus> &node,
 	const QSharedPointer<qrtext::core::ast::Node> &)
 {
-	processUnary(node, "unaryMinus.t");
+	processUnary(node, "unaryMinus.t", typeOf(node));
 }
 
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::Not> &node,
 	const QSharedPointer<qrtext::core::ast::Node> &)
 {
-	processUnary(node, "not.t");
+	processUnary(node, "not.t", Ev3RbfType::data8);
 }
 
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::BitwiseNegation> &node,

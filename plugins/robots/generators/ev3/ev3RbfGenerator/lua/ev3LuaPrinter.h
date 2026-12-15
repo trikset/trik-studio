@@ -178,8 +178,8 @@ private:
 	void visit(const QSharedPointer<qrtext::lua::ast::IndexingExpression> &node,
 		const QSharedPointer<qrtext::core::ast::Node> &parent) override;
 
-	void processUnary(const QSharedPointer<qrtext::core::ast::UnaryOperator> &node,
-		const QString &templateFileName);
+	void processUnary(const QSharedPointer<qrtext::core::ast::UnaryOperator> &node, const QString &templateFileName,
+		Ev3RbfType operandType = Ev3RbfType::other);
 	void processBinary(const QSharedPointer<qrtext::core::ast::BinaryOperator> &node, Ev3RbfType operandsType,
 		Ev3RbfType resultType, const QString &templateFileName);
 	void processBinary(const QSharedPointer<qrtext::core::ast::BinaryOperator> &node, Ev3RbfType resultType,
