@@ -4,11 +4,11 @@
 <context>
     <name>QObject</name>
     <message>
-        <source>Emulates robot`s behaviour on TRIK Studio 2D model separately from programming environment. Passed .qrs will be interpreted just like when &apos;Run&apos; button was pressed in TRIK Studio. 
-In background mode the session will be terminated just after the execution ended and return code will then contain binary information about program correctness.Example: 
+        <source>Emulates robot`s behaviour on TRIK Studio 2D model separately from programming environment. Passed .qrs will be interpreted just like when &apos;Run&apos; button was pressed in TRIK Studio.
+In background mode the session will be terminated just after the execution ended and return code will then contain binary information about program correctness.Example:
 </source>
-        <translation>Emula el comportamiento del robot en el modelo 2D de TRIK Studio independientemente del entorno de programación. El archivo .qrs proporcionado será interpretado como si se hubiera pulsado el botón &apos;Ejecutar&apos; en TRIK Studio. 
-En modo de fondo, la sesión finalizará inmediatamente tras la ejecución, y el código de retorno contendrá información binaria sobre la corrección del programa. Ejemplo: 
+        <translation>Emula el comportamiento del robot en el modelo 2D de TRIK Studio independientemente del entorno de programación. El archivo .qrs proporcionado será interpretado como si se hubiera pulsado el botón &apos;Ejecutar&apos; en TRIK Studio.
+En modo de fondo, la sesión finalizará inmediatamente tras la ejecución, y el código de retorno contendrá información binaria sobre la corrección del programa. Ejemplo:
 </translation>
     </message>
     <message>
@@ -61,7 +61,7 @@ En modo de fondo, la sesión finalizará inmediatamente tras la ejecución, y el
     </message>
     <message>
         <source>Select &quot;python&quot; or &quot;javascript&quot;.</source>
-        <translation>Seleccione &quot;python&quot; o &quot;javascript&quot;.</translation>
+        <translation type="vanished">Seleccione &quot;python&quot; o &quot;javascript&quot;.</translation>
     </message>
     <message>
         <source>The path to the Python or JavaScript file that will be used for interpretation.</source>
@@ -74,6 +74,10 @@ En modo de fondo, la sesión finalizará inmediatamente tras la ejecución, y el
     <message>
         <source>Add a delay in milliseconds after executing the script before closing the window</source>
         <translation>Añadir un retraso en milisegundos tras ejecutar el script antes de cerrar la ventana</translation>
+    </message>
+    <message>
+        <source>Select &quot;python&quot;, &quot;javascript&quot;, &quot;nxt&quot; or &quot;ev3&quot;.</source>
+        <translation>Seleccione &quot;python&quot;, &quot;javascript&quot;, &quot;nxt&quot; o &quot;ev3&quot;.</translation>
     </message>
 </context>
 <context>

@@ -4,11 +4,11 @@
 <context>
     <name>QObject</name>
     <message>
-        <source>Emulates robot`s behaviour on TRIK Studio 2D model separately from programming environment. Passed .qrs will be interpreted just like when &apos;Run&apos; button was pressed in TRIK Studio. 
-In background mode the session will be terminated just after the execution ended and return code will then contain binary information about program correctness.Example: 
+        <source>Emulates robot`s behaviour on TRIK Studio 2D model separately from programming environment. Passed .qrs will be interpreted just like when &apos;Run&apos; button was pressed in TRIK Studio.
+In background mode the session will be terminated just after the execution ended and return code will then contain binary information about program correctness.Example:
 </source>
-        <translation>Mô phỏng hành vi của robot trên mô hình 2D của TRIK Studio độc lập với môi trường lập trình. Tập tin .qrs được truyền vào sẽ được thông dịch giống như khi nhấn nút &apos;Chạy&apos; trong TRIK Studio. 
-Ở chế độ nền, phiên làm việc sẽ tự động kết thúc ngay sau khi thực thi xong, và mã trả về sẽ chứa thông tin nhị phân về tính đúng đắn của chương trình. Ví dụ: 
+        <translation>Mô phỏng hành vi của robot trên mô hình 2D của TRIK Studio độc lập với môi trường lập trình. Tập tin .qrs được truyền vào sẽ được thông dịch giống như khi nhấn nút &apos;Chạy&apos; trong TRIK Studio.
+Ở chế độ nền, phiên làm việc sẽ tự động kết thúc ngay sau khi thực thi xong, và mã trả về sẽ chứa thông tin nhị phân về tính đúng đắn của chương trình. Ví dụ:
 </translation>
     </message>
     <message>
@@ -61,7 +61,7 @@ In background mode the session will be terminated just after the execution ended
     </message>
     <message>
         <source>Select &quot;python&quot; or &quot;javascript&quot;.</source>
-        <translation>Chọn &quot;python&quot; hoặc &quot;javascript&quot;.</translation>
+        <translation type="vanished">Chọn &quot;python&quot; hoặc &quot;javascript&quot;.</translation>
     </message>
     <message>
         <source>The path to the Python or JavaScript file that will be used for interpretation.</source>
@@ -74,6 +74,10 @@ In background mode the session will be terminated just after the execution ended
     <message>
         <source>Add a delay in milliseconds after executing the script before closing the window</source>
         <translation>Thêm độ trễ tính bằng mili giây sau khi thực thi kịch bản trước khi đóng cửa sổ</translation>
+    </message>
+    <message>
+        <source>Select &quot;python&quot;, &quot;javascript&quot;, &quot;nxt&quot; or &quot;ev3&quot;.</source>
+        <translation>Chọn &quot;python&quot;, &quot;javascript&quot;, &quot;nxt&quot; hoặc &quot;ev3&quot;.</translation>
     </message>
 </context>
 <context>

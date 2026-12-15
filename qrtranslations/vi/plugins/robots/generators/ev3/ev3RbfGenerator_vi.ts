@@ -9,15 +9,55 @@
     </message>
     <message>
         <source>/* Warning: cast from string to numeric type is not supported */ 0</source>
-        <translation>/* Cảnh báo: chuyển đổi kiểu từ chuỗi sang kiểu số chưa được hỗ trợ */ 0</translation>
+        <translation type="vanished">/* Cảnh báo: chuyển đổi kiểu từ chuỗi sang kiểu số chưa được hỗ trợ */ 0</translation>
     </message>
     <message>
         <source>/* Warning: autocast from array to other type is not supported */ 0</source>
-        <translation>/* Cảnh báo: tự động chuyển kiểu từ mảng sang kiểu khác không được hỗ trợ */ 0</translation>
+        <translation type="vanished">/* Cảnh báo: tự động chuyển kiểu từ mảng sang kiểu khác không được hỗ trợ */ 0</translation>
     </message>
     <message>
         <source>/* Warning: autocast is supported only for numeric types */ 0</source>
-        <translation>/* Cảnh báo: tự động chuyển kiểu chỉ hỗ trợ cho các kiểu số */ 0</translation>
+        <translation type="vanished">/* Cảnh báo: tự động chuyển kiểu chỉ hỗ trợ cho các kiểu số */ 0</translation>
+    </message>
+    <message>
+        <source>Unsupported table element type &apos;%1&apos; for EV3 generator</source>
+        <translation>Không hỗ trợ kiểu phần tử bảng &apos;%1&apos; cho trình tạo EV3</translation>
+    </message>
+    <message>
+        <source>Unsupported type &apos;%1&apos; for EV3 generator</source>
+        <translation>Không hỗ trợ kiểu &apos;%1&apos; cho trình tạo EV3</translation>
+    </message>
+    <message>
+        <source>Variable &apos;%1&apos; has unsupported type &apos;%2&apos; for numeric output</source>
+        <translation>Biến &apos;%1&apos; có kiểu &apos;%2&apos; không được hỗ trợ cho đầu ra số</translation>
+    </message>
+    <message>
+        <source>Length computation is not supported by EV3 generator</source>
+        <translation>Trình tạo EV3 không hỗ trợ tính toán độ dài</translation>
+    </message>
+    <message>
+        <source>Bitwise right shift is not supported by EV3 generator</source>
+        <translation>Trình tạo EV3 không hỗ trợ dịch bit sang phải</translation>
+    </message>
+    <message>
+        <source>String ordering comparison is not supported by EV3 generator</source>
+        <translation>Trình tạo EV3 không hỗ trợ so sánh thứ tự chuỗi</translation>
+    </message>
+    <message>
+        <source>Function &apos;%1&apos; is not supported by EV3 generator</source>
+        <translation>Trình tạo EV3 không hỗ trợ hàm &apos;%1&apos;</translation>
+    </message>
+    <message>
+        <source>Type &apos;%1&apos; cannot be converted to string by EV3 generator</source>
+        <translation>Trình tạo EV3 không thể chuyển đổi kiểu &apos;%1&apos; sang chuỗi</translation>
+    </message>
+    <message>
+        <source>Cast from string to numeric type is not supported by EV3 generator</source>
+        <translation>Trình tạo EV3 không hỗ trợ chuyển đổi từ chuỗi sang kiểu số</translation>
+    </message>
+    <message>
+        <source>Cast from array to other type is not supported by EV3 generator</source>
+        <translation>Trình tạo EV3 không hỗ trợ chuyển đổi từ mảng sang kiểu khác</translation>
     </message>
 </context>
 <context>
