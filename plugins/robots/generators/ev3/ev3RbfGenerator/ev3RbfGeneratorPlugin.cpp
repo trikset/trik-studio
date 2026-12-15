@@ -221,12 +221,10 @@ bool Ev3RbfGeneratorPlugin::compile(const QFileInfo &lmsFile)
 	lmsasm.setArguments({"-output", rbfFile.fileName(), lmsFile.fileName()});
 #endif
 	QString lmsasmError;
-	connect(&lmsasm, &QProcess::readyReadStandardError, &loop, [&lmsasm, &lmsasmError]() {
-		lmsasmError += QString::fromLocal8Bit(lmsasm.readAllStandardError());
-	});
-	connect(&lmsasm, &QProcess::readyReadStandardOutput, &loop, [&lmsasm]() {
-		QLOG_INFO() << QString::fromLocal8Bit(lmsasm.readAllStandardOutput());
-	});
+	connect(&lmsasm, &QProcess::readyReadStandardError, &loop,
+		[&lmsasm, &lmsasmError]() { lmsasmError += QString::fromLocal8Bit(lmsasm.readAllStandardError()); });
+	connect(&lmsasm, &QProcess::readyReadStandardOutput, &loop,
+		[&lmsasm]() { QLOG_INFO() << QString::fromLocal8Bit(lmsasm.readAllStandardOutput()); });
 	connect(&lmsasm, &QProcess::errorOccurred, &loop, [&lmsasm, &loop](QProcess::ProcessError e) {
 		QLOG_ERROR() << "Failed to start process (status" << e << "):" << lmsasm.program()
 			     << lmsasm.arguments();

@@ -385,7 +385,7 @@ simple::AbstractSimpleGenerator *GeneratorFactoryBase::breakGenerator(const Id &
 		Binding::ConverterInterface *GeneratorFactoryBase::typeConverter() const
 	RETURN_GENERATOR_PTR(converters::TypeConverter, (pathsToTemplates()))
 
-QString GeneratorFactoryBase::variableTypeSuffix(const QString &variable) const
+		QString GeneratorFactoryBase::variableTypeSuffix(const QString &variable) const
 {
 	return mLuaTranslator.variableTypeSuffix(variable);
 }
@@ -414,11 +414,11 @@ Binding::ConverterInterface *GeneratorFactoryBase::variableTypeConverter() const
 	return new VariableTypeSuffixConverter(*this);
 }
 
-		Binding::ConverterInterface *GeneratorFactoryBase::switchConditionsMerger(const QStringList &values,
-			bool generateIf) const RETURN_GENERATOR_PTR(converters::SwitchConditionsMerger,
-			(pathsToTemplates(), reservedVariableNameConverter(), values, generateIf))
+Binding::ConverterInterface *GeneratorFactoryBase::switchConditionsMerger(const QStringList &values,
+	bool generateIf) const RETURN_GENERATOR_PTR(converters::SwitchConditionsMerger,
+	(pathsToTemplates(), reservedVariableNameConverter(), values, generateIf))
 
-			QString GeneratorFactoryBase::initCode()
+	QString GeneratorFactoryBase::initCode()
 {
 	QStringList result;
 	QList<parts::InitTerminateCodeGenerator *> const generators(initTerminateGenerators());

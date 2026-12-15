@@ -146,7 +146,7 @@ Ev3RbfType Ev3LuaPrinter::toEv3Type(const QSharedPointer<qrtext::core::types::Ty
 		}
 
 		reportError(QObject::tr("Unsupported table element type '%1' for EV3 generator")
-				    .arg(tableType->toString()));
+				.arg(tableType->toString()));
 		return Ev3RbfType::other;
 	}
 
@@ -258,7 +258,7 @@ QString Ev3LuaPrinter::variableTypeSuffix(const QString &variable) const
 		return QStringLiteral("32");
 	} else if (type->is<qrtext::lua::types::String>() || type->is<qrtext::lua::types::Table>()) {
 		reportError(QObject::tr("Variable '%1' has unsupported type '%2' for numeric output")
-				    .arg(variable, type->toString()));
+				.arg(variable, type->toString()));
 	}
 
 	return QStringLiteral("32");
@@ -772,7 +772,8 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::FunctionCall> &
 	}
 
 	const QString functionResult = newRegister(type);
-	QString result = (shouldCastToIntAfterType != Ev3RbfType::other) ? newRegister(Ev3RbfType::data32) : functionResult;
+	QString result =
+		(shouldCastToIntAfterType != Ev3RbfType::other) ? newRegister(Ev3RbfType::data32) : functionResult;
 
 	if (reservedFunctionCall.isEmpty()) {
 		pushResult(node, result,
@@ -784,8 +785,9 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::FunctionCall> &
 		additionalResults << reservedFunctionCall.replace("@@RESULT@@", functionResult);
 		pushResult(node, result, additionalResults.join("\n"));
 		if (shouldCastToIntAfterType != Ev3RbfType::other) {
-			mAdditionalCode[node.data()] << QString("MOVE%1_32(%2, %3)").arg(
-								typeNames[shouldCastToIntAfterType], functionResult, result);
+			mAdditionalCode[node.data()]
+				<< QString("MOVE%1_32(%2, %3)")
+					   .arg(typeNames[shouldCastToIntAfterType], functionResult, result);
 		}
 	}
 }
@@ -871,7 +873,8 @@ QString Ev3LuaPrinter::toString(const QSharedPointer<qrtext::lua::ast::Node> &no
 	} else if (type->is<qrtext::lua::types::Boolean>()) {
 		code = readTemplate("boolToString.t").replace("@@VALUE@@", value);
 	} else {
-		reportError(QObject::tr("Type '%1' cannot be converted to string by EV3 generator").arg(type->toString()));
+		reportError(
+			QObject::tr("Type '%1' cannot be converted to string by EV3 generator").arg(type->toString()));
 		auto result = newRegister(Ev3RbfType::dataS);
 		pushChildrensAdditionalCode(node);
 		return result;
