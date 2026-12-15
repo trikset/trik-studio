@@ -385,40 +385,11 @@ simple::AbstractSimpleGenerator *GeneratorFactoryBase::breakGenerator(const Id &
 		Binding::ConverterInterface *GeneratorFactoryBase::typeConverter() const
 	RETURN_GENERATOR_PTR(converters::TypeConverter, (pathsToTemplates()))
 
-		QString GeneratorFactoryBase::variableTypeSuffix(const QString &variable) const
-{
-	return mLuaTranslator.variableTypeSuffix(variable);
-}
+		Binding::ConverterInterface *GeneratorFactoryBase::switchConditionsMerger(const QStringList &values,
+			bool generateIf) const RETURN_GENERATOR_PTR(converters::SwitchConditionsMerger,
+			(pathsToTemplates(), reservedVariableNameConverter(), values, generateIf))
 
-namespace {
-class VariableTypeSuffixConverter : public simple::Binding::ConverterInterface
-{
-public:
-	explicit VariableTypeSuffixConverter(const GeneratorFactoryBase &factory)
-		: mFactory(factory)
-	{
-	}
-
-	QString convert(const QString &data) const override
-	{
-		return mFactory.variableTypeSuffix(data.trimmed());
-	}
-
-private:
-	const GeneratorFactoryBase &mFactory;
-};
-}
-
-Binding::ConverterInterface *GeneratorFactoryBase::variableTypeConverter() const
-{
-	return new VariableTypeSuffixConverter(*this);
-}
-
-Binding::ConverterInterface *GeneratorFactoryBase::switchConditionsMerger(const QStringList &values,
-	bool generateIf) const RETURN_GENERATOR_PTR(converters::SwitchConditionsMerger,
-	(pathsToTemplates(), reservedVariableNameConverter(), values, generateIf))
-
-	QString GeneratorFactoryBase::initCode()
+			QString GeneratorFactoryBase::initCode()
 {
 	QStringList result;
 	QList<parts::InitTerminateCodeGenerator *> const generators(initTerminateGenerators());
@@ -473,4 +444,33 @@ QMap<PortInfo, DeviceInfo> GeneratorFactoryBase::currentConfiguration() const
 	}
 
 	return robotConfig;
+}
+
+QString GeneratorFactoryBase::variableTypeSuffix(const QString &variable) const
+{
+	return mLuaTranslator.variableTypeSuffix(variable);
+}
+
+namespace {
+class VariableTypeSuffixConverter : public simple::Binding::ConverterInterface
+{
+public:
+	explicit VariableTypeSuffixConverter(const GeneratorFactoryBase &factory)
+		: mFactory(factory)
+	{
+	}
+
+	QString convert(const QString &data) const override
+	{
+		return mFactory.variableTypeSuffix(data.trimmed());
+	}
+
+private:
+	const GeneratorFactoryBase &mFactory;
+};
+}
+
+Binding::ConverterInterface *GeneratorFactoryBase::variableTypeConverter() const
+{
+	return new VariableTypeSuffixConverter(*this);
 }
