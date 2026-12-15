@@ -63,6 +63,7 @@
 #include <qrtext/lua/types/boolean.h>
 #include <qrtext/lua/types/string.h>
 #include <qrtext/lua/types/table.h>
+#include <qrgui/plugins/toolPluginInterface/usedInterfaces/errorReporterInterface.h>
 
 using namespace ev3::rbf::lua;
 
@@ -78,10 +79,11 @@ const QMap<Ev3RbfType, QString> typeNames = { // clazy:exclude=non-pod-global-st
 	{Ev3RbfType::dataS, "S"}};
 
 Ev3LuaPrinter::Ev3LuaPrinter(const QStringList &pathsToTemplates, const qrtext::LanguageToolboxInterface &textLanguage,
-	generatorBase::parts::Variables &variables)
+	generatorBase::parts::Variables &variables, qReal::ErrorReporterInterface &errorReporter)
 	: generatorBase::TemplateParametrizedEntity(addSuffix(pathsToTemplates))
 	, mTextLanguage(textLanguage)
 	, mVariables(variables)
+	, mErrorReporter(errorReporter)
 	, mReservedFunctionsConverter(pathsToTemplates)
 {
 	mArrayDeclarationCount[Ev3RbfType::array8] = 0;
@@ -142,10 +144,20 @@ Ev3RbfType Ev3LuaPrinter::toEv3Type(const QSharedPointer<qrtext::core::types::Ty
 		if (tableType->is<qrtext::lua::types::Float>()) {
 			return Ev3RbfType::arrayF;
 		}
+
+		reportError(QObject::tr("Unsupported table element type '%1' for EV3 generator")
+				    .arg(tableType->toString()));
+		return Ev3RbfType::other;
 	}
 
+	reportError(QObject::tr("Unsupported type '%1' for EV3 generator").arg(type->toString()));
 	qWarning() << "Ev3LuaPrinter::typeOf: Unsupported type" << qUtf8Printable(type->toString());
 	return Ev3RbfType::other;
+}
+
+void Ev3LuaPrinter::reportError(const QString &message) const
+{
+	mErrorReporter.addError(message, mId);
 }
 
 Ev3RbfType Ev3LuaPrinter::typeOf(const QSharedPointer<qrtext::lua::ast::Node> &node)
@@ -248,9 +260,7 @@ QString Ev3LuaPrinter::arraysEvaluation()
 		const auto &arrayVariable = it.key();
 		if (variables[arrayVariable].data()->is<qrtext::lua::types::Table>()
 			&& !mTextLanguage.specialIdentifiers().contains(arrayVariable)) {
-			Ev3RbfType ev3Type =
-				toEv3Type(dynamic_cast<qrtext::lua::types::Table *>(variables[arrayVariable].data())
-						->elementType());
+			Ev3RbfType ev3Type = elementType(toEv3Type(variables[arrayVariable]));
 			QString constuctorTemplate = tableConstuctorTemplate;
 			code << constuctorTemplate.replace("@@TYPE@@", typeNames[ev3Type])
 					.replace("@@RESULT@@", arrayVariable);
@@ -575,8 +585,8 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::FieldInitializa
 	QString value;
 	const auto &tableType = mTextLanguage.type(parent);
 	QString indexerType = typeNames[Ev3RbfType::data32];
-	if (const auto *table = dynamic_cast<qrtext::lua::types::Table *>(tableType.data())) {
-		const auto ev3TableType = toEv3Type(table->elementType());
+	if (dynamic_cast<qrtext::lua::types::Table *>(tableType.data())) {
+		const auto ev3TableType = elementType(toEv3Type(tableType));
 		value = castTo(ev3TableType, node->value());
 		indexerType = typeNames[ev3TableType];
 	} else {
@@ -666,7 +676,10 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::FunctionCall> &
 	if (auto idNode = dynamic_cast<qrtext::lua::ast::Identifier *>(node->function().data())) {
 		nodeName = idNode->name();
 		if (unused.contains(nodeName)) {
+			reportError(QObject::tr("Function '%1' is not supported by EV3 generator").arg(nodeName));
 			arguments = popResults(qrtext::as<qrtext::lua::ast::Node>(node->arguments()));
+			pushResult(node, QString(), QString());
+			return;
 		} else {
 			if (shouldCastFromFloatToIntAfterFunctions.contains(nodeName)) {
 				shouldCastToIntAfterType = Ev3RbfType::dataF;
@@ -804,6 +817,7 @@ QString Ev3LuaPrinter::toString(const QSharedPointer<qrtext::lua::ast::Node> &no
 	} else if (type->is<qrtext::lua::types::Boolean>()) {
 		code = readTemplate("boolToString.t").replace("@@VALUE@@", value);
 	} else {
+		reportError(QObject::tr("Type '%1' cannot be converted to string by EV3 generator").arg(type->toString()));
 		code = readTemplate("otherToString.t").replace("@@VALUE@@", value);
 	}
 

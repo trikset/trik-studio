@@ -40,7 +40,7 @@ void Ev3LuaProcessor::configure(generatorBase::parts::Variables *variables, Ev3R
 {
 	mVariables = variables;
 	mFactory = factory;
-	mPrinter.reset(new Ev3LuaPrinter(pathsToRoot(), mTextLanguage, *mVariables));
+	mPrinter.reset(new Ev3LuaPrinter(pathsToRoot(), mTextLanguage, *mVariables, mErrorReporter));
 }
 
 QString Ev3LuaProcessor::translate(const QString &data, const Id &id, const QString &propertyName,

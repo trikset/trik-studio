@@ -26,6 +26,10 @@ namespace qrtext {
 class LanguageToolboxInterface;
 }
 
+namespace qReal {
+class ErrorReporterInterface;
+}
+
 namespace ev3 {
 namespace rbf {
 namespace lua {
@@ -67,7 +71,7 @@ class Ev3LuaPrinter : public qrtext::lua::LuaAstVisitorInterface, public generat
 {
 public:
 	Ev3LuaPrinter(const QStringList &pathsToTemplates, const qrtext::LanguageToolboxInterface &textLanguage,
-		generatorBase::parts::Variables &variables);
+		generatorBase::parts::Variables &variables, qReal::ErrorReporterInterface &errorReporter);
 
 	~Ev3LuaPrinter() override;
 
@@ -204,9 +208,11 @@ private:
 	Ev3RbfType elementType(Ev3RbfType arrayType) const;
 	QString newRegister(const QSharedPointer<qrtext::lua::ast::Node> &node);
 	QString newRegister(Ev3RbfType type);
+	void reportError(const QString &message) const;
 
 	const qrtext::LanguageToolboxInterface &mTextLanguage;
 	generatorBase::parts::Variables &mVariables;
+	qReal::ErrorReporterInterface &mErrorReporter;
 	QMap<qrtext::lua::ast::Node *, QString> mGeneratedCode;
 	QMap<qrtext::lua::ast::Node *, QStringList> mAdditionalCode;
 	qReal::Id mId;
