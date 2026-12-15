@@ -425,7 +425,9 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::BitwiseNegation
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::Length> &node,
 	const QSharedPointer<qrtext::core::ast::Node> &)
 {
-	processUnary(node, "length.t");
+	reportError(QObject::tr("Length computation is not supported by EV3 generator"));
+	popResult(node->operand());
+	pushResult(node, QString(), QString());
 }
 
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::LogicalAnd> &node,
@@ -509,7 +511,10 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::BitwiseLeftShif
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::BitwiseRightShift> &node,
 	const QSharedPointer<qrtext::core::ast::Node> &)
 {
-	processBinary(node, Ev3RbfType::data32, Ev3RbfType::data32, "bitwiseRightShift.t");
+	reportError(QObject::tr("Bitwise right shift is not supported by EV3 generator"));
+	popResult(node->leftOperand());
+	popResult(node->rightOperand());
+	pushResult(node, QString(), QString());
 }
 
 void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::Concatenation> &node,
@@ -662,8 +667,8 @@ void Ev3LuaPrinter::visit(const QSharedPointer<qrtext::lua::ast::FunctionCall> &
 {
 	const QString expression = popResult(node->function());
 
-	const QStringList unused = {"print"};
-	const QStringList int32Functions = {"time", "sgn", "sensor"};
+	const QStringList unused = {"print", "sensor", "vectorSensor"};
+	const QStringList int32Functions = {"time", "sgn"};
 	const QStringList int16Functions = {"random"};
 	const QStringList shouldCastFromFloatToIntAfterFunctions = {"ceil", "floor"};
 	const QStringList shouldCastFromInt16ToIntAfterFunctions = {"random"};
@@ -820,7 +825,9 @@ QString Ev3LuaPrinter::toString(const QSharedPointer<qrtext::lua::ast::Node> &no
 		code = readTemplate("boolToString.t").replace("@@VALUE@@", value);
 	} else {
 		reportError(QObject::tr("Type '%1' cannot be converted to string by EV3 generator").arg(type->toString()));
-		code = readTemplate("otherToString.t").replace("@@VALUE@@", value);
+		auto result = newRegister(Ev3RbfType::dataS);
+		pushChildrensAdditionalCode(node);
+		return result;
 	}
 
 	auto result = newRegister(Ev3RbfType::dataS);
@@ -842,15 +849,17 @@ QString Ev3LuaPrinter::castTo(Ev3RbfType targetType, const QSharedPointer<qrtext
 	}
 
 	if (actualType == Ev3RbfType::dataS) {
-		return QObject::tr("/* Warning: cast from string to numeric type is not supported */ 0");
+		reportError(QObject::tr("Cast from string to numeric type is not supported by EV3 generator"));
+		return {};
 	}
 
 	if (isArray(actualType)) {
-		return QObject::tr("/* Warning: autocast from array to other type is not supported */ 0");
+		reportError(QObject::tr("Cast from array to other type is not supported by EV3 generator"));
+		return {};
 	}
 
 	if (targetType == Ev3RbfType::other || actualType == Ev3RbfType::other) {
-		return QObject::tr("/* Warning: autocast is supported only for numeric types */ 0");
+		return {};
 	}
 
 	auto result = newRegister(targetType);
