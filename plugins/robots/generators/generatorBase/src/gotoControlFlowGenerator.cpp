@@ -40,7 +40,7 @@ void GotoControlFlowGenerator::beforeSearch()
 void GotoControlFlowGenerator::visitRegular(const Id &id, const QList<LinkInfo> &links)
 {
 	ControlFlowGeneratorBase::visitRegular(id, links);
-	auto *const thisNode = static_cast<SimpleNode *>(mSemanticTree->findNodeFor(id));
+	auto *const thisNode = mSemanticTree->findNodeFor(id);
 	SemanticNode *nextNode = nullptr;
 	if (mSemanticTree->findNodeFor(links[0].target)) {
 		nextNode = produceGotoNode(links[0].target);
