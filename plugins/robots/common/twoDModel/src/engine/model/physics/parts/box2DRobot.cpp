@@ -86,13 +86,24 @@ void filterJointFactory(b2WorldId worldId, b2BodyId firstBodyId, b2BodyId second
 
 }
 
-void Box2DRobot::filterCollisionsWithWheelsAndSensors(b2BodyId bodyId)
+void Box2DRobot::filterCollisionsWithRobotParts(b2BodyId bodyId)
 {
+	filterJointFactory(mWorldId, bodyId, mBodyId);
 	for (auto &&wheel : mWheels) {
 		filterJointFactory(mWorldId, bodyId, wheel->getBodyId());
 	}
 	for (auto &&sensor : mSensors) {
 		filterJointFactory(mWorldId, bodyId, sensor.second->getBodyId());
+	}
+	for (auto &&attachment : mAttachments) {
+		if (!attachment.second) {
+			continue;
+		}
+		for (const b2BodyId attachmentBodyId : attachment.second->bodyIds()) {
+			if (b2Body_IsValid(attachmentBodyId)) {
+				filterJointFactory(mWorldId, bodyId, attachmentBodyId);
+			}
+		}
 	}
 }
 
@@ -129,7 +140,7 @@ bool Box2DRobot::isStopping() const
 void Box2DRobot::addSensor(const twoDModel::view::SensorItem *sensor)
 {
 	auto box2DSensorItem = std::make_unique<Box2DItem>(mEngine, sensor, b2Vec2 {0, 0}, 0.0f);
-	filterCollisionsWithWheelsAndSensors(box2DSensorItem->getBodyId());
+	filterCollisionsWithRobotParts(box2DSensorItem->getBodyId());
 	mSensors.emplace(sensor, std::move(box2DSensorItem));
 	reinitSensor(sensor);
 }
@@ -164,8 +175,7 @@ Box2DGripper *Box2DRobot::addAttachment(view::ServoAttachmentItem *attachment)
 		if (!b2Body_IsValid(bodyId)) {
 			continue;
 		}
-		filterJointFactory(mWorldId, bodyId, mBodyId);
-		filterCollisionsWithWheelsAndSensors(bodyId);
+		filterCollisionsWithRobotParts(bodyId);
 	}
 	for (std::size_t i = 0; i < bodies.size(); ++i) {
 		for (std::size_t j = i + 1; j < bodies.size(); ++j) {
