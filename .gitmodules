@@ -28,7 +28,7 @@
 [submodule "thirdparty/qslog/qslog"]
 	path = thirdparty/qslog/qslog
 	url = https://github.com/trikset/trik-qslog.git
-	branch = codeimproved-master
+	branch = master
 [submodule "installer/nxt-tools"]
 	path = installer/nxt-tools
 	url = https://github.com/trikset/nxt-tools.git

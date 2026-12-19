@@ -46,7 +46,7 @@ public:
 
 	bool isInEventDrivenMode() const override;
 
-	QVector<int32_t> getPhoto() override;
+	QVector<int32_t> getPhoto(const QString &port) override;
 
 	void system(const QString &command, bool synchronously) override;
 
