@@ -113,9 +113,9 @@ bool TwoDExecutionControl::isInEventDrivenMode() const
 	return mInEventDrivenMode;
 }
 
-QVector<int32_t> TwoDExecutionControl::getPhoto()
+QVector<int32_t> TwoDExecutionControl::getPhoto(const QString &port)
 {
-	return trikControl::Utilities::rescalePhoto(mBrick.getStillImage());
+	return trikControl::Utilities::rescalePhoto(mBrick.getStillImage(port));
 }
 
 void TwoDExecutionControl::system(const QString &command, bool synchronously)
