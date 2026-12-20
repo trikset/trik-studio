@@ -85,7 +85,7 @@ void TwoDExecutionControl::wait(const int &milliseconds)
 
 qint64 TwoDExecutionControl::time() const
 {
-	return mTwoDRobotModel->timeline().timestamp();
+	return static_cast<qint64>(mTwoDRobotModel->timeline().timestamp());
 }
 
 void TwoDExecutionControl::reset()

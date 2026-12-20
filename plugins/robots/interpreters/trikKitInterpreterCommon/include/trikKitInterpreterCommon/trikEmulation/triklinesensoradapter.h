@@ -23,7 +23,7 @@ class TrikLineSensorAdapter : public trikControl::LineSensorInterface
 	Q_OBJECT
 
 public:
-	TrikLineSensorAdapter(trik::robotModel::parts::TrikLineSensor *sensor);
+	explicit TrikLineSensorAdapter(trik::robotModel::parts::TrikLineSensor *sensor);
 	Status status() const override;
 	Q_INVOKABLE QVector<int> read() override;
 	Q_INVOKABLE QVector<int> getDetectParameters() const override;
