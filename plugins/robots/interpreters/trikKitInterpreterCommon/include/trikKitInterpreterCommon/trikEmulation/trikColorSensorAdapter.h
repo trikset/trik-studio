@@ -22,7 +22,7 @@ class TrikColorSensorAdapter : public trikControl::ColorSensorInterface
 	Q_OBJECT
 
 public:
-	TrikColorSensorAdapter(trik::robotModel::parts::TrikColorSensor *sensor);
+	explicit TrikColorSensorAdapter(trik::robotModel::parts::TrikColorSensor *sensor);
 	Status status() const override;
 
 public Q_SLOTS:
