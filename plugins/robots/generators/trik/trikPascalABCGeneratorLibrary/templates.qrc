@@ -73,6 +73,7 @@
         <file>templates/functions/sin.t</file>
         <file>templates/functions/sqrt.t</file>
         <file>templates/functions/time.t</file>
+        <file>templates/functions/batteryVoltage.t</file>
         <file>templates/wait/button.t</file>
         <file>templates/wait/encoder.t</file>
         <file>templates/wait/gyroscope.t</file>
