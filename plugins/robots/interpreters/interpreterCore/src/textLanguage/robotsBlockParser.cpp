@@ -166,6 +166,10 @@ void RobotsBlockParser::addIntrinsicFuctions()
 	};
 
 	add0aryFunction("time", new types::Integer(), [this]() { return mTimeComputer(); });
+
+	// placeholder value is for sim runs
+	add0aryFunction("batteryVoltage", new types::Float(), []() { return 12.6; });
+
 	add1aryFunction("sensor", new types::Integer(), new types::String(), [this](const QVariant &port) {
 		if (port.toString().isEmpty()) {
 			/// @todo: Add error reporting
