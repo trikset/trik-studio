@@ -66,6 +66,8 @@ public Q_SLOTS:
 	void quit() override;
 
 private:
+	void notifyDisabled(const QString &methodName);
+
 	bool mInEventDrivenMode {false};
 	trik::TrikBrick &mBrick;
 	QList<utils::AbstractTimer *> mTimers; // Owns, but in safe manner: timers can be from different threads
