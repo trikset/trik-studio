@@ -50,13 +50,13 @@ QString videoSensorTemplatePath(const QString &reservedVariable)
 		}
 	}
 
-	const auto &templateName = detectorKind == "colorSensor" ? "ColorSensor"
-		: detectorKind == "objectSensor" ? "ObjectSensor"
-		: detectorKind == "objectSensorX" ? "ObjectSensorX"
-		: detectorKind == "objectSensorY" ? "ObjectSensorY"
-		: detectorKind == "objectSensorSize" ? "ObjectSensorSize"
-		: detectorKind == "lineSensor" ? "LineSensor"
-		: QString();
+	const auto &templateName = detectorKind == "colorSensor"        ? "ColorSensor"
+	                           : detectorKind == "objectSensor"     ? "ObjectSensor"
+	                           : detectorKind == "objectSensorX"    ? "ObjectSensorX"
+	                           : detectorKind == "objectSensorY"    ? "ObjectSensorY"
+	                           : detectorKind == "objectSensorSize" ? "ObjectSensorSize"
+	                           : detectorKind == "lineSensor"       ? "LineSensor"
+	                                                                : QString();
 
 	return templateName.isEmpty() ? QString() : "videosensors/" + templateName + ".t";
 }

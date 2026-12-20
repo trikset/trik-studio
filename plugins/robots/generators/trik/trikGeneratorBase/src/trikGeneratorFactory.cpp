@@ -170,6 +170,6 @@ QStringList TrikGeneratorFactory::pathsToTemplates() const
 
 generatorBase::simple::Binding::ConverterInterface *TrikGeneratorFactory::portNameConverter() const
 {
-	return new converters::VideoPortNameConverter(mRobotModelManager.model().availablePorts()
-		, GeneratorFactoryBase::portNameConverter());
+	return new converters::VideoPortNameConverter(mRobotModelManager.model().availablePorts(),
+		GeneratorFactoryBase::portNameConverter());
 }

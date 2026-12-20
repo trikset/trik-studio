@@ -47,10 +47,10 @@ QString cameraSourceFor(const kitBase::robotModel::PortInfo &port)
 		}
 	}
 
-	const auto &camera = number == "1" ? "video1"
-		: number == "2" ? "video2"
-		: number == "3" ? "usb-camera"
-		: "video2";
+	const auto &camera = number == "1"   ? "video1"
+	                     : number == "2" ? "video2"
+	                     : number == "3" ? "usb-camera"
+	                                     : "video2";
 	return utils::StringUtils::wrap(camera);
 }
 

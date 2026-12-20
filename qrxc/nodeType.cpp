@@ -74,7 +74,7 @@ bool NodeType::copyPictures(GraphicType *parent)
 			if (!nodeParent->mSdfDomElement.isNull()) {
 				qWarning() << name()
 					   << ": Inheriting pictures for an element without <picture> tag is not "
-				              "currently supported";
+					      "currently supported";
 			}
 		} else {
 			mWidth = qMax(mWidth, nodeParent->mWidth);

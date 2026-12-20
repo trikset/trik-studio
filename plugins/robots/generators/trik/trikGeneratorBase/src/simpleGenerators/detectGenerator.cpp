@@ -23,7 +23,9 @@ DetectGenerator::DetectGenerator(const qrRepo::RepoApi &repo, generatorBase::Gen
 	const qReal::Id &id, QObject *parent)
 	: BindingGenerator(repo, customizer, id, "videosensors/detect" + repo.property(id, "Mode").toString() + ".t",
 		  {Binding::createStaticConverting("@@PORT@@",
-			utils::StringUtils::wrap(utils::StringUtils::dequote(repo.property(id, "VideoPort").toString())),
-			customizer.factory()->stringPropertyConverter(id, "VideoPort"))}, parent)
+			  utils::StringUtils::wrap(
+				  utils::StringUtils::dequote(repo.property(id, "VideoPort").toString())),
+			  customizer.factory()->stringPropertyConverter(id, "VideoPort"))},
+		  parent)
 {
 }

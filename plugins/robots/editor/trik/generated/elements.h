@@ -66,8 +66,8 @@ public:
 		setFriendlyName(QObject::tr("Angular Servo"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Manages angular servomotor. Sets up rotation angle on the given port in "
-		                           "degrees. Values from 0 to 90 are correspond to a clockwise rotation and "
-		                           "values from -90 to 0 correspond to counterclockwise rotation."));
+					   "degrees. Values from 0 to 90 are correspond to a clockwise rotation and "
+					   "values from -90 to 0 correspond to counterclockwise rotation."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.5, -0.7, "Ports", false, 0));
 		label_1->setBackground(Qt::white);
@@ -170,7 +170,7 @@ public:
 		setFriendlyName(QObject::tr("Detect by Videocamera"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Initializes videocamera line or object detector with the color of the "
-		                           "object in the middle of the camera`s sight."));
+					   "object in the middle of the camera`s sight."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Mode", false, 0));
 		label_1->setBackground(Qt::white);
@@ -331,7 +331,7 @@ public:
 		setFriendlyName(QObject::tr("Draw Arc"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Draws the arc defined by the rectangle beginning at (x, y) with the "
-		                           "specified width and height, and the given startAngle and spanAngle."));
+					   "specified width and height, and the given startAngle and spanAngle."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 1, 1.2, "XCoordinateArc", false, 0));
 		label_1->setBackground(Qt::white);
@@ -434,7 +434,7 @@ public:
 		setFriendlyName(QObject::tr("Draw Ellipse"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Draws the ellipse defined by the rectangle beginning at (x, y) with the "
-		                           "given width and height."));
+					   "given width and height."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 1, 1.2, "XCoordinateEllipse", false, 0));
 		label_1->setBackground(Qt::white);
@@ -659,7 +659,7 @@ public:
 		setDiagram("RobotsDiagram");
 		setDescription(
 			QObject::tr("Draws a rectangle on the robot screen. The parameters specify the coordinates of "
-		                    "top-left corner, the width and the height of the rectangle."));
+				    "top-left corner, the width and the height of the rectangle."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 1, 1.2, "XCoordinateRect", false, 0));
 		label_1->setBackground(Qt::white);
@@ -742,7 +742,7 @@ public:
 		setFriendlyName(QObject::tr("Initialize Videocamera"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Enables line or object or color detector by videocamera and draws "
-		                           "videostream on the robot`s screen."));
+					   "videostream on the robot`s screen."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Mode", false, 0));
 		label_1->setBackground(Qt::white);
@@ -805,7 +805,7 @@ public:
 		setFriendlyName(QObject::tr("Enable Video Streaming"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Enables video stream on robot. Video then can be watched on TRIK gamepad "
-		                           "or in browser using URL http://ROBOT.IP.ADDRESS:8080/?action=stream"));
+					   "or in browser using URL http://ROBOT.IP.ADDRESS:8080/?action=stream"));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, -0.5, 1.2, QObject::tr("Enable Video Streaming"), 0));
 		label_1->setBackground(Qt::white);
@@ -862,7 +862,7 @@ public:
 		setFriendlyName(QObject::tr("Join Network"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Sets the hull number and connects with a peer by a (host)name or an "
-		                           "IP-address. Target IP-port can be changed too if required."));
+					   "IP-address. Target IP-port can be changed too if required."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.9, 1.2, "Address", false, 0));
 		label_1->setBackground(Qt::white);
@@ -1091,9 +1091,9 @@ public:
 		setDiagram("RobotsDiagram");
 		setDescription(
 			QObject::tr("Prints a given line in the specified coordinates and font size on the robot`s "
-		                    "screen. The value of 'Text' property is interpreted as a plain text unless "
-		                    "'Evaluate' property is set to true, then it will be interpreted as an expression "
-		                    "(that may be useful for example when debugging variables values)."));
+				    "screen. The value of 'Text' property is interpreted as a plain text unless "
+				    "'Evaluate' property is set to true, then it will be interpreted as an expression "
+				    "(that may be useful for example when debugging variables values)."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 1, 1.2, "XCoordinateText", false, 0));
 		label_1->setBackground(Qt::white);
@@ -1226,7 +1226,7 @@ public:
 		setFriendlyName(QObject::tr("Remove File"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Removes a file. File path may be absolute or relative to a directory "
-		                           "containing TRIK Studio executable."));
+					   "containing TRIK Studio executable."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.66, 1.2, "File", false, 0));
 		label_1->setBackground(Qt::white);
@@ -1317,8 +1317,8 @@ public:
 		setFriendlyName(QObject::tr("Say"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Synthesizes the given phrase and plays it on the robot. If 'Evaluate' "
-		                           "property is set to true then the value of 'Text' property is interpreted "
-		                           "as a formula, otherwise it is interpreted as plain string."));
+					   "property is set to true then the value of 'Text' property is interpreted "
+					   "as a formula, otherwise it is interpreted as plain string."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.7, -0.7, "Text", false, 0));
 		label_1->setBackground(Qt::white);
@@ -1774,8 +1774,8 @@ public:
 		setFriendlyName(QObject::tr("System Call"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Invokes bash script-style command on the robot. If 'Evaluate' property is "
-		                           "set to true then the value of 'Command' property is interpreted as a "
-		                           "formula, otherwise it is interpreted as plain string."));
+					   "set to true then the value of 'Command' property is interpreted as a "
+					   "formula, otherwise it is interpreted as plain string."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, 1.2, "Command", false, 0));
 		label_1->setBackground(Qt::white);
@@ -1829,8 +1829,8 @@ public:
 		setFriendlyName(QObject::tr("Angular Servo"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Manages angular servomotor. Sets up rotation angle on the given port in "
-		                           "degrees. Values from 0 to 90 are correspond to a clockwise rotation and "
-		                           "values from -90 to 0 correspond to counterclockwise rotation."));
+					   "degrees. Values from 0 to 90 are correspond to a clockwise rotation and "
+					   "values from -90 to 0 correspond to counterclockwise rotation."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.5, -0.7, "Ports", false, 0));
 		label_1->setBackground(Qt::white);
@@ -1945,7 +1945,7 @@ public:
 		setFriendlyName(QObject::tr("Wait for Encoder"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Waits till the tacho limit of the motor on the given port will reach the "
-		                           "value of the 'Tacho Limit' parameter."));
+					   "value of the 'Tacho Limit' parameter."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -2113,9 +2113,9 @@ public:
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr(
 			"Enables motors on the given ports in reverse mode with the given power. Ports are specified "
-		        "in accordance with TRIK controller notations (for example M1, E2) and divided by commas. The "
-		        "power is specified in percents with the number from -100 to 100, if negative number is "
-		        "specified then the motor is enabled in the usual mode."));
+			"in accordance with TRIK controller notations (for example M1, E2) and divided by commas. The "
+			"power is specified in percents with the number from -100 to 100, if negative number is "
+			"specified then the motor is enabled in the usual mode."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.5, -0.7, "Ports", false, 0));
 		label_1->setBackground(Qt::white);
@@ -2179,9 +2179,9 @@ public:
 		setDiagram("RobotsDiagram");
 		setDescription(
 			QObject::tr("Enables motors on the given ports with the given power. Ports are specified in "
-		                    "accordance with TRIK controller notations (for example M1, E2) and divided by "
-		                    "commas. The power is specified in percents with the number from -100 to 100, if "
-		                    "negative number is specified then the motor is enabled in the reverse mode."));
+				    "accordance with TRIK controller notations (for example M1, E2) and divided by "
+				    "commas. The power is specified in percents with the number from -100 to 100, if "
+				    "negative number is specified then the motor is enabled in the reverse mode."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.5, -0.7, "Ports", false, 0));
 		label_1->setBackground(Qt::white);
@@ -2428,7 +2428,7 @@ public:
 		setFriendlyName(QObject::tr("Wait for Encoder"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Waits till the tacho limit of the motor on the given port will reach the "
-		                           "value of the 'Tacho Limit' parameter."));
+					   "value of the 'Tacho Limit' parameter."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -2503,7 +2503,7 @@ public:
 		setFriendlyName(QObject::tr("Wait for Gyroscope"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Waits till the value returned by the gyroscope on the given port will be "
-		                           "greater or less than the given in the 'Degrees' parameter value."));
+					   "greater or less than the given in the 'Degrees' parameter value."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 1.1, 1.2, "Degrees", false, 0));
 		label_1->setBackground(Qt::white);
@@ -2567,10 +2567,10 @@ public:
 		setDiagram("RobotsDiagram");
 		setDescription(
 			QObject::tr("Waits till the value returned by the infrared sensor on the given port will be "
-		                    "greater or less than the given in the 'Distance' parameter value. By default on "
-		                    "ports A1 and A2 the distance is specified in centimeters (from 0 to 100). It is "
-		                    "not recommended to plug IR sensor into other ports because its raw value will be "
-		                    "processed by software on robot with expectation of another sensor type."));
+				    "greater or less than the given in the 'Distance' parameter value. By default on "
+				    "ports A1 and A2 the distance is specified in centimeters (from 0 to 100). It is "
+				    "not recommended to plug IR sensor into other ports because its raw value will be "
+				    "processed by software on robot with expectation of another sensor type."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -2646,7 +2646,7 @@ public:
 		setDiagram("RobotsDiagram");
 		setDescription(
 			QObject::tr("Waits till the value returned by the light sensor on the given port will be "
-		                    "greater or less than the given in the 'Percents' parameter value (0 to 100)."));
+				    "greater or less than the given in the 'Percents' parameter value (0 to 100)."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -2728,8 +2728,8 @@ public:
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr(
 			"Stores a message from another robot into a given variable. When no incoming messages are "
-		        "present at the moment, a robot will wait for incoming message if 'Synchronized' property is "
-		        "true, and empty string will be assigned to a variable otherwise."));
+			"present at the moment, a robot will wait for incoming message if 'Synchronized' property is "
+			"true, and empty string will be assigned to a variable otherwise."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 1, 1.2, "Variable", false, 0));
 		label_1->setBackground(Qt::white);
@@ -2840,8 +2840,8 @@ public:
 		setFriendlyName(QObject::tr("Wait for Ultrasonic Distance"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Waits till the value returned by the ultrasonic sensor on the given port "
-		                           "will be greater or less than the given in the 'Distance' parameter value "
-		                           "(the distance is specified in centimeters, from 0 to 300)."));
+					   "will be greater or less than the given in the 'Distance' parameter value "
+					   "(the distance is specified in centimeters, from 0 to 300)."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -2914,7 +2914,7 @@ public:
 		setFriendlyName(QObject::tr("Wait for Touch Sensor"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Waits till the touch sensor is pressed. The only parameter is a sensor`s "
-		                           "port number (1, 2, 3 or 4)."));
+					   "port number (1, 2, 3 or 4)."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -2967,7 +2967,7 @@ public:
 		setFriendlyName(QObject::tr("Wait Gamepad Button"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Waits for Android gamepad 'magic button' press. Buttons are identified by "
-		                           "numbers from 1 to 5 (from left to right)"));
+					   "numbers from 1 to 5 (from left to right)"));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, -0.7, 1.2, QObject::tr("Wait gamepad button"), 0));
 		label_1->setBackground(Qt::white);
@@ -3123,7 +3123,7 @@ public:
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr(
 			"Waits till the value returned by gamepad wheel be greater or less than the given in the "
-		        "'Angle' parameter value. Angle is measured from -100 (max left) to 100 (max right)."));
+			"'Angle' parameter value. Angle is measured from -100 (max left) to 100 (max right)."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, -1.4, -0.7, QObject::tr("Wait for Gamepad Wheel"), 0));
 		label_1->setBackground(Qt::transparent);
@@ -3251,7 +3251,7 @@ public:
 		setFriendlyName(QObject::tr("Write To File"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Writes a given message to a file. File path may be absolute or relative to "
-		                           "a directory containing TRIK Studio executable."));
+					   "a directory containing TRIK Studio executable."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.66, 1.2, "File", false, 0));
 		label_1->setBackground(Qt::white);

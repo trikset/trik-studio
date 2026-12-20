@@ -356,7 +356,7 @@ void EdgeType::generateEdgeStyle(const QString &styleString, OutFile &out)
 	if (style == "empty_rhomb" || style == "filled_rhomb") {
 		out() << "\t\t\tstatic const QPointF points[] = {\n"
 			 "\t\t\t\tQPointF(0,0),\n\t\t\t\tQPointF(-5,10),\n\t\t\t\tQPointF(0,20),\n\t\t\t\tQPointF(5,10)"
-		         "\n\t\t\t"
+			 "\n\t\t\t"
 			 "};\n"
 			 "\t\t\tpainter->drawPolygon(points, 4);\n";
 	}

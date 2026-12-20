@@ -209,7 +209,7 @@ void TrikQtsGeneratorPluginBase::uploadProgram()
 			} else {
 				mMainWindowInterface->errorReporter()->addError(
 					tr("There are no files to upload. You must open or generate at least one *.js "
-				           "or *.py file."));
+					   "or *.py file."));
 			}
 		}
 	} else {

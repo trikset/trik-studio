@@ -54,9 +54,9 @@ bool NxtUsbDriverInstaller::installUsbDriver()
 		Q_EMIT errorOccured(
 			tr("Driver for NXT is not installed. An attempt to attach TRIK Studio "
 			   "driver also failed (probably NXT tools package was not installer). No panic! Driver can "
-		           "still be "
+			   "still be "
 			   "installed manually, see documentation, chapter \"Installing NXT driver manually.\". Also "
-		           "TRIK Studio "
+			   "TRIK Studio "
 			   "supports <a href='%1'>Lego Fantom driver</a>, you can just download and install it."));
 		Q_EMIT installationFinished(false);
 		return false;
@@ -94,9 +94,9 @@ bool NxtUsbDriverInstaller::installUsbDriver()
 			Q_EMIT errorOccured(
 				tr("An attempt to attach TRIK Studio driver failed. No panic! Driver can be still "
 				   "installed manually, see documentation, chapter \"Installing NXT driver "
-			           "manually.\". Also "
+				   "manually.\". Also "
 				   "TRIK Studio supports <a href='%1'>Lego Fantom driver</a>, you can just download "
-			           "and install it.")
+				   "and install it.")
 					.arg(qReal::SettingsManager::value("fantomDownloadLink").toString()));
 		}
 

@@ -62,11 +62,10 @@ UiManager::UiManager(QAction &debugModeAction, QAction &editModeAction, qReal::g
 		&UiManager::switchToDebuggerMode);
 	connect(&kitPluginEvents, &kitBase::EventsForKitPluginInterface::interpretationStarted, mRobotConsole,
 		&qReal::ui::ConsoleDock::clear);
-	connect(&kitPluginEvents, &kitBase::EventsForKitPluginInterface::robotModelChanged, this,
-		[=]() {
-			saveDocks();
-			QTimer::singleShot(0, this, &UiManager::reloadDocksSavingToolbarsAndErrors);
-		});
+	connect(&kitPluginEvents, &kitBase::EventsForKitPluginInterface::robotModelChanged, this, [=]() {
+		saveDocks();
+		QTimer::singleShot(0, this, &UiManager::reloadDocksSavingToolbarsAndErrors);
+	});
 	connect(&robotModelManager, &kitBase::robotModel::RobotModelManagerInterface::robotModelChanged, this,
 		&UiManager::onRobotModelChanged);
 	connect(&debugModeAction, &QAction::triggered, this, &UiManager::switchToDebuggerMode);

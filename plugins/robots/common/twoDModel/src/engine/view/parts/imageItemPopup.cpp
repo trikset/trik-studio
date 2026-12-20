@@ -56,7 +56,7 @@ void ImageItemPopup::updateMemorizationToolTip()
 		mMemorizationPicker->isChecked()
 			? tr("Image will be packed into save file. Warning: this will increase save file size.")
 			: tr("Image will not be packed into a save file. Warning: if will use save file on other "
-	                     "machine or "
+			     "machine or "
 			     "rename file this image will disappear from 2D model."));
 }
 

@@ -94,22 +94,20 @@ void Shell::initVideoStreaming(int qual, bool grayscale, bool detached, const QS
 {
 	const auto &pathToCommand = ":/trikQts/templates/videosensors/initVideoStreaming.t";
 	const auto &directCommand = utils::InFile::readAll(pathToCommand)
-			.replace("@@DETACHED@@", QString(detached))
-			.replace("@@QUALITY@@", QString(qual))
-			.replace("@@GRAYSCALED@@", QString(grayscale))
-			.replace("@@PORT@@", "\"" + port + "\"")
-			+ ";script.run()";
+	                                    .replace("@@DETACHED@@", QString(detached))
+	                                    .replace("@@QUALITY@@", QString(qual))
+	                                    .replace("@@GRAYSCALED@@", QString(grayscale))
+	                                    .replace("@@PORT@@", "\"" + port + "\"")
+	                            + ";script.run()";
 
 	mRobotCommunicator.runDirectCommand(directCommand);
 }
 
-
 void Shell::stopVideoStreaming(const QString &port)
 {
 	const auto &pathToCommand = ":/trikQts/templates/videosensors/stopVideoStreaming.t";
-	const auto &directCommand = utils::InFile::readAll(pathToCommand)
-			.replace("@@PORT@@", "\"" + port + "\"")
-			+ ";script.run()";
+	const auto &directCommand =
+		utils::InFile::readAll(pathToCommand).replace("@@PORT@@", "\"" + port + "\"") + ";script.run()";
 
 	mRobotCommunicator.runDirectCommand(directCommand);
 }

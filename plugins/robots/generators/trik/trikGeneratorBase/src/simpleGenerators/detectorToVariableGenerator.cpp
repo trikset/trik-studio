@@ -27,8 +27,8 @@ DetectorToVariableGenerator::DetectorToVariableGenerator(const qrRepo::RepoApi &
 {
 	const auto &variable = repo.property(id, "Variable").toString();
 	const auto &videoPort = utils::StringUtils::dequote(repo.property(id, "VideoPort").toString());
-	const QString readExpression = readTemplate("videosensors/LineSensor.t")
-			.replace("@@PORT@@", utils::StringUtils::wrap(videoPort));
+	const QString readExpression =
+		readTemplate("videosensors/LineSensor.t").replace("@@PORT@@", utils::StringUtils::wrap(videoPort));
 
 	// For more comprehensible error reporting we pass an empty string if there is empty property
 	// in a repository, otherwise parser will be complaining about "= brick.lineSensor...",

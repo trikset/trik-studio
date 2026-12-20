@@ -26,8 +26,8 @@ public:
 		setFriendlyName(QObject::tr("Beep"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Plays on the robot a sound with the fixed frequency. There are two "
-		                           "parameters. The first one is a loudness of the sound, the second means if "
-		                           "program should wait for sound completion or go to next block right away."));
+					   "parameters. The first one is a loudness of the sound, the second means if "
+					   "program should wait for sound completion or go to next block right away."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 1.2, -0.7, "Volume", false, 0));
 		label_1->setBackground(Qt::white);
@@ -97,7 +97,7 @@ public:
 		setFriendlyName(QObject::tr("Calibrate Black"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Calibrates the black threshold for each sensor in the array. Place the "
-		                           "array over the black surface with all sensors on the black area."));
+					   "array over the black surface with all sensors on the black area."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -200,7 +200,7 @@ public:
 		setFriendlyName(QObject::tr("Calibrate PID"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Sets set point, P, I, D value of PID control and P factor, I factor, D "
-		                           "factor for P, I, D value of PID control."));
+					   "factor for P, I, D value of PID control."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -320,7 +320,7 @@ public:
 		setFriendlyName(QObject::tr("Calibrate White"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Calibrates the white threshold for each sensor in the array. Place the "
-		                           "array over the white surface with all sensors on the white area."));
+					   "array over the white surface with all sensors on the white area."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -651,7 +651,7 @@ public:
 		setDiagram("RobotsDiagram");
 		setDescription(
 			QObject::tr("Draws a rectangle on the robot screen. The parameters specify the coordinates of "
-		                    "top-left corner, the width and the height of the rectangle."));
+				    "top-left corner, the width and the height of the rectangle."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 1, 1.2, "XCoordinateRect", false, 0));
 		label_1->setBackground(Qt::white);
@@ -786,9 +786,9 @@ public:
 		setFriendlyName(QObject::tr("Motors Backward"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Enables motors on the given ports in reverse mode with the given power. "
-		                           "Ports are specified with A, B or C letters divided by commas. The power is "
-		                           "specified in percents with the number from -100 to 100, if negative number "
-		                           "is specified then the motor is enabled in the usual mode."));
+					   "Ports are specified with A, B or C letters divided by commas. The power is "
+					   "specified in percents with the number from -100 to 100, if negative number "
+					   "is specified then the motor is enabled in the usual mode."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.5, -0.7, "Ports", false, 0));
 		label_1->setBackground(Qt::white);
@@ -851,8 +851,8 @@ public:
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr(
 			"Enables motors on the given ports with the given power. Ports are specified with A, B or C "
-		        "letters divided by commas. The power is specified in percents with the number from -100 to "
-		        "100, if negative number is specified then the motor is enabled in the reverse mode."));
+			"letters divided by commas. The power is specified in percents with the number from -100 to "
+			"100, if negative number is specified then the motor is enabled in the reverse mode."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.5, -0.7, "Ports", false, 0));
 		label_1->setBackground(Qt::white);
@@ -1025,7 +1025,7 @@ public:
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr(
 			"Plays on the robot a sound with the given frequency and duration. This block is similar to "
-		        "the 'Beep' block wuth the only difference that here you can specify sound parameters."));
+			"the 'Beep' block wuth the only difference that here you can specify sound parameters."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 1, -0.7, "Frequency", false, 0));
 		label_1->setBackground(Qt::white);
@@ -1111,7 +1111,7 @@ public:
 		setFriendlyName(QObject::tr("Read Sensor to Array"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Read the values from the Line Leader.  Amount of light or dark each sensor "
-		                           "sees.  Typically between 0-20.  0=black, 100=white."));
+					   "sees.  Typically between 0-20.  0=black, 100=white."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -1174,9 +1174,9 @@ public:
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr(
 			"Read the Weighted Average value from the sensor.  This value is calculated internally by the "
-		        "sensor where each of the eight sensors is either triggered or not and multiplied by a factor "
-		        "to help determine if the line is left, right or on center of the line (according to the set "
-		        "point). EXPECTED VALUES: 0-80 (-1=ERROR)"));
+			"sensor where each of the eight sensors is either triggered or not and multiplied by a factor "
+			"to help determine if the line is left, right or on center of the line (according to the set "
+			"point). EXPECTED VALUES: 0-80 (-1=ERROR)"));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -1317,8 +1317,8 @@ public:
 		setFriendlyName(QObject::tr("Read Steering to Variable"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Read the Steering value from the sensor.  This value is calculated "
-		                           "internally and can directly be used to set turning values for the robot's "
-		                           "motors. EXPECTED VALUES: -100 to 100 (-101=ERROR)"));
+					   "internally and can directly be used to set turning values for the robot's "
+					   "motors. EXPECTED VALUES: -100 to 100 (-101=ERROR)"));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -1380,7 +1380,7 @@ public:
 		setFriendlyName(QObject::tr("Send Mail"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Sends mail (message) to another robot. If Receiver name left empty, "
-		                           "message will be sent to all connected robots"));
+					   "message will be sent to all connected robots"));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.9, 1.2, "MsgType", false, 0));
 		label_1->setBackground(Qt::white);
@@ -1554,8 +1554,8 @@ public:
 		setDiagram("RobotsDiagram");
 		setDescription(
 			QObject::tr("Starts compass calibration under program control. To calibrate, robot needs to "
-		                    "spin >=540 clockwise and counterclockwise with minimum 20 seconds duration for "
-		                    "each direction. Atfer robot rotation add Stop Compass Сalibration block."));
+				    "spin >=540 clockwise and counterclockwise with minimum 20 seconds duration for "
+				    "each direction. Atfer robot rotation add Stop Compass Сalibration block."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -1607,7 +1607,7 @@ public:
 		setFriendlyName(QObject::tr("Stop Compass Calibration"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Ends compass calibration process. Stores result of calibration into the "
-		                           "given variable. Not zero means success."));
+					   "given variable. Not zero means success."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -1782,8 +1782,8 @@ public:
 		setFriendlyName(QObject::tr("Wait for Color Intensity"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Waits till the value returned by the color sensor on the given port will "
-		                           "be greater or less than the given in the 'Intensity' parameter value (the "
-		                           "intensity is specified in percents, 0 to 100)."));
+					   "be greater or less than the given in the 'Intensity' parameter value (the "
+					   "intensity is specified in percents, 0 to 100)."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -1873,7 +1873,7 @@ public:
 		setFriendlyName(QObject::tr("Wait for Encoder"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Waits till the tacho limit of the motor on the given port will reach the "
-		                           "value of the 'Tacho Limit' parameter."));
+					   "value of the 'Tacho Limit' parameter."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -1948,7 +1948,7 @@ public:
 		setFriendlyName(QObject::tr("Wait for Gyroscope"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Waits till the value returned by the gyroscope on the given port will be "
-		                           "greater or less than the given."));
+					   "greater or less than the given."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -2023,7 +2023,7 @@ public:
 		setDiagram("RobotsDiagram");
 		setDescription(
 			QObject::tr("Waits till the value returned by the light sensor on the given port will be "
-		                    "greater or less than the given in the 'Percents' parameter value (0 to 100)."));
+				    "greater or less than the given in the 'Percents' parameter value (0 to 100)."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -2104,8 +2104,8 @@ public:
 		setDiagram("RobotsDiagram");
 		setDescription(
 			QObject::tr("Stores a message from another robot (fom mailbox) into a given variable. When no "
-		                    "incoming messages are present at the moment, a robot will wait for incoming "
-		                    "message if 'Synchronized' property is true, and doing nothing otherwise."));
+				    "incoming messages are present at the moment, a robot will wait for incoming "
+				    "message if 'Synchronized' property is true, and doing nothing otherwise."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.9, 1.2, "MsgType", false, 0));
 		label_1->setBackground(Qt::white);
@@ -2189,8 +2189,8 @@ public:
 		setFriendlyName(QObject::tr("Wait for Range Sensor"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Waits till the value returned by the ultrasonic or infrared range sensor "
-		                           "on the given port will be greater or less than the given in the 'Distance' "
-		                           "parameter value (the distance is specified in centimeters, 0 to 255)."));
+					   "on the given port will be greater or less than the given in the 'Distance' "
+					   "parameter value (the distance is specified in centimeters, 0 to 255)."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -2266,7 +2266,7 @@ public:
 		setFriendlyName(QObject::tr("Wait for Sound Sensor"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Waits till the loudness obtained by the sound sensor on the given port "
-		                           "will be greater or less than the given value."));
+					   "will be greater or less than the given value."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);
@@ -2338,7 +2338,7 @@ public:
 		setFriendlyName(QObject::tr("Wait for Touch Sensor"));
 		setDiagram("RobotsDiagram");
 		setDescription(QObject::tr("Waits till the touch sensor is pressed. The only parameter is a sensor`s "
-		                           "port number (1, 2, 3 or 4)."));
+					   "port number (1, 2, 3 or 4)."));
 		QSharedPointer<qReal::LabelProperties> label_1(
 			new qReal::LabelProperties(1, 0.8, -0.7, "Port", false, 0));
 		label_1->setBackground(Qt::white);

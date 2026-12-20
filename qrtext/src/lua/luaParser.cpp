@@ -160,7 +160,7 @@ QSharedPointer<ParserInterface<LuaTokenTypes>> LuaParser::grammar()
 		const auto values = as<TemporaryList>(pair->right())->list();
 		if (variables.size() != values.size()) {
 			context().reportError(pair, QObject::tr("Number of variables in assignment shall be equal to "
-			                                        "the number of assigned values"));
+								"the number of assigned values"));
 
 			return wrap(new TemporaryErrorNode());
 		}

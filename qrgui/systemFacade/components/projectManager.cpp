@@ -134,7 +134,7 @@ bool ProjectManager::openProject(const QString &fileName)
 	if (!fileName.isEmpty() && mModels.repoControlApi().isSubprogramsSave(fileName)) {
 		showMessage(tr("Can`t open project file"),
 			tr("The selected file is a subprograms export, not a regular project save. "
-				"Use 'Subprograms -> Import from file' to import it."));
+			   "Use 'Subprograms -> Import from file' to import it."));
 		return false;
 	}
 

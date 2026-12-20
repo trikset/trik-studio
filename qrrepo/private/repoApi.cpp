@@ -437,8 +437,8 @@ bool RepoApi::isSubprogramsSave(const QString &fileName) const
 	try {
 		Serializer serializer(fileName);
 		serializer.decompressFile(fileName);
-		const QString rootPath = serializer.workingDirectory()
-				+ "/tree/logical/ROOT_ID/ROOT_ID/ROOT_ID/ROOT_ID";
+		const QString rootPath =
+			serializer.workingDirectory() + "/tree/logical/ROOT_ID/ROOT_ID/ROOT_ID/ROOT_ID";
 		return !QFile::exists(rootPath);
 	} catch (...) {
 		return false;

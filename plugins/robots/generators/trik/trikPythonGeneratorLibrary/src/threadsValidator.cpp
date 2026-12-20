@@ -274,7 +274,7 @@ void ThreadsValidator::visitForkFirstStage(const qReal::Id &id, QList<LinkInfo> 
 
 	if (!outgoingThreads.contains(mBlockThreads[id])) {
 		error(QObject::tr("Fork block must have a link marked with an id of a thread from which the fork is "
-		                  "called, "
+				  "called, "
 				  "'%1' in this case")
 				.arg(mBlockThreads[id]),
 			id);

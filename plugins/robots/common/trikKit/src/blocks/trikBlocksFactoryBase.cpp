@@ -101,8 +101,7 @@ qReal::interpretation::Block *TrikBlocksFactoryBase::produceBlock(const qReal::I
 		return new InitVideoStreamingBlock(mRobotModelManager->model());
 	} else if (elementMetatypeIs(element, "TrikStopVideoStreaming")) {
 		return new StopVideoStreamingBlock(mRobotModelManager->model());
-	}
-	else if (elementMetatypeIs(element, "TrikSendMessage")) {
+	} else if (elementMetatypeIs(element, "TrikSendMessage")) {
 		return new SendMessageBlock(mRobotModelManager->model());
 	} else if (elementMetatypeIs(element, "TrikWaitForMessage")) {
 		return new WaitForMessageBlock(mRobotModelManager->model());

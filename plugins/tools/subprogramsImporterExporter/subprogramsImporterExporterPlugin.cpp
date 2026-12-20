@@ -156,9 +156,9 @@ void SubprogramsImporterExporterPlugin::importToProject() const
 	}
 
 	if (!mRepo->isSubprogramsSave(fileName)) {
-		mMainWindowInterpretersInterface->errorReporter()->addError(
-			tr("The selected file is not a subprograms export file. Regular project saves cannot be imported"
-				" as subprograms."));
+		mMainWindowInterpretersInterface->errorReporter()->addError(tr(
+			"The selected file is not a subprograms export file. Regular project saves cannot be imported"
+			" as subprograms."));
 		return;
 	}
 
@@ -237,7 +237,8 @@ void SubprogramsImporterExporterPlugin::saveToCollectionTriggered() const
 				const qReal::Id &id = nameToId[it.key()];
 				qReal::IdList innerSPs = {id};
 				innerSubprograms(id, innerSPs);
-				toSave.insert(collectionDirectory.path() + QDir::separator() + it.key() + ".qrs", innerSPs);
+				toSave.insert(collectionDirectory.path() + QDir::separator() + it.key() + ".qrs",
+					innerSPs);
 			}
 		}
 

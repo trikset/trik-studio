@@ -304,7 +304,7 @@ void NxtFlashTool::readNxtCompileData()
 				if (PlatformInfo::osType() == "linux") {
 					error(tr("If you are using GNU/Linux visit "
 						 "https://help.trikset.com/nxt/run-upload-programs to get "
-					         "instructions"));
+						 "instructions"));
 				}
 			}
 		}

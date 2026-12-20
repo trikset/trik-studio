@@ -455,7 +455,7 @@ NonZoneNode *PioneerStateMachineGenerator::copySynchronousFragment(NonZoneNode *
 					mSemanticTreeManager->nonSyntheticRightSibling(asynchronousNode);
 				if (!asynchronousNodeTarget) {
 					reportError(tr("Generation internal error, asynchronous node does not have "
-					               "target node."));
+						       "target node."));
 					return nullptr;
 				}
 				auto gotoNode = produceGotoNode(asynchronousNodeTarget->id());

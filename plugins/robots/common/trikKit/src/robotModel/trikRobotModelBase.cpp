@@ -306,17 +306,14 @@ void TrikRobotModelBase::registerVideoDetectorAliases()
 {
 	const QStringList cameraNumbers = {"1", "2", "3"};
 	for (const QString &number : cameraNumbers) {
-		addAllowedConnection(
-			PortInfo("LineSensorVideo" + number + "Port", input, {}, "lineSensor" + number
-				, PortInfo::ReservedVariableType::vector),
+		addAllowedConnection(PortInfo("LineSensorVideo" + number + "Port", input, {}, "lineSensor" + number,
+					     PortInfo::ReservedVariableType::vector),
 			{lineSensorInfo()});
-		addAllowedConnection(
-			PortInfo("ColorSensorVideo" + number + "Port", input, {}, "colorSensor" + number
-				, PortInfo::ReservedVariableType::vector),
+		addAllowedConnection(PortInfo("ColorSensorVideo" + number + "Port", input, {}, "colorSensor" + number,
+					     PortInfo::ReservedVariableType::vector),
 			{colorSensorInfo()});
-		addAllowedConnection(
-			PortInfo("ObjectSensorVideo" + number + "Port", input, {}, "objectSensor" + number
-				, PortInfo::ReservedVariableType::vector),
+		addAllowedConnection(PortInfo("ObjectSensorVideo" + number + "Port", input, {}, "objectSensor" + number,
+					     PortInfo::ReservedVariableType::vector),
 			{objectSensorInfo()});
 	}
 }
