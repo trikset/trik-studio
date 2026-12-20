@@ -1225,6 +1225,11 @@ void TwoDModelWidget::updateGripperComboBox()
 
 	auto &robotModel = mSelectedRobotItem->robotModel();
 	auto const &info = robotModel.info();
+	if (!info.kitId().contains(QStringLiteral("trik"), Qt::CaseInsensitive)) {
+		mUi->detailsTab->setGripperSectionsVisible(false);
+		return;
+	}
+
 	auto const currentPort = robotModel.attachmentsConfiguration().portOfKind(ServoAttachmentKind::gripper);
 	auto *const comboBox = mUi->gripperComboBox;
 
