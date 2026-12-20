@@ -3,6 +3,16 @@ set -euo pipefail
 
 export QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-minimal}
 
+if [ "$(uname)" = "Linux" ] && [ -e /proc/sys/vm/mmap_rnd_bits ]; then
+	# ASan in older toolchains is incompatible with high-entropy ASLR on newer
+	# kernels and may crash randomly. Lower the entropy to the supported value.
+	if command -v sudo >/dev/null 2>&1; then
+		sudo sysctl vm.mmap_rnd_bits=28 || true
+	elif [ "$(id -u)" -eq 0 ]; then
+		sysctl vm.mmap_rnd_bits=28 || true
+	fi
+fi
+
 repo_root="$(realpath "$(dirname "${BASH_SOURCE[0]}")/../..")"
 cat "${repo_root}/qrgui/mainWindow/lsan.supp" \
 	"${repo_root}/plugins/robots/thirdparty/trikRuntime/trikRuntime/resources/lsan.supp" \
