@@ -384,8 +384,9 @@ trikControl::LedInterface *TrikBrick::led()
 	return mLed.data();
 }
 
-QVector<uint8_t> TrikBrick::getStillImage()
+QVector<uint8_t> TrikBrick::getStillImage(const QString &port)
 {
+	Q_UNUSED(port)
 	const bool webCamera = qReal::SettingsManager::value("TrikWebCameraReal").toBool();
 
 	if (webCamera) {
@@ -405,7 +406,7 @@ QVector<uint8_t> TrikBrick::getStillImage()
 		QVector<uint8_t> photo = mImitationCamera->getPhoto();
 		if (photo.isEmpty()) {
 			Q_EMIT error(tr("Cannot get a photo from folders/project (possibly because of wrong path/empty "
-			         "project)"));
+					"project)"));
 		}
 
 		return photo;

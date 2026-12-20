@@ -15,7 +15,7 @@
 #pragma once
 
 #include <trikControl/lineSensorInterface.h>
-#include <trikKit/robotModel/parts/trikLineSensor.h> // replace with forward declaration
+#include <trikKit/robotModel/parts/trikLineSensor.h>
 
 class TrikLineSensorAdapter : public trikControl::LineSensorInterface
 {
@@ -26,12 +26,13 @@ public:
 	TrikLineSensorAdapter(trik::robotModel::parts::TrikLineSensor *sensor);
 	Status status() const override;
 
+	QVector<int> getDetectParameters() const override;
+
 public Q_SLOTS:
 	void init(bool showOnDisplay) override;
 	void detect() override;
 	QVector<int> read() override;
-	void stop() override;
-	QVector<int> getDetectParameters() const override;
+	void stop(int flags) override;
 
 private:
 

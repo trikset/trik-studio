@@ -82,6 +82,15 @@ public Q_SLOTS:
 	void playTone(int, int msDuration) override;
 	void say(const QString &msg) override;
 	void stop() override;
+	void startVideoTranslation(const QString &port, const QVariant &params = QVariant()) override
+	{
+		Q_UNUSED(port)
+		Q_UNUSED(params)
+	}
+	void stopVideoTranslation(const QString &port) override
+	{
+		Q_UNUSED(port)
+	}
 	trikControl::MotorInterface *motor(const QString &port) override;
 	trikControl::MarkerInterface *marker() override;
 	trikControl::PwmCaptureInterface *pwmCapture(const QString &) override
@@ -131,7 +140,7 @@ public Q_SLOTS:
 		return nullptr;
 	}
 
-	QVector<uint8_t> getStillImage() override;
+	QVector<uint8_t> getStillImage(const QString &port) override;
 	trikControl::EventDeviceInterface *eventDevice(const QString &) override
 	{
 		return nullptr;

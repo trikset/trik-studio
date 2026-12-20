@@ -15,7 +15,7 @@
 #pragma once
 
 #include <trikControl/colorSensorInterface.h>
-#include <trikKit/robotModel/parts/trikColorSensor.h> // replace with forward declaration
+#include <trikKit/robotModel/parts/trikColorSensor.h>
 
 class TrikColorSensorAdapter : public trikControl::ColorSensorInterface
 {
@@ -28,7 +28,7 @@ public:
 public Q_SLOTS:
 	void init(bool showOnDisplay) override;
 	QVector<int> read(int m, int n) override;
-	void stop() override;
+	void stop(int flags) override;
 
 private:
 	trik::robotModel::parts::TrikColorSensor *mColorSensor;
