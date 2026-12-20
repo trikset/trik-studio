@@ -28,7 +28,7 @@ public:
 public Q_SLOTS:
 	void init(bool showOnDisplay) override;
 	QVector<int> read(int m, int n) override;
-	void stop() override;
+	void stop(int flags) override;
 
 private:
 	trik::robotModel::parts::TrikColorSensor *mColorSensor;

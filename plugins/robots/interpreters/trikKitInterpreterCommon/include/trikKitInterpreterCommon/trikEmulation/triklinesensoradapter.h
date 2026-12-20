@@ -30,7 +30,7 @@ public Q_SLOTS:
 	void init(bool showOnDisplay) override;
 	void detect() override;
 	QVector<int> read() override;
-	void stop() override;
+	void stop(int flags) override;
 	QVector<int> getDetectParameters() const override;
 
 private:

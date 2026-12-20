@@ -52,8 +52,9 @@ QVector<int> TrikLineSensorAdapter::read()
 	return mLineSensor->lastData(); // hopefully the same format
 }
 
-void TrikLineSensorAdapter::stop()
+void TrikLineSensorAdapter::stop(int flags)
 {
+	Q_UNUSED(flags)
 }
 
 QVector<int> TrikLineSensorAdapter::getDetectParameters() const

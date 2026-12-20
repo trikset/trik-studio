@@ -39,6 +39,7 @@ QVector<int> TrikColorSensorAdapter::read(int m, int n)
 	return mColorSensor->lastData(); // hopefully the same format
 }
 
-void TrikColorSensorAdapter::stop()
+void TrikColorSensorAdapter::stop(int flags)
 {
+	Q_UNUSED(flags)
 }
