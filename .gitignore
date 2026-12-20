@@ -22,10 +22,13 @@ Makefile*
 *.Release
 usabilityFiles/*
 **/.build/*
+/.tmp
+/.omo
 /build
 **/uic_wrapper.sh
 *.log
 *.time.txt
+/compile_commands.json
 # Generated editors
 #**/generated/elements.h
 #**/generated/pluginInterface.h

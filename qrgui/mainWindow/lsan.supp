@@ -22,3 +22,5 @@ leak:QFontconfigDatabase::populateFontDatabase()
 leak:kitBase::robotModel::DeviceInfo::property(QMetaObject const*, QString const&)
 #We still have problems with PythonQt
 leak:*/libpython3.*
+# Wayland protocol objects allocated by QtWaylandClient during display init
+leak:*/libwayland-client.so*
