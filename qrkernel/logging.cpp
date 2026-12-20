@@ -27,20 +27,14 @@ void Logger::addLogTarget(const QString &path, int maxSize, int maxOldLogsCount)
 
 void Logger::removeDefaultInitialLogTarget()
 {
-	QsLogging::Logger::instance().removeDestination(mDefaultInitialLoggerType);
+	QsLogging::Logger::instance().removeDestination(mDefaultInitialDestination);
 }
 
 Logger::Logger()
 {
-	auto dest = QsLogging::DestinationFactory::MakeDebugOutputDestination();
-	mDefaultInitialLoggerType = dest->type();
+	mDefaultInitialDestination = QsLogging::DestinationFactory::MakeDebugOutputDestination();
 	QsLogging::Logger::instance().setLoggingLevel(QsLogging::DebugLevel);
-	QsLogging::Logger::instance().addDestination(std::move(dest));
+	QsLogging::Logger::instance().addDestination(mDefaultInitialDestination);
 }
 
-Logger::~Logger()
-{
-#if defined(Q_OS_WIN)
-	QsLogging::Logger::instance().shutDownLoggerThread();
-#endif
-}
+Logger::~Logger() = default;
