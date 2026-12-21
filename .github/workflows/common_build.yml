@@ -73,13 +73,12 @@ jobs:
       os: macos-15
       build: true
       build_installer: true
-      qmake_extra: "CONFIG+=noPch CONFIG+=ccache CONFIG+=no-sanitizers CONFIG+=silent CONFIG+=warn_off"
+      qmake_extra: "CONFIG+=tests CONFIG+=noPch CONFIG+=ccache CONFIG+=no-sanitizers CONFIG+=silent CONFIG+=warn_off"
       trik_python3_version_minor: 11
-      tests: true
     secrets: inherit
 
   install-macos-installer:
-    needs: build-macos-installer   
+    needs: build-macos-installer
     uses: ./.github/workflows/installer.yml
     with:
       os: macos-15
@@ -117,7 +116,6 @@ jobs:
       build_installer: false
       trik_python3_version_minor: 12
       qmake_extra: "CONFIG+=tests CONFIG+=noPch CONFIG+=ccache CONFIG+=no-sanitizers"
-      tests: true
 
   build-rockylinux-distro-release-tests:
     needs: lint
@@ -132,8 +130,8 @@ jobs:
       shell: bash -l {0}
       trik_python3_version_minor: 11
 
-  # Use Python 3.11, as the Python 3.12 package in Rocky Linux AppStream x86_64 crashes 
-  # with a segmentation fault when restarting the interpreter during the import of asyncio 
+  # Use Python 3.11, as the Python 3.12 package in Rocky Linux AppStream x86_64 crashes
+  # with a segmentation fault when restarting the interpreter during the import of asyncio
   # (specifically when loading _ssl) in PythonQt::init().
   build-rockylinux-installer-release-tests:
     needs: lint
@@ -159,8 +157,7 @@ jobs:
       container_name: rockylinux:8
       build: true
       build_installer: true
-      tests: true
-      qmake_extra: "CONFIG+=noPch CONFIG+=ccache CONFIG+=no-sanitizers CONFIG+=warn_off"
+      qmake_extra: "CONFIG+=tests CONFIG+=noPch CONFIG+=ccache CONFIG+=no-sanitizers CONFIG+=warn_off"
       gcc_version: 13
       trik_qt_version: 5.15
       trik_python3_version_minor: 11
@@ -169,14 +166,14 @@ jobs:
     secrets: inherit
 
   install-ubuntu-installer:
-    needs: [build-rockylinux-installer]  
+    needs: [build-rockylinux-installer]
     uses: ./.github/workflows/installer.yml
     with:
       os: ubuntu-latest
       artifact_name: linux-installer
 
   install-rockylinux-installer:
-    needs: [build-rockylinux-installer]  
+    needs: [build-rockylinux-installer]
     uses: ./.github/workflows/installer.yml
     with:
       os: ubuntu-latest
@@ -184,7 +181,7 @@ jobs:
       artifact_name: linux-installer
 
   install-altlinux-installer:
-    needs: [build-rockylinux-installer]  
+    needs: [build-rockylinux-installer]
     uses: ./.github/workflows/installer.yml
     with:
       os: ubuntu-latest
@@ -200,7 +197,7 @@ jobs:
       artifact_name: linux-installer
 
   install-archlinux-installer:
-    needs: [build-rockylinux-installer]  
+    needs: [build-rockylinux-installer]
     uses: ./.github/workflows/installer.yml
     with:
       os: ubuntu-latest
