@@ -1,7 +1,11 @@
 #force as a shared library
 DEFINES += QSLOG_IS_SHARED_LIBRARY
 
-include(qslog/QsLogSharedLibrary.pro)
+CONFIG(future_build_without_runtime) {
+    include(qslog/QsLogSharedLibrary.pro)
+} else {
+    include($$PWD/../../plugins/robots/thirdparty/trikRuntime/trikRuntime/qslog/qslog/QsLogSharedLibrary.pro)
+}
 unset(VERSION)
 unset(DESTDIR)
 unset(MOC_DIR)
