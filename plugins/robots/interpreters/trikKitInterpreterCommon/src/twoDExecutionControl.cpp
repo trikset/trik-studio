@@ -16,6 +16,9 @@
 
 #include <QApplication>
 #include <QEventLoop>
+#include <QThread>
+#include <QtAlgorithms>
+#include <utility>
 
 #include <kitBase/robotModel/robotParts/random.h>
 #include <kitBase/robotModel/robotModelUtils.h>
@@ -29,6 +32,12 @@ TwoDExecutionControl::TwoDExecutionControl(trik::TrikBrick &brick,
 	, mTwoDRobotModel(model)
 {
 	qRegisterMetaType<QVector<int32_t>>("QVector<int32_t>");
+}
+
+TwoDExecutionControl::~TwoDExecutionControl()
+{
+	QMutexLocker locker(&mTimersMutex);
+	mTimers.clear();
 }
 
 void TwoDExecutionControl::notifyDisabled(const QString &methodName)
@@ -92,17 +101,40 @@ void TwoDExecutionControl::reset()
 {
 	mInEventDrivenMode = false;
 	Q_EMIT stopWaiting();
-	for (auto &&timer : mTimers) {
-		QMetaObject::invokeMethod(timer, &utils::AbstractTimer::stop, Qt::QueuedConnection);
-		timer->deleteLater();
+
+	QHash<QThread*, QList<utils::AbstractTimer*>> timers;
+	{
+		QMutexLocker locker(&mTimersMutex);
+		timers = std::move(mTimers);
 	}
-	mTimers.clear();
+
+	for (auto &list : timers) {
+		for (auto *timer : list) {
+			if (timer) {
+				QMetaObject::invokeMethod(timer, &utils::AbstractTimer::stop, Qt::QueuedConnection);
+				timer->deleteLater();
+			}
+		}
+	}
+}
+
+void TwoDExecutionControl::cleanupTimers()
+{
+	QList<utils::AbstractTimer*> timers;
+	{
+		QMutexLocker locker(&mTimersMutex);
+		timers = mTimers.take(QThread::currentThread());
+	}
+	qDeleteAll(timers);
 }
 
 utils::AbstractTimer *TwoDExecutionControl::timer(int milliseconds)
 {
 	auto result = mTwoDRobotModel->timeline().produceTimer();
-	mTimers.append(result);
+	{
+		QMutexLocker locker(&mTimersMutex);
+		mTimers[QThread::currentThread()].append(result);
+	}
 	result->setSingleShot(false);
 	result->start(milliseconds);
 	return result;
