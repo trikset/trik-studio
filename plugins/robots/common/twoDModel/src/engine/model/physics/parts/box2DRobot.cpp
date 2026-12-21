@@ -289,12 +289,20 @@ void Box2DRobot::reinitSensor(const twoDModel::view::SensorItem *sensor)
 
 	const QPointF sensorScenePos = mModel->robotsTransform().map(sensor->pos());
 	const qreal sensorRotation = mModel->rotation() + sensor->rotation();
-	QTransform centerRotation;
-	centerRotation.rotate(sensorRotation);
-	const QPointF worldCenter = sensorScenePos + centerRotation.map(localCenter);
-	const auto angle = mEngine->angleToBox2D(sensorRotation);
+	QPointF worldCenter;
+	b2Rot bodyRotation;
+	if (sensor->isCircle()) {
+		// Legacy circular sensors (NXT/EV3 and unlisted types) keep the old placement.
+		worldCenter = sensorScenePos - localCenter;
+		bodyRotation = b2Body_GetRotation(mBodyId);
+	} else {
+		QTransform centerRotation;
+		centerRotation.rotate(sensorRotation);
+		worldCenter = sensorScenePos + centerRotation.map(localCenter);
+		bodyRotation = b2MakeRot(mEngine->angleToBox2D(sensorRotation));
+	}
 	const auto pos = mEngine->positionToBox2D(worldCenter);
-	b2Body_SetTransform(bodyId, pos, b2MakeRot(angle));
+	b2Body_SetTransform(bodyId, pos, bodyRotation);
 	connectSensor(*mSensors[sensor]);
 }
 
