@@ -208,6 +208,13 @@ QList<QPointF> TwoDRobotModelParameters::wheelsPosition() const
 	return list;
 }
 
+QSizeF TwoDRobotModelParameters::wheelSize() const
+{
+	const auto &defaultWheelSize = mRobotModel.wheelSize();
+	return {defaultWheelSize.width() * mWidth / mRobotModel.size().width(),
+		defaultWheelSize.height() * mHeight / mRobotModel.size().height()};
+}
+
 QPointF TwoDRobotModelParameters::rotationCenter() const
 {
 	const auto &wheelsPos = wheelsPosition();

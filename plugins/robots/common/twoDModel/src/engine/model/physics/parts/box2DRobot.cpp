@@ -287,23 +287,14 @@ void Box2DRobot::reinitSensor(const twoDModel::view::SensorItem *sensor)
 	QPolygonF collidingPolygon = sensor->collidingPolygon();
 	QPointF localCenter = collidingPolygon.boundingRect().center();
 
-	QPointF deltaToCenter = mModel->robotCenter() - mModel->position();
-	QPointF localPos = sensor->pos() - deltaToCenter;
-	QTransform transform;
-	QPointF dif = mModel->robotCenter();
-	transform.translate(-dif.x(), -dif.y());
-	transform.rotate(mModel->rotation());
-	localPos = transform.map(localPos);
-	transform.reset();
-	transform.translate(dif.x(), dif.y());
-	localPos = transform.map(localPos);
-
-	const auto pos = mEngine->positionToBox2D(localPos - localCenter + mModel->robotCenter());
-	// IMPORTANT: we connect every sensor with box2d circle item.
-	// So rotation of sensor doesn't matter, we set rotation corresponding to robot.
-	// if in future it will be changed, you'll see some strange behavior, because of joints. See connectSensor method.
-	auto angle = b2Body_GetRotation(mBodyId);
-	b2Body_SetTransform(bodyId, pos, angle);
+	const QPointF sensorScenePos = mModel->robotsTransform().map(sensor->pos());
+	const qreal sensorRotation = mModel->rotation() + sensor->rotation();
+	QTransform centerRotation;
+	centerRotation.rotate(sensorRotation);
+	const QPointF worldCenter = sensorScenePos + centerRotation.map(localCenter);
+	const auto angle = mEngine->angleToBox2D(sensorRotation);
+	const auto pos = mEngine->positionToBox2D(worldCenter);
+	b2Body_SetTransform(bodyId, pos, b2MakeRot(angle));
 	connectSensor(*mSensors[sensor]);
 }
 
@@ -420,7 +411,7 @@ void Box2DRobot::connectSensor(const Box2DItem &sensor)
 	jointDef.base.localFrameA.p = b2Body_GetLocalCenterOfMass(mBodyId);
 	jointDef.base.localFrameA.q = b2MakeRot(0.0f);
 	jointDef.base.localFrameB.p = b2Body_GetLocalPoint(sensor.getBodyId(), b2Body_GetWorldCenterOfMass(mBodyId));
-	jointDef.base.localFrameB.q = b2MakeRot(0.0f);
+	jointDef.base.localFrameB.q = b2InvMulRot(b2Body_GetRotation(sensor.getBodyId()), b2Body_GetRotation(mBodyId));
 	jointDef.linearDampingRatio = 1.0f;
 	jointDef.angularDampingRatio = 1.0f;
 	b2CreateWeldJoint(mWorldId, &jointDef);

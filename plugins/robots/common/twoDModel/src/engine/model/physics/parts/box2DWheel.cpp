@@ -24,14 +24,50 @@
 
 using namespace twoDModel::model::physics::parts;
 
+namespace {
+
+/// Capsule wheel footprint for kits whose wheel image is rounded (currently TRIK).
+/// This is an incremental per-kit change: other kits keep the legacy polygon below.
+void createCapsuleWheelShape(b2BodyId bodyId, const b2ShapeDef &fixtureDef, float wheelWidthM, float wheelHeightM)
+{
+	const auto radius = 0.5f * wheelHeightM;
+	const auto halfSegment = 0.5f * (wheelWidthM - wheelHeightM);
+
+	b2Capsule capsule {};
+	capsule.center1 = b2Vec2 {-halfSegment, 0.0f};
+	capsule.center2 = b2Vec2 {halfSegment, 0.0f};
+	capsule.radius = radius;
+	b2CreateCapsuleShape(bodyId, &fixtureDef, &capsule);
+}
+
+/// Legacy octagonal wheel footprint used by other robot models.
+void createPolygonWheelShape(b2BodyId bodyId, const b2ShapeDef &fixtureDef, float wheelWidthM, float wheelHeightM)
+{
+	const auto center = b2Vec2 {0.5f * wheelWidthM, 0.5f * wheelHeightM};
+	b2Vec2 vertices[8];
+	vertices[0] = b2Vec2 {0.2f * wheelWidthM, wheelHeightM} - center;
+	vertices[1] = b2Vec2 {0.8f * wheelWidthM, wheelHeightM} - center;
+	vertices[2] = b2Vec2 {wheelWidthM, 0.6f * wheelHeightM} - center;
+	vertices[3] = b2Vec2 {wheelWidthM, 0.4f * wheelHeightM} - center;
+	vertices[4] = b2Vec2 {0.8f * wheelWidthM, 0.0f} - center;
+	vertices[5] = b2Vec2 {0.2f * wheelWidthM, 0.0f} - center;
+	vertices[6] = b2Vec2 {0.0f, 0.4f * wheelHeightM} - center;
+	vertices[7] = b2Vec2 {0.0f, 0.6f * wheelHeightM} - center;
+
+	const auto &hull = b2ComputeHull(vertices, 8);
+	const auto &polygon = b2MakePolygon(&hull, 0.0f);
+	b2CreatePolygonShape(bodyId, &fixtureDef, &polygon);
+}
+
+}
+
 Box2DWheel::Box2DWheel(twoDModel::model::RobotModel *const robotModel, Box2DPhysicsEngine *engine, b2Vec2 positionBox2D,
 	b2Rot rotationBox2D, Box2DRobot &robot)
 	: mBodyId(b2_nullBodyId)
 	, mRobot(robot)
 	, mEngine(engine)
-	, mWheelHeightM(engine->pxToM(robotModel->parameters()->wheelDiameter() / 2))
-	, mWheelWidthM(engine->pxToM(robotModel->parameters()->wheelDiameter()))
-	, mPolygon(new b2Vec2[8])
+	, mWheelHeightM(engine->pxToM(robotModel->parameters()->wheelSize().height()))
+	, mWheelWidthM(engine->pxToM(robotModel->parameters()->wheelSize().width()))
 {
 	auto bodyDef = b2DefaultBodyDef();
 	bodyDef.type = b2_dynamicBody;
@@ -42,42 +78,21 @@ Box2DWheel::Box2DWheel(twoDModel::model::RobotModel *const robotModel, Box2DPhys
 	auto fixtureDef = b2DefaultShapeDef();
 	fixtureDef.material.restitution = static_cast<float>(robotModel->parameters()->wheelRestitution());
 	fixtureDef.material.friction = static_cast<float>(robotModel->parameters()->wheelFriction());
-	fixtureDef.density = static_cast<float>(
-		engine->computeDensity(QPolygonF(QRectF(0, 0, robotModel->parameters()->wheelDiameter() / 2,
-					       robotModel->parameters()->wheelDiameter())),
-			robotModel->parameters()->wheelMass()));
+	fixtureDef.density = static_cast<float>(robotModel->parameters()->wheelMass()) / (mWheelWidthM * mWheelHeightM);
 
-	const auto &center = b2Vec2 {0.5f * mWheelWidthM, 0.5f * mWheelHeightM};
-	mPolygon[0] = b2Vec2 {0.2f * mWheelWidthM, mWheelHeightM} - center;
-	mPolygon[1] = b2Vec2 {0.8f * mWheelWidthM, mWheelHeightM} - center;
-	mPolygon[2] = b2Vec2 {mWheelWidthM, 0.6f * mWheelHeightM} - center;
-	mPolygon[3] = b2Vec2 {mWheelWidthM, 0.4f * mWheelHeightM} - center;
-	mPolygon[4] = b2Vec2 {0.8f * mWheelWidthM, 0.0f} - center;
-	mPolygon[5] = b2Vec2 {0.2f * mWheelWidthM, 0.0f} - center;
-	mPolygon[6] = b2Vec2 {0.0f, 0.4f * mWheelHeightM} - center;
-	mPolygon[7] = b2Vec2 {0.0f, 0.6f * mWheelHeightM} - center;
+	if (robotModel->info().wheelIsCapsule()) {
+		createCapsuleWheelShape(mBodyId, fixtureDef, mWheelWidthM, mWheelHeightM);
+	} else {
+		createPolygonWheelShape(mBodyId, fixtureDef, mWheelWidthM, mWheelHeightM);
+	}
 
-	const auto &hull = b2ComputeHull(mPolygon, 8);
-	const auto &polygon = b2MakePolygon(&hull, 0.0f);
-	const auto &polygonShapeId = b2CreatePolygonShape(mBodyId, &fixtureDef, &polygon);
 	b2Body_SetUserData(mBodyId, this);
-
-	const auto &finalPolygon = b2Shape_GetPolygon(polygonShapeId);
-	for (int i = 0; i < finalPolygon.count; ++i) {
-		auto position = b2Body_GetPosition(mBodyId);
-		mDebuggingDrawPolygon.append(mEngine->positionToScene(finalPolygon.vertices[i] + position));
-	}
-
-	if (!mDebuggingDrawPolygon.isEmpty() && !mDebuggingDrawPolygon.isClosed()) {
-		mDebuggingDrawPolygon.append(mDebuggingDrawPolygon.first());
-	}
 }
 
 Box2DWheel::~Box2DWheel()
 {
 	b2DestroyBody(mBodyId);
 	mBodyId = b2_nullBodyId;
-	delete[] mPolygon;
 }
 
 b2BodyId Box2DWheel::getBodyId()

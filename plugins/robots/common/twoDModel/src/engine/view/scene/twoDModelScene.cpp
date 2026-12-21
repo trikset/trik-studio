@@ -1284,19 +1284,21 @@ void TwoDModelScene::reinitSensor(RobotItem *robotItem, const kitBase::robotMode
 		return;
 	}
 
-	SensorItem *sensor =
-		device.isA<kitBase::robotModel::robotParts::RangeSensor>()
-			? new RangeSensorItem(mModel.worldModel(), &mModel.coordinateMetricSystem(),
-				  robotModel.configuration(), port,
-				  robotModel.info().rangeSensorAngleAndDistance(device),
-				  robotModel.info().sensorImagePath(device), robotModel.info().sensorImageRect(device))
-		: device.isA<kitBase::robotModel::robotParts::LidarSensor>()
-			? new LidarSensorItem(mModel.worldModel(), &mModel.coordinateMetricSystem(),
-				  robotModel.configuration(), port,
-				  robotModel.info().rangeSensorAngleAndDistance(device),
-				  robotModel.info().sensorImagePath(device), robotModel.info().sensorImageRect(device))
-			: new SensorItem(&mModel.coordinateMetricSystem(), robotModel.configuration(), port,
-				  robotModel.info().sensorImagePath(device), robotModel.info().sensorImageRect(device));
+	SensorItem *sensor = device.isA<kitBase::robotModel::robotParts::RangeSensor>()
+	                             ? new RangeSensorItem(mModel.worldModel(), &mModel.coordinateMetricSystem(),
+					       robotModel.configuration(), port,
+					       robotModel.info().rangeSensorAngleAndDistance(device),
+					       robotModel.info().sensorImagePath(device),
+					       robotModel.info().sensorImageRect(device), &robotModel.info())
+	                     : device.isA<kitBase::robotModel::robotParts::LidarSensor>()
+	                             ? new LidarSensorItem(mModel.worldModel(), &mModel.coordinateMetricSystem(),
+					       robotModel.configuration(), port,
+					       robotModel.info().rangeSensorAngleAndDistance(device),
+					       robotModel.info().sensorImagePath(device),
+					       robotModel.info().sensorImageRect(device), &robotModel.info())
+	                             : new SensorItem(&mModel.coordinateMetricSystem(), robotModel.configuration(),
+					       port, robotModel.info().sensorImagePath(device),
+					       robotModel.info().sensorImageRect(device), &robotModel.info());
 
 	sensor->setEditable(!mSensorsReadOnly);
 	subscribeItem(sensor);

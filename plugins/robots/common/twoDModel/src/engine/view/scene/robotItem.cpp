@@ -81,7 +81,8 @@ RobotItem::RobotItem(graphicsUtils::AbstractCoordinateSystem *metricSystem, cons
 		const auto &device = it.value();
 
 		auto *sensorItem = new SensorItem(coordinateSystem(), robotModel.configuration(), port,
-			robotModel.info().sensorImagePath(device), robotModel.info().sensorImageRect(device));
+			robotModel.info().sensorImagePath(device), robotModel.info().sensorImageRect(device),
+			&robotModel.info());
 		addSensor(port, sensorItem);
 
 		const QPair<QPoint, qreal> configuration(robotModel.info().specialDeviceConfiguration(port));

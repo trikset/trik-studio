@@ -29,6 +29,10 @@
 #include "twoDModel/engine/model/image.h"
 
 namespace twoDModel {
+namespace robotModel {
+class TwoDRobotModel;
+}
+
 namespace view {
 
 class PortItem;
@@ -40,7 +44,8 @@ class SensorItem : public graphicsUtils::RotateItem, public items::SolidItem
 
 public:
 	SensorItem(graphicsUtils::AbstractCoordinateSystem *metricSystem, model::SensorsConfiguration &configuration,
-		const kitBase::robotModel::PortInfo &port, const QString &pathToImage, QRect imageRect);
+		const kitBase::robotModel::PortInfo &port, const QString &pathToImage, QRect imageRect,
+		const robotModel::TwoDRobotModel *robotModel = nullptr);
 
 	/// Draws selection rect around sensorBoundingBox
 	void drawItem(QPainter *painter, const QStyleOptionGraphicsItem *style, QWidget *widget) override;
@@ -74,6 +79,7 @@ protected:
 
 	model::SensorsConfiguration &mConfiguration;
 	const kitBase::robotModel::PortInfo mPort;
+	const robotModel::TwoDRobotModel *mRobotModel = nullptr; // Doesn't have ownership
 	graphicsUtils::PointImpl mPointImpl;
 
 	const QRectF mImageRect;

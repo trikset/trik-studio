@@ -40,6 +40,7 @@
 #include "twoDModel/robotModel/parts/lidar.h"
 
 #include "twoDModel/engine/twoDModelEngineInterface.h"
+#include "twoDModel/engine/model/constants.h"
 
 const int updateInterval = 20;
 
@@ -163,6 +164,16 @@ QSizeF TwoDRobotModel::size() const
 QPointF TwoDRobotModel::robotCenter() const
 {
 	return {size().width() / 2, size().height() / 2};
+}
+
+QSizeF TwoDRobotModel::wheelSize() const
+{
+	return {robotWheelDiameterInPx, robotWheelDiameterInPx / 2};
+}
+
+bool TwoDRobotModel::wheelIsCapsule() const
+{
+	return false;
 }
 
 QPointF TwoDRobotModel::rotationCenter() const

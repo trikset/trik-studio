@@ -118,6 +118,9 @@ public:
 	/// Get wheels positions.
 	QList<QPointF> wheelsPosition() const;
 
+	/// Get wheel footprint size in pixels.
+	QSizeF wheelSize() const;
+
 	/// Get robot rotation center.
 	QPointF rotationCenter() const;
 

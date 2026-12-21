@@ -43,8 +43,6 @@ public:
 	void stop();
 	b2BodyId getBodyId();
 
-	QPolygonF mDebuggingDrawPolygon;
-
 protected:
 	float prevSpeed = 0;
 
@@ -54,7 +52,6 @@ private:
 	twoDModel::model::physics::Box2DPhysicsEngine *mEngine; // Doesn't take ownership
 	const float mWheelHeightM;
 	const float mWheelWidthM;
-	b2Vec2 *mPolygon; // Takes ownership
 };
 
 }
