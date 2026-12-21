@@ -65,7 +65,6 @@ Box2DWheel::Box2DWheel(twoDModel::model::RobotModel *const robotModel, Box2DPhys
 	b2Rot rotationBox2D, Box2DRobot &robot)
 	: mBodyId(b2_nullBodyId)
 	, mRobot(robot)
-	, mEngine(engine)
 	, mWheelHeightM(engine->pxToM(robotModel->parameters()->wheelSize().height()))
 	, mWheelWidthM(engine->pxToM(robotModel->parameters()->wheelSize().width()))
 {

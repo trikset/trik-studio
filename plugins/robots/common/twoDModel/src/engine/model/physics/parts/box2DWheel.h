@@ -49,7 +49,6 @@ protected:
 private:
 	b2BodyId mBodyId;
 	Box2DRobot &mRobot;
-	twoDModel::model::physics::Box2DPhysicsEngine *mEngine; // Doesn't take ownership
 	const float mWheelHeightM;
 	const float mWheelWidthM;
 };
