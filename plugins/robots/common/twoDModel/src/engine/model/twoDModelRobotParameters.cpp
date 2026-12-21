@@ -50,7 +50,7 @@ void TwoDRobotModelParameters::reinit()
 }
 
 namespace {
-static bool valueChanged(const qreal defaultValue, const qreal actualValue)
+bool valueChanged(const qreal defaultValue, const qreal actualValue)
 {
 	constexpr auto precision = 1e-5;
 	return std::abs(defaultValue - actualValue) > precision;

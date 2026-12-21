@@ -166,12 +166,12 @@ QString TrikTwoDRobotModel::robotImage() const
 
 PortInfo TrikTwoDRobotModel::defaultLeftWheelPort() const
 {
-	return PortInfo(mLeftWheelPort, output);
+	return {mLeftWheelPort, output};
 }
 
 PortInfo TrikTwoDRobotModel::defaultRightWheelPort() const
 {
-	return PortInfo(mRightWheelPort, output);
+	return {mRightWheelPort, output};
 }
 
 twoDModel::engine::TwoDModelDisplayWidget *TrikTwoDRobotModel::displayWidget() const
@@ -183,14 +183,13 @@ QString TrikTwoDRobotModel::sensorImagePath(const DeviceInfo &deviceType) const
 {
 	if (deviceType.isA<kitBase::robotModel::robotParts::LightSensor>()) {
 		return ":icons/twoDColorEmpty.svg";
-	} else if (deviceType.isA<robotModel::parts::TrikInfraredSensor>()) {
+	} else if (deviceType.isA<robotModel::parts::TrikInfraredSensor>()
+		   || deviceType.isA<robotParts::LidarSensor>()) {
 		return ":icons/twoDIrRangeSensor.svg";
 	} else if (deviceType.isA<robotModel::parts::TrikSonarSensor>()) {
 		return ":icons/twoDUsRangeSensor.svg";
 	} else if (deviceType.isA<robotModel::parts::TrikVideoCamera>()) {
 		return ":icons/twoDVideoModule.svg";
-	} else if (deviceType.isA<robotParts::LidarSensor>()) {
-		return ":icons/twoDIrRangeSensor.svg";
 	}
 
 	return {};
@@ -208,14 +207,12 @@ QRect TrikTwoDRobotModel::sensorImageRect(const kitBase::robotModel::DeviceInfo 
 		return {-12, -5, 25, 10};
 	} else if (deviceType.isA<robotParts::LightSensor>()) {
 		return {-6, -6, 12, 12};
-	} else if (deviceType.isA<robotModel::parts::TrikInfraredSensor>()) {
-		return {-18, -18, 36, 36};
-	} else if (deviceType.isA<robotModel::parts::TrikSonarSensor>()) {
+	} else if (deviceType.isA<robotModel::parts::TrikInfraredSensor>()
+		   || deviceType.isA<robotModel::parts::TrikSonarSensor>()
+		   || deviceType.isA<robotParts::LidarSensor>()) {
 		return {-18, -18, 36, 36};
 	} else if (deviceType.isA<robotModel::parts::TrikVideoCamera>()) {
 		return {-9, -9, 18, 18};
-	} else if (deviceType.isA<robotParts::LidarSensor>()) {
-		return {-18, -18, 36, 36};
 	}
 
 	return {};

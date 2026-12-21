@@ -28,7 +28,7 @@ class LidarSensorItem : public RangeSensorItem
 public:
 	LidarSensorItem(const model::WorldModel &worldModel, graphicsUtils::AbstractCoordinateSystem *metricSystem,
 		model::SensorsConfiguration &configuration, const kitBase::robotModel::PortInfo &port,
-		QPair<qreal, int> physicalParams, const QString &pathToImage, QRect imageSize);
+		QPair<qreal, int> angleAndRange, const QString &pathToImage, QRect imageSize);
 
 protected:
 	QPainterPath scanningRegion() const override;
