@@ -32,7 +32,8 @@ class RangeSensorItem : public SensorItem
 public:
 	RangeSensorItem(const model::WorldModel &worldModel, graphicsUtils::AbstractCoordinateSystem *metricSystem,
 		model::SensorsConfiguration &configuration, const kitBase::robotModel::PortInfo &port,
-		QPair<qreal, int> angleAndRange, const QString &pathToImage, QRect imageSize);
+		QPair<qreal, int> angleAndRange, const QString &pathToImage, QRect imageSize,
+		const robotModel::TwoDRobotModel *robotModel = nullptr);
 
 	void drawItem(QPainter *painter, const QStyleOptionGraphicsItem *style, QWidget *widget) override;
 	void drawExtractionForItem(QPainter *painter) override;

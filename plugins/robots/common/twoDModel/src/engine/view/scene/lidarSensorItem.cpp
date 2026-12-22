@@ -19,8 +19,10 @@ using namespace kitBase::robotModel;
 
 LidarSensorItem::LidarSensorItem(const model::WorldModel &worldModel,
 	graphicsUtils::AbstractCoordinateSystem *metricSystem, model::SensorsConfiguration &configuration,
-	const PortInfo &port, QPair<qreal, int> angleAndRange, const QString &pathToImage, QRect imageSize)
-	: RangeSensorItem(worldModel, metricSystem, configuration, port, angleAndRange, pathToImage, imageSize)
+	const PortInfo &port, QPair<qreal, int> angleAndRange, const QString &pathToImage, QRect imageSize,
+	const robotModel::TwoDRobotModel *robotModel)
+	: RangeSensorItem(worldModel, metricSystem, configuration, port, angleAndRange, pathToImage, imageSize,
+		  robotModel)
 {
 }
 

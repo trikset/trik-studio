@@ -22,6 +22,7 @@
 #include <kitBase/robotModel/robotParts/lightSensor.h>
 #include <kitBase/robotModel/robotParts/lidarSensor.h>
 
+#include "twoDModel/robotModel/twoDRobotModel.h"
 #include "twoDModel/robotModel/parts/colorSensorFull.h"
 #include "twoDModel/robotModel/parts/colorSensorPassive.h"
 #include "twoDModel/robotModel/parts/colorSensorRed.h"
@@ -40,9 +41,11 @@ using namespace kitBase::robotModel;
 const int selectionDrift = 7;
 
 SensorItem::SensorItem(graphicsUtils::AbstractCoordinateSystem *metricSystem,
-	model::SensorsConfiguration &configuration, const PortInfo &port, const QString &pathToImage, QRect imageRect)
+	model::SensorsConfiguration &configuration, const PortInfo &port, const QString &pathToImage, QRect imageRect,
+	const robotModel::TwoDRobotModel *robotModel)
 	: mConfiguration(configuration)
 	, mPort(port)
+	, mRobotModel(robotModel)
 	, mImageRect(imageRect.isEmpty() ? this->calculateImageRect() : imageRect)
 	, mBoundingRect(mImageRect.adjusted(-selectionDrift, -selectionDrift, selectionDrift, selectionDrift))
 	, mImage(pathToImage.isEmpty() ? this->pathToImage() : pathToImage, true)
@@ -136,13 +139,13 @@ void SensorItem::deserialize(const QDomElement &element)
 
 QPolygonF SensorItem::collidingPolygon() const
 {
-	/// @todo: returning different polygons based on sensor type
-	return {QRectF(-7, -7, 15, 15)};
+	return mRobotModel ? mRobotModel->sensorCollidingPolygon(mConfiguration.type(mPort))
+	                   : QPolygonF(QRectF(-7, -7, 15, 15));
 }
 
 bool SensorItem::isCircle() const
 {
-	return true;
+	return !mRobotModel || mRobotModel->sensorIsCircle(mConfiguration.type(mPort));
 }
 
 twoDModel::items::SolidItem::BodyType SensorItem::bodyType() const

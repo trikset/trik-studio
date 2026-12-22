@@ -21,8 +21,9 @@ using namespace kitBase::robotModel;
 
 RangeSensorItem::RangeSensorItem(const model::WorldModel &worldModel,
 	graphicsUtils::AbstractCoordinateSystem *metricSystem, model::SensorsConfiguration &configuration,
-	const PortInfo &port, QPair<qreal, int> angleAndRange, const QString &pathToImage, QRect imageSize)
-	: SensorItem(metricSystem, configuration, port, pathToImage, imageSize)
+	const PortInfo &port, QPair<qreal, int> angleAndRange, const QString &pathToImage, QRect imageSize,
+	const robotModel::TwoDRobotModel *robotModel)
+	: SensorItem(metricSystem, configuration, port, pathToImage, imageSize, robotModel)
 	, mWorldModel(worldModel)
 	, mAngle(angleAndRange.first)
 	, mRange(angleAndRange.second)

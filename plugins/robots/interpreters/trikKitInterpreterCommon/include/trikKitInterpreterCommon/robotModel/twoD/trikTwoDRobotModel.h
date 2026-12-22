@@ -54,6 +54,9 @@ public:
 
 	QRect sensorImageRect(const kitBase::robotModel::DeviceInfo &deviceType) const override;
 
+	QPolygonF sensorCollidingPolygon(const kitBase::robotModel::DeviceInfo &deviceType) const override;
+	bool sensorIsCircle(const kitBase::robotModel::DeviceInfo &deviceType) const override;
+
 	QHash<kitBase::robotModel::PortInfo, kitBase::robotModel::DeviceInfo> specialDevices() const override;
 
 	QPair<QPoint, qreal> specialDeviceConfiguration(const kitBase::robotModel::PortInfo &port) const override;
@@ -63,6 +66,9 @@ public:
 	qreal friction() const override;
 	qreal onePercentAngularVelocity() const override;
 	QList<QPointF> wheelsPosition() const override;
+
+	QSizeF wheelSize() const override;
+	bool wheelIsCapsule() const override;
 	QPair<qreal, int> rangeSensorAngleAndDistance(const kitBase::robotModel::DeviceInfo &deviceType) const override;
 
 	void setWheelPorts(const QString &leftWheelPort, const QString &rightWheelPort);
