@@ -117,6 +117,28 @@ TEST_F(RobotModelServoTests, modelDeserializeLoadsAttachmentState)
 	EXPECT_EQ(mRobot->servoPower(port), 35);
 }
 
+TEST_F(RobotModelServoTests, modelDeserializeWithoutRobotClearsAttachments)
+{
+	const auto port = servoPort();
+	mRobot->attachmentsConfiguration().addAttachment(port, ServoAttachmentKind::gripper, QPointF(10, 20), 0);
+	ASSERT_FALSE(mRobot->attachmentsConfiguration().ports().isEmpty());
+	ASSERT_EQ(mRobot->servoPower(port), 50);
+
+	QDomDocument doc;
+	const auto xml = QStringLiteral(
+		"<root version=\"20251219\">"
+		"<settings realisticPhysics=\"false\" realisticSensors=\"false\" realisticMotors=\"false\"/>"
+		"<world/>"
+		"<robots/>"
+		"</root>");
+	ASSERT_TRUE(doc.setContent(xml));
+
+	mModel->deserialize(doc);
+
+	EXPECT_TRUE(mRobot->attachmentsConfiguration().ports().isEmpty());
+	EXPECT_EQ(mRobot->servoPower(port), 0);
+}
+
 TEST_F(RobotModelServoTests, deserializesAttachmentWithoutStateAndRangeToDefaults)
 {
 	const auto port = servoPort();
