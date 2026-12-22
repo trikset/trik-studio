@@ -39,7 +39,7 @@ class TWO_D_MODEL_EXPORT TwoDRobotModelParameters : public QObject
 	Q_PROPERTY(qreal wheelFriction READ wheelFriction WRITE setWheelFriction)
 	Q_PROPERTY(qreal wheelMass READ wheelMass WRITE setWheelMass)
 public:
-	TwoDRobotModelParameters(const twoDModel::robotModel::TwoDRobotModel &twoDRobotModel,
+	explicit TwoDRobotModelParameters(const twoDModel::robotModel::TwoDRobotModel &twoDRobotModel,
 		QObject *parent = nullptr);
 
 	/// A function required to set default parameters (from twoDModel::robotModel::TwoDRobotModel) that are read-only.
