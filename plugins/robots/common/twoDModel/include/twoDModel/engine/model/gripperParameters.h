@@ -52,7 +52,7 @@ struct GripperParameters {
 	/// Density of the jaw fixtures. The jaws are dynamic bodies, so this sets their mass.
 	qreal jawDensity = 0.3;
 	/// Number of rectangular slices used to approximate the claw band fixture.
-	int bandSlices = 8;
+	int bandSlices = 4;
 
 	/// Motor torque of each jaw joint (Box2D units). This is the clamping strength: the jaws press
 	/// the object with torque / lever arm, and the object is held by friction. Larger values hold

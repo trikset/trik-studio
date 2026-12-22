@@ -95,7 +95,7 @@ private:
 	ItemProperty<qreal> mJawFriction {"jawFriction", 4.0};
 	ItemProperty<qreal> mBaseDensity {"baseDensity", 1.0};
 	ItemProperty<qreal> mJawDensity {"jawDensity", 0.3};
-	ItemProperty<int> mJawBandSlices {"jawBandSlices", 8};
+	ItemProperty<int> mJawBandSlices {"jawBandSlices", 4};
 	ItemProperty<qreal> mMaxJawAngleDeg {"maxJawAngleDeg", 90.0};
 	ItemProperty<qreal> mJawMaxTorque {"jawMaxTorque", 16.0};
 	ItemProperty<qreal> mJawMaxMotorSpeed {"jawMaxMotorSpeed", 4.0};
