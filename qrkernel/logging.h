@@ -40,7 +40,7 @@ public:
 	~Logger();
 
 private:
-	QString mDefaultInitialLoggerType;
+	QsLogging::DestinationPtr mDefaultInitialDestination;
 };
 
 }

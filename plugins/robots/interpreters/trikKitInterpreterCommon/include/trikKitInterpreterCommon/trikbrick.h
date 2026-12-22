@@ -131,7 +131,7 @@ public Q_SLOTS:
 		return nullptr;
 	}
 
-	QVector<uint8_t> getStillImage() override;
+	QVector<uint8_t> getStillImage(const QString &port) override;
 	trikControl::EventDeviceInterface *eventDevice(const QString &) override
 	{
 		return nullptr;
@@ -139,6 +139,8 @@ public Q_SLOTS:
 	void stopEventDevice(const QString &) override
 	{
 	}
+	void startVideoTranslation(const QString &port, const QVariant &params) override;
+	void stopVideoTranslation(const QString &port) override;
 
 	/// some ScriptExecution control replacements. @todo: factor out in the separate class
 	QStringList readAll(const QString &path);
