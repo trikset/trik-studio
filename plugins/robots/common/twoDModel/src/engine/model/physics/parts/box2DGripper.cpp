@@ -21,6 +21,7 @@
 
 #include <QtCore/QPair>
 #include <QtCore/QPointF>
+#include <QtCore/QVarLengthArray>
 #include <QtCore/QtMath>
 #include <QtGui/QPolygonF>
 
@@ -98,11 +99,13 @@ void addPolygonFixture(const Box2DPhysicsEngine *engine, b2BodyId bodyId, const 
 
 /// Adds the convex jaw polygons (discs and band slices) as fixtures of @a jawId.
 void addJawFixtures(const Box2DPhysicsEngine *engine, b2BodyId jawId, bool mirrored, qreal density, qreal friction,
-	int bandSlices)
+	qreal tipFriction, int bandSlices)
 {
-	for (const QPolygonF &jawPolygon : twoDModel::model::gripperGeometry::jawPolygons(mirrored, bandSlices,
-		     twoDModel::model::gripperGeometry::jawDiscSides)) {
-		addPolygonFixture(engine, jawId, jawPolygon, density, friction);
+	const auto polygons = twoDModel::model::gripperGeometry::jawPolygons(mirrored, bandSlices,
+		twoDModel::model::gripperGeometry::jawDiscSides);
+	for (int i = 0; i < static_cast<int>(polygons.size()); ++i) {
+		const auto isTip = i == twoDModel::model::gripperGeometry::jawTipDiscIndex;
+		addPolygonFixture(engine, jawId, polygons[i], density, isTip ? tipFriction : friction);
 	}
 }
 
@@ -151,7 +154,7 @@ Box2DGripper::Box2DGripper(Box2DPhysicsEngine *engine, view::GripperItem *item, 
 		const b2BodyId jawId =
 			createGripperBody(engine, worldId, pivotToWorld(basePose, localPivot), basePose.second);
 		addJawFixtures(engine, jawId, mirrored, mParameters.jawDensity, mParameters.friction,
-			mParameters.bandSlices);
+			mParameters.tipFriction, mParameters.bandSlices);
 		return jawId;
 	};
 	mUpperJawId = createJaw(model::gripperGeometry::upperJawPivot, false);
@@ -188,6 +191,8 @@ void Box2DGripper::resetToPower(int power)
 {
 	const auto maxOpen = qDegreesToRadians(mParameters.maxAngleDeg);
 	mServoOpen = qBound(0.0, qDegreesToRadians(commandedAngleDegreesForPower(power)), maxOpen);
+	mPadOpen = mServoOpen;
+	setPadSpeed(0.0f);
 
 	if (b2Body_IsValid(mBaseId)) {
 		const auto baseAngle = b2Rot_GetAngle(b2Body_GetRotation(mBaseId));
@@ -288,6 +293,24 @@ void Box2DGripper::translate(b2Vec2 shift) const
 	}
 }
 
+void Box2DGripper::setPadSpeed(float speed)
+{
+	if (speed == mPadSpeed) {
+		return;
+	}
+	mPadSpeed = speed;
+	for (const auto jaw : {mUpperJawId, mLowerJawId}) {
+		QVarLengthArray<b2ShapeId> shapes(b2Body_GetShapeCount(jaw));
+		const auto count = b2Body_GetShapes(jaw, shapes.data(), shapes.size());
+		for (int i = 0; i < count; ++i) {
+			auto material = b2Shape_GetSurfaceMaterial(shapes[i]);
+			// Opposing contact normals need opposite tangent speeds to draw cargo towards the base.
+			material.tangentSpeed = B2_ID_EQUALS(jaw, mUpperJawId) ? speed : -speed;
+			b2Shape_SetSurfaceMaterial(shapes[i], material);
+		}
+	}
+}
+
 void Box2DGripper::prepareStep(qreal secondsInterval, int power)
 {
 	if (!b2Body_IsValid(mRobotBody)) {
@@ -312,8 +335,20 @@ void Box2DGripper::prepareStep(qreal secondsInterval, int power)
 		const auto maxDelta = maxMotorSpeed * secondsInterval;
 		const auto delta = qBound(-maxDelta, desiredOpen - mServoOpen, maxDelta);
 		mServoOpen = qBound(0.0, mServoOpen + delta, maxOpen);
+		// Model a short seating stroke through contact friction. Follow the unloaded servo response,
+		// not the stalled hinge error: a held object must not keep feeding inward under constant torque.
+		const auto previousPadOpen = mPadOpen;
+		mPadOpen += (mServoOpen - mPadOpen) * qMin(1.0, motorGain * secondsInterval);
+		if (qFuzzyIsNull(mPadOpen - mServoOpen)) {
+			mPadOpen = mServoOpen;
+		}
+		const auto closingTravel = delta <= 0 ? qMax(0.0, previousPadOpen - mPadOpen) : 0.0;
+		setPadSpeed(mEngine->pxToM(mParameters.padTravelPerRadian * closingTravel)
+			    / static_cast<float>(secondsInterval));
 	} else {
 		mServoOpen = desiredOpen;
+		mPadOpen = desiredOpen;
+		setPadSpeed(0.0f);
 	}
 
 	const auto driveJaw = [&](b2JointId joint, qreal targetAngleRad) {

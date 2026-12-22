@@ -76,9 +76,6 @@ constexpr QPointF tipCenter = geometry::millimetersToPixels(75.524437, 10.522243
 constexpr QPointF innerJoint = geometry::millimetersToPixels(13.069487, 9.229761);
 constexpr QPointF innerTip = geometry::millimetersToPixels(71.569760, 12.669457);
 
-/// Radius of the small filler discs that close the cusps where the band meets the root/tip circles.
-constexpr qreal jointFillMm = 1.0;
-
 }
 
 namespace detail {
@@ -94,12 +91,13 @@ QPointF maybeMirrored(QPointF point, bool mirrored)
 	return mirrored ? geometry::mirroredAcrossHorizontalAxis(point) : point;
 }
 
-/// Regular polygon with @a sides vertices, optionally mirrored across the horizontal axis.
-QPolygonF regularPolygon(QPointF center, qreal radius, int sides, bool mirrored)
+/// Regular polygon with @a sides vertices, rotated by @a phase and optionally mirrored across the
+/// horizontal axis.
+QPolygonF regularPolygon(QPointF center, qreal radius, int sides, bool mirrored, qreal phase = 0)
 {
 	QPolygonF polygon;
 	for (int i = 0; i < sides; ++i) {
-		const auto angle = 2 * mathUtils::pi * i / sides;
+		const auto angle = phase + 2 * mathUtils::pi * i / sides;
 		polygon << maybeMirrored(polarPoint(center, radius, angle), mirrored);
 	}
 	return polygon;
@@ -130,12 +128,12 @@ QPainterPath basePath()
 std::vector<QPolygonF> jawPolygons(bool mirrored, int bandSlices, int sides)
 {
 	std::vector<QPolygonF> polygons;
-	polygons.push_back(detail::regularPolygon(jaw::rootCenter, jaw::rRoot, sides, mirrored));
-	polygons.push_back(detail::regularPolygon(jaw::tipCenter, jaw::rTip, sides, mirrored));
-	polygons.push_back(detail::regularPolygon(jaw::innerJoint, geometry::millimetersToPixels(jaw::jointFillMm),
-		sides, mirrored));
-	polygons.push_back(detail::regularPolygon(jaw::innerTip, geometry::millimetersToPixels(jaw::jointFillMm), sides,
-		mirrored));
+	const auto rootPhase =
+		std::atan2(jaw::innerJoint.y() - jaw::rootCenter.y(), jaw::innerJoint.x() - jaw::rootCenter.x());
+	const auto tipPhase =
+		std::atan2(jaw::innerTip.y() - jaw::tipCenter.y(), jaw::innerTip.x() - jaw::tipCenter.x());
+	polygons.push_back(detail::regularPolygon(jaw::rootCenter, jaw::rRoot, sides, mirrored, rootPhase));
+	polygons.push_back(detail::regularPolygon(jaw::tipCenter, jaw::rTip, sides, mirrored, tipPhase));
 
 	const auto startAngle =
 		std::atan2(jaw::innerJoint.y() - jaw::clawCenter.y(), jaw::innerJoint.x() - jaw::clawCenter.x());

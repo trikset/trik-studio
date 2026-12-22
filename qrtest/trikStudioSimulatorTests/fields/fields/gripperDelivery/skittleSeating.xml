@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root version="20251219">
+    <world>
+        <skittles>
+            <skittle x="100" y="25" id="cargo" rotation="0" startRotation="0" markerX="100" markerY="25"/>
+        </skittles>
+        <regions>
+            <region id="seated" type="rectangle" x="90" y="22" width="6.5" height="6" visible="true"/>
+        </regions>
+        <robot position="0:0" direction="0"><startPosition x="25" y="25" direction="0"/></robot>
+    </world>
+    <robots>
+        <robot id="trikKitRobot" position="0:0" direction="0">
+            <sensors>
+                <sensor port="M1###output######" position="75:25" direction="0" type="kitBase::robotModel::robotParts::Motor"/>
+                <sensor port="M2###output######" position="75:25" direction="0" type="kitBase::robotModel::robotParts::Motor"/>
+            </sensors>
+            <attachments>
+                <attachment port="S1###output######" kind="gripper" position="75:25" direction="0" state="50"/>
+            </attachments>
+            <startPosition x="25" y="25" direction="0"/>
+            <wheels left="M1###output######" right="M2###output######"/>
+        </robot>
+    </robots>
+    <settings realisticPhysics="true" realisticSensors="false" realisticMotors="false"/>
+    <constraints>
+        <!-- Wheels are on M1/M2 so the solution's M3/M4 drive commands leave the robot at rest. -->
+        <timelimit value="1000"/>
+        <event id="seatsAtRest" settedUpInitially="true">
+            <conditions glue="and"><inside objectId="cargo" regionId="seated"/></conditions>
+            <trigger><success/></trigger>
+        </event>
+    </constraints>
+</root>

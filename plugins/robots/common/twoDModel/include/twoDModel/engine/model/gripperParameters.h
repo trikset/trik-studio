@@ -42,6 +42,9 @@ struct GripperParameters {
 	/// Contact friction of the gripper parts (base and jaws). Mixed with the other body's friction by
 	/// Box2D (sqrt(fA*fB)), exactly like every other object pair.
 	qreal friction = 4.0;
+	/// Contact friction of the jaw tip disc. Kept lower than the main claw so an object caught only by
+	/// the very edge slips more readily while the root and band still hold it strongly.
+	qreal tipFriction = 1.0;
 	/// Density of the base plate fixture. The base is a dynamic body welded to the robot, so this
 	/// contributes to the robot's mass/inertia. A heavier base absorbs more of the jaw reaction, at
 	/// the cost of shifting the robot's mass and inertia.
@@ -49,16 +52,19 @@ struct GripperParameters {
 	/// Density of the jaw fixtures. The jaws are dynamic bodies, so this sets their mass.
 	qreal jawDensity = 0.3;
 	/// Number of rectangular slices used to approximate the claw band fixture.
-	int bandSlices = 4;
+	int bandSlices = 8;
 
 	/// Motor torque of each jaw joint (Box2D units). This is the clamping strength: the jaws press
 	/// the object with torque / lever arm, and the object is held by friction. Larger values hold
 	/// stronger but transmit more reaction torque into the robot.
-	qreal maxJawTorque = 20.0;
+	qreal maxJawTorque = 16.0;
 	/// Maximal motor angular speed of the jaws (radians per second).
 	qreal maxJawMotorSpeed = 4.0;
 	/// Proportional gain that converts the remaining angle error into the commanded motor speed.
 	qreal jawMotorGain = 8.0;
+	/// Inward travel of the contact surface (scene pixels per radian of servo closing stroke). The
+	/// conveyor speed is derived from it only while the jaws close.
+	qreal padTravelPerRadian = 10.0;
 
 	/// Mount compliance of the weld that attaches the base to the robot. A soft mount absorbs part of
 	/// the jaw reaction instead of transmitting it into the robot. 0 Hz means a rigid mount (maximum

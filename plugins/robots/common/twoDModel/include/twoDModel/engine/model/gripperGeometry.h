@@ -36,13 +36,17 @@ constexpr QPointF lowerJawPivot = geometry::millimetersToPixels(14.88, 16.53);
 /// Number of vertices used to approximate a circular jaw disc. Box2D polygons allow at most 8 vertices.
 constexpr int jawDiscSides = 8;
 
+/// Index of the tip disc polygon in the vector returned by jawPolygons().
+constexpr int jawTipDiscIndex = 1;
+
 /// Base outer contour (pixels, origin at the base rotation center). Used as the item's selectable shape.
 QPainterPath basePath();
 
-/// Jaw shape as a set of convex polygons in the jaw's local pixels: the root disc, the tip disc, the
-/// cusp fillers and @a bandSlices quads along the claw band. Discs are approximated with @a sides-gons.
-/// Each polygon is convex, so a Box2D adapter can turn every one into a polygon fixture directly (with
-/// @a sides kept within Box2D's vertex limit); a scene can union them into a QPainterPath for hit-testing.
+/// Jaw shape as a set of convex polygons in the jaw's local pixels: the root disc, the tip disc and
+/// @a bandSlices quads along the claw band. Discs are approximated with @a sides-gons whose vertices at
+/// the band tangency points meet the band polygons exactly, so no filler discs are needed. Each polygon
+/// is convex, so a Box2D adapter can turn every one into a polygon fixture directly (with @a sides kept
+/// within Box2D's vertex limit); a scene can union them into a QPainterPath for hit-testing.
 std::vector<QPolygonF> jawPolygons(bool mirrored, int bandSlices, int sides);
 
 }

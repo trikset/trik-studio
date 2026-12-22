@@ -98,6 +98,13 @@ private:
 	/// target this single opening. It keeps moving even while the jaws are blocked, so closing resumes
 	/// automatically once the obstacle is gone.
 	qreal mServoOpen = 0;
+	/// Virtual pad opening: follows the unloaded servo target to measure the remaining seating stroke,
+	/// even when an object blocks the jaw hinge.
+	qreal mPadOpen = 0;
+	/// Current tangential speed of the virtual pad conveyor; zero when no seating stroke is active.
+	float mPadSpeed = 0;
+	/// Applies @a speed to the contact surfaces of both jaws, with opposite signs for their normals.
+	void setPadSpeed(float speed);
 
 	/// Jaw angles (degrees) computed by the last readback, to be pushed to the view item.
 	qreal mRenderUpperDeg = 0;
