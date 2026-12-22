@@ -233,15 +233,19 @@ void Model::deserialize(const QDomDocument &model)
 	mRobotModel->reinit();
 	mWorldModel.deserialize(world, blobsList.isEmpty() ? QDomElement() : blobsList.at(0).toElement());
 	const auto &robotsList = model.elementsByTagName("robots");
-	if (!mRobotModel || robotsList.isEmpty())
+	if (!mRobotModel) {
 		return;
-	for (QDomElement element = robotsList.at(0).firstChildElement("robot"); !element.isNull();
-		element = element.nextSiblingElement("robot")) {
-		if (mRobotModel->info().robotId() == element.toElement().attribute("id")) {
-			mRobotModel->deserialize(element);
-			return;
+	}
+	if (!robotsList.isEmpty()) {
+		for (QDomElement element = robotsList.at(0).firstChildElement("robot"); !element.isNull();
+			element = element.nextSiblingElement("robot")) {
+			if (mRobotModel->info().robotId() == element.toElement().attribute("id")) {
+				mRobotModel->deserialize(element);
+				return;
+			}
 		}
 	}
+	mRobotModel->attachmentsConfiguration().clear();
 }
 
 void Model::addRobotModel(robotModel::TwoDRobotModel &robotModel, QPointF pos)
