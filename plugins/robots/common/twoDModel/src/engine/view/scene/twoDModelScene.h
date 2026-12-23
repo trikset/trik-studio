@@ -16,6 +16,7 @@
 
 #include <QtWidgets/QGraphicsScene>
 #include <QtGui/QPainter>
+#include <QtGui/QPainterPath>
 
 #include <qrutils/graphicsUtils/abstractScene.h>
 #include <qrutils/graphicsUtils/gridDrawer.h>
@@ -89,6 +90,9 @@ public:
 	void setInteractivityFlags(kitBase::ReadOnlyFlags flags);
 
 	bool worldReadOnly() const;
+
+	/// Replaces the visual-only Box2D outlines, in scene coordinates. An empty path clears them.
+	void setPhysicsOutlines(const QPainterPath &outlines);
 public Q_SLOTS:
 	/// Sets a flag that next user mouse actions should draw a wall on the scene.
 	void addWall();
@@ -228,6 +232,8 @@ private:
 	void mouseMoveEvent(QGraphicsSceneMouseEvent *mouseEvent) override;
 
 	void drawBackground(QPainter *painter, const QRectF &rect) override;
+	void drawForeground(QPainter *painter, const QRectF &rect) override;
+	QPainterPath mPhysicsOutlines;
 	void keyPressEvent(QKeyEvent *event) override;
 
 	QPair<QStringList, QList<QPair<model::RobotModel *, kitBase::robotModel::PortInfo>>> parseItemsToID(

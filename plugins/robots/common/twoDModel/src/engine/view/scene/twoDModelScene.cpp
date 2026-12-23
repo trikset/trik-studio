@@ -898,6 +898,24 @@ void TwoDModelScene::keyPressEvent(QKeyEvent *event)
 	}
 }
 
+void TwoDModelScene::setPhysicsOutlines(const QPainterPath &outlines)
+{
+	mPhysicsOutlines = outlines;
+	update();
+}
+
+void TwoDModelScene::drawForeground(QPainter *painter, const QRectF &rect)
+{
+	AbstractScene::drawForeground(painter, rect);
+	if (!mPhysicsOutlines.isEmpty()) {
+		painter->save();
+		painter->setPen(Qt::red);
+		painter->setBrush(Qt::NoBrush);
+		painter->drawPath(mPhysicsOutlines);
+		painter->restore();
+	}
+}
+
 void TwoDModelScene::drawBackground(QPainter *painter, const QRectF &rect)
 {
 	if (SettingsManager::value("2dShowGrid").toBool()) {

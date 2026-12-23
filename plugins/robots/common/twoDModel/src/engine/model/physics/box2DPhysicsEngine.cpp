@@ -16,6 +16,9 @@
 #include <QtCore/QScopedValueRollback>
 #include <QtCore/QtGlobal>
 
+#include <QtGui/QPainterPath>
+#include <QtGui/QPainterPathStroker>
+
 #include <box2d/box2d.h>
 #include <qrkernel/settingsManager.h>
 #include <qrutils/graphicsUtils/abstractItem.h>
@@ -47,6 +50,8 @@ constexpr auto scaleFactor = 0.1f;
 
 Box2DPhysicsEngine::Box2DPhysicsEngine(const WorldModel &worldModel, const QList<RobotModel *> &robots)
 	: PhysicsEngineBase(worldModel, robots)
+	, mDebugPhysics(qEnvironmentVariableIntValue("TRIK_BOX2D_DEBUG") == 1
+			|| qReal::SettingsManager::value("2dDebugPhysics", false).toBool())
 	, mPixelsInCm(scaleFactor * worldModel.pixelsInCm())
 	, mPrevPosition(b2Vec2 {0, 0})
 	, mPrevAngle(0)
@@ -86,6 +91,9 @@ Box2DPhysicsEngine::Box2DPhysicsEngine(const WorldModel &worldModel, const QList
 
 Box2DPhysicsEngine::~Box2DPhysicsEngine()
 {
+	if (mDebugPhysics && mScene) {
+		mScene->setPhysicsOutlines({});
+	}
 	qDeleteAll(mBox2DRobots);
 	qDeleteAll(mBox2DResizableItems);
 	b2DestroyWorld(mWorldId);
@@ -153,6 +161,9 @@ void Box2DPhysicsEngine::addRobot(model::RobotModel *const robot)
 
 		QTimer::singleShot(10, this, [this, robot]() {
 			mScene = qobject_cast<view::TwoDModelScene *>(robot->startPositionMarker()->scene());
+			if (!mScene) {
+				return;
+			}
 			auto *robotItem = mScene->robot(*robot);
 
 			connect(robotItem, &view::RobotItem::mouseInteractionStopped, this, [this, robot]() {
@@ -396,95 +407,53 @@ void Box2DPhysicsEngine::recalculateParameters(qreal timeInterval)
 	}
 
 	readbackAttachments(robot);
+}
 
-	static volatile auto sThisFlagHelpsToAvoidClangError = true;
-	if ("If you want debug BOX2D, fix this expression to be false" && sThisFlagHelpsToAvoidClangError) {
-		return;
-	}
-
+QPainterPath Box2DPhysicsEngine::debugShapeOutlines() const
+{
 	QPainterPath path;
-	for (auto it = mBox2DDynamicItems.cbegin(); it != mBox2DDynamicItems.cend(); ++it) {
-		const auto item = it.key();
-		if (auto solidItem = dynamic_cast<items::SolidItem *>(item)) {
-			QPolygonF localCollidingPolygon = solidItem->collidingPolygon();
-			const auto value = it.value();
-			qreal lsceneAngle = angleToScene(value->getRotation());
-			QMatrix m;
-			m.rotate(lsceneAngle);
-
-			QPointF firstP = localCollidingPolygon.at(0);
-			localCollidingPolygon.translate(-firstP.x(), -firstP.y());
-
-			QPainterPath lpath;
-			lpath.addPolygon(localCollidingPolygon);
-			QPainterPath lpathTR = m.map(lpath);
-			lpathTR.translate(firstP.x(), firstP.y());
-
-			path.addPath(lpathTR);
+	auto draw = b2DefaultDebugDraw();
+	draw.context = &path;
+	draw.drawShapes = true;
+	draw.useDrawingBounds = false;
+	draw.DrawSegmentFcn = [](b2Vec2 a, b2Vec2 b, b2HexColor, void *context) {
+		auto &outlines = *static_cast<QPainterPath *>(context);
+		outlines.moveTo(a.x, a.y);
+		outlines.lineTo(b.x, b.y);
+	};
+	draw.DrawSolidCircleFcn = [](b2Transform transform, float radius, b2HexColor, void *context) {
+		static_cast<QPainterPath *>(context)->addEllipse(QPointF(transform.p.x, transform.p.y), radius, radius);
+	};
+	draw.DrawSolidCapsuleFcn = [](b2Vec2 a, b2Vec2 b, float radius, b2HexColor, void *context) {
+		QPainterPath axis;
+		axis.moveTo(a.x, a.y);
+		axis.lineTo(b.x, b.y);
+		QPainterPathStroker stroker;
+		stroker.setWidth(2 * radius);
+		stroker.setCapStyle(Qt::RoundCap);
+		static_cast<QPainterPath *>(context)->addPath(stroker.createStroke(axis));
+	};
+	draw.DrawSolidPolygonFcn = [](b2Transform transform, const b2Vec2 *vertices, int count, float radius,
+					   b2HexColor, void *context) {
+		QPolygonF polygon;
+		for (int i = 0; i < count; ++i) {
+			const auto point = b2TransformPoint(transform, vertices[i]);
+			polygon << QPointF(point.x, point.y);
 		}
-	}
-
-	auto bodyId = mBox2DRobots[robot]->getBodyId();
-	auto angle = b2Rot_GetAngle(b2Body_GetRotation(bodyId));
-	auto position = b2Body_GetPosition(bodyId);
-
-	qreal angleRobot = angleToScene(angle);
-	QPointF posRobot = positionToScene(position);
-	auto *rect1 = new QGraphicsRectItem(-25, -25, 60, 50);
-	auto *rect2 = new QGraphicsRectItem(-10, -6, 20, 10);
-	auto *rect3 = new QGraphicsRectItem(-10, -6, 20, 10);
-
-	rect1->setTransformOriginPoint(0, 0);
-	rect1->setRotation(angleRobot);
-	rect1->setPos(posRobot);
-	rect2->setTransformOriginPoint(0, 0);
-
-	auto wheelBodyId = mBox2DRobots[robot]->getWheelAt(0)->getBodyId();
-	auto wheelBodyAngle = b2Rot_GetAngle(b2Body_GetRotation(wheelBodyId));
-	auto wheelBodyPosition = b2Body_GetPosition(wheelBodyId);
-
-	auto wheel1BodyId = mBox2DRobots[robot]->getWheelAt(1)->getBodyId();
-	auto wheel1BodyAngle = b2Rot_GetAngle(b2Body_GetRotation(wheel1BodyId));
-	auto wheel1BodyPosition = b2Body_GetPosition(wheel1BodyId);
-
-	rect2->setRotation(angleToScene(wheelBodyAngle));
-	rect2->setPos(positionToScene(wheelBodyPosition));
-	rect3->setTransformOriginPoint(0, 0);
-	rect3->setRotation(angleToScene(wheel1BodyAngle));
-	rect3->setPos(positionToScene(wheel1BodyPosition));
-	mScene->addItem(rect1);
-	mScene->addItem(rect2);
-	mScene->addItem(rect3);
-	QTimer::singleShot(20, this, [this, rect1, rect2, rect3]() {
-		for (auto &&rect : {rect1, rect2, rect3}) {
-			mScene->removeItem(rect);
-			delete rect;
+		QPainterPath outline;
+		outline.addPolygon(polygon);
+		outline.closeSubpath();
+		if (radius > 0) {
+			QPainterPathStroker stroker;
+			stroker.setWidth(2 * radius);
+			stroker.setJoinStyle(Qt::RoundJoin);
+			outline = outline.united(stroker.createStroke(outline));
 		}
-	});
-
-	//		 uncomment it for watching mutual position of robot and wheels (polygon form)
-	//		path.addPolygon(mBox2DRobots[robot]->getDebuggingPolygon());
-	//		path.addPolygon(mBox2DRobots[robot]->getWheelAt(0)->mDebuggingDrawPolygon);
-	//		path.addPolygon(mBox2DRobots[robot]->getWheelAt(1)->mDebuggingDrawPolygon);
-
-	const auto &sensors = mBox2DRobots[robot]->getSensors();
-	for (auto &&sensor : sensors) {
-		const b2Vec2 position = b2Body_GetPosition(sensor.second->getBodyId());
-		QPointF scenePos = positionToScene(position);
-		path.addEllipse(scenePos, 10, 10);
-	}
-
-	static QGraphicsPathItem *debugPathBox2D = nullptr;
-	if (debugPathBox2D) {
-		mScene->removeItem(debugPathBox2D);
-		delete debugPathBox2D;
-	}
-	debugPathBox2D = new QGraphicsPathItem(path);
-	debugPathBox2D->setBrush(Qt::blue);
-	debugPathBox2D->setPen(QPen(QColor(Qt::red)));
-	debugPathBox2D->setZValue(101);
-	mScene->addItem(debugPathBox2D);
-	mScene->update();
+		static_cast<QPainterPath *>(context)->addPath(outline);
+	};
+	b2World_Draw(mWorldId, &draw);
+	const auto scale = positionToScene(1, 1);
+	return QTransform::fromScale(scale.x(), scale.y()).map(path);
 }
 
 void Box2DPhysicsEngine::wakeUp()
@@ -516,6 +485,9 @@ void Box2DPhysicsEngine::nextFrame()
 		for (parts::Box2DGripper *attachment : attachments) {
 			attachment->updateViewItem();
 		}
+	}
+	if (mDebugPhysics && mScene) {
+		mScene->setPhysicsOutlines(debugShapeOutlines());
 	}
 }
 
