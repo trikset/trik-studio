@@ -16,6 +16,7 @@
 #include "physicsEngineBase.h"
 
 #include <QtCore/QHash>
+#include <QtCore/QPointer>
 #include <QtCore/QSet>
 
 #include <box2d/box2d.h>
@@ -137,7 +138,9 @@ private:
 	/// True if @a robot has at least one attachment.
 	bool hasAttachments(RobotModel *robot) const;
 
-	twoDModel::view::TwoDModelScene *mScene {}; // Doesn't take ownership
+	QPainterPath debugShapeOutlines() const;
+	QPointer<twoDModel::view::TwoDModelScene> mScene;
+	const bool mDebugPhysics;
 	qreal mPixelsInCm;
 	b2WorldId mWorldId {b2_nullWorldId};
 
