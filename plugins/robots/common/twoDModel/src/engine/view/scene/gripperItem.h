@@ -92,7 +92,7 @@ private:
 
 	/// Physical and behavioural parameters of the gripper, owned by the item (like mass/friction of
 	/// other solid items) and handed to the physics layer.
-	ItemProperty<qreal> mJawFriction {"jawFriction", 4.0};
+	ItemProperty<qreal> mJawFriction {"jawFriction", model::defaultGripperFriction};
 	ItemProperty<qreal> mBaseDensity {"baseDensity", 1.0};
 	ItemProperty<qreal> mJawDensity {"jawDensity", 0.3};
 	ItemProperty<int> mJawBandSlices {"jawBandSlices", 4};

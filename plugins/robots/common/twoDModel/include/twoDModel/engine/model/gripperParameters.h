@@ -31,6 +31,9 @@ inline qreal jawOpeningAngleDegrees(qreal percent, qreal maxAngleDeg)
 	return (1.0 - closedFraction) * maxAngleDeg;
 }
 
+/// Default contact friction for the gripper base and jaws.
+constexpr qreal defaultGripperFriction = 0.2;
+
 /// Physical and behavioural parameters of a gripper, defined by the gripper item and consumed by
 /// the physics layer. This way the tuning values are not hardcoded inside the physics engine; they
 /// are owned (and can eventually be serialized) by the item, like other solid items own their
@@ -41,7 +44,7 @@ struct GripperParameters {
 
 	/// Contact friction of the gripper parts (base and jaws). Mixed with the other body's friction by
 	/// Box2D (sqrt(fA*fB)), exactly like every other object pair.
-	qreal friction = 4.0;
+	qreal friction = defaultGripperFriction;
 	/// Density of the base plate fixture. The base is a dynamic body welded to the robot, so this
 	/// contributes to the robot's mass/inertia. A heavier base absorbs more of the jaw reaction, at
 	/// the cost of shifting the robot's mass and inertia.
