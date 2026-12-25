@@ -29,14 +29,21 @@ fi
 
 status=0
 
-for i in $( ls solutions ); do
-	echo "Running tests on: $i..."
-	(. ./check-solution.sh "solutions/$i")
-	if [ $? -ne 0 ]; then
-		fileNameWithoutExtension="${i%.*}"
-		echo "Test $i failed, failed log is:"
+# Script-mode runs leave lastCode.js/lastCode.py next to the QRS fixtures.
+shopt -s nullglob
+solutions=(solutions/*.qrs)
+if [ "${#solutions[@]}" -eq 0 ]; then
+	echo "No QRS fixtures in solutions. Check your build configuration."
+	exit 1
+fi
+
+for solution in "${solutions[@]}"; do
+	name=${solution##*/}
+	echo "Running tests on: $name..."
+	if ! (. ./check-solution.sh "$solution"); then
+		echo "Test $name failed, failed log is:"
 		cat report
-		echo $i >> failed-tests
+		echo "$name" >> failed-tests
 		cat report >> failed-tests
 		echo "==================" >> failed-tests
 		status=1

@@ -64,9 +64,10 @@ if [ "$archive_ok" -eq 1 ]; then
 fi
 
 XML_PREPOCESSOR_TEST_DIR="$(dirname $(realpath ${BASH_SOURCE[0]}))"/../tests/xml-preprocessor-tests/
-XML_PREPOCESSOR_OUTPUT_FILE="$XML_PREPOCESSOR_TEST_DIR/system_library.xml"
+XML_PREPOCESSOR_OUTPUT_FILE="$PWD/system_library.xml"
 XML_PREPOCESSOR_TEST_FILE="$XML_PREPOCESSOR_TEST_DIR/system_library.qrs"
 XML_PREPOCESSOR_EXPECTED_FILE="$XML_PREPOCESSOR_TEST_DIR/system_library_expected.xml"
+rm -f "$XML_PREPOCESSOR_OUTPUT_FILE"
 TRIK_PREPROCESSOR_XML_OUTPUT="$XML_PREPOCESSOR_OUTPUT_FILE" bin/2D-model --close "$XML_PREPOCESSOR_TEST_FILE" || true
 diff "$XML_PREPOCESSOR_OUTPUT_FILE" "$XML_PREPOCESSOR_EXPECTED_FILE" || record_error $?
 

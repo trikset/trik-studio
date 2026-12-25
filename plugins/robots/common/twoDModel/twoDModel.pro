@@ -19,6 +19,3 @@ TEMPLATE = lib
 include(../../../../global.pri)
 
 include(twoDModel.pri)
-
-RESOURCES += \
-    $$PWD/../../interpreters/interpreterCore/interpreterCore.qrc

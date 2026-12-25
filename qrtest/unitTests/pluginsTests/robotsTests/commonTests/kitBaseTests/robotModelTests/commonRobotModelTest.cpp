@@ -54,6 +54,7 @@ TEST_F(CommonRobotModelTest, lifecycleTest)
 	});
 	QObject::connect(&model, &CommonRobotModel::allDevicesConfigured, [&]() { model.disconnectFromRobot(); });
 
+	EXPECT_CALL(model, name()).WillOnce(Return(QStringLiteral("testRobot")));
 	model.init();
 
 	model.connectToRobot();

@@ -68,28 +68,25 @@ TEST_P(XmlTemplateSubstitutionErrorTest, SubstitutionEachErrorScenario)
 {
 	const auto &testCase = GetParam();
 
-	TemplateSubstitutionErrorCode actualCode;
-	int actualLine;
-
-	EXPECT_CALL(*mMockTemplate, mockAddSubstitutionError(::testing::_, ::testing::_, ::testing::_))
-		.Times(1)
-		.WillOnce(::testing::Invoke([&](const QString &, int line, TemplateSubstitutionErrorCode code) {
-		actualCode = code;
-		actualLine = line;
-	}));
+	EXPECT_CALL(*mMockTemplate, addDeclarationError(::testing::_, ::testing::_, ::testing::_)).Times(0);
+	EXPECT_CALL(*mMockTemplate,
+		mockAddSubstitutionError(::testing::_, testCase.expectedLine, testCase.expectedCode));
 
 	// template definition xml
 	QDomDocument templateDefinitions;
-	templateDefinitions.setContent(testCase.templatesDefinition);
+	if (!templateDefinitions.setContent(testCase.templatesDefinition)) {
+		ADD_FAILURE() << "Invalid template definition XML";
+		return;
+	}
 	mMockTemplate->processDeclaration(templateDefinitions.documentElement());
 
 	// Constraint xml
 	QDomDocument doc;
-	doc.setContent(testCase.testXml);
+	if (!doc.setContent(testCase.testXml)) {
+		ADD_FAILURE() << "Invalid substitution input XML";
+		return;
+	}
 	mMockTemplate->substitute(doc.documentElement());
-
-	EXPECT_EQ(actualCode, testCase.expectedCode);
-	EXPECT_EQ(actualLine, testCase.expectedLine);
 }
 
 TEST_P(XmlTemplateParserSubstitutionErrorTest, SubstitutionPaserEachErrorScenario)
@@ -310,7 +307,7 @@ const std::vector<SubstitutionErrorTestCase> substitutionTestCases = {
 	<content>
 <![CDATA[
 	<difference>
-		<int value=#{id}"/>
+		<int value="#{id}"/>
 		<int value="12"/>
 	</difference>
 ]]>
@@ -332,7 +329,7 @@ const std::vector<SubstitutionErrorTestCase> substitutionTestCases = {
 </params>
 	<content>
 <![CDATA[
-	#{xml_node}
+	#{requiredParamWithoutDefaultValue}
 ]]>
 	</content>
 </template>
