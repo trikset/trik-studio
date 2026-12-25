@@ -83,6 +83,7 @@ jobs:
     with:
       os: macos-15
       artifact_name: macos-installer
+      distro: macos
 
   build-ubuntu-release-tests:
     needs: lint
@@ -172,7 +173,7 @@ jobs:
     with:
       os: ubuntu-latest
       artifact_name: linux-installer
-      linux_crash_diagnostics: ubuntu
+      distro: ubuntu
 
   install-rockylinux-installer:
     needs: [build-rockylinux-installer]
@@ -181,7 +182,7 @@ jobs:
       os: ubuntu-latest
       container_name: rockylinux:8
       artifact_name: linux-installer
-      linux_crash_diagnostics: rockylinux
+      distro: rockylinux
 
   install-altlinux-installer:
     needs: [build-rockylinux-installer]
@@ -190,7 +191,7 @@ jobs:
       os: ubuntu-latest
       container_name: alt:latest
       artifact_name: linux-installer
-      linux_crash_diagnostics: altlinux
+      distro: altlinux
 
   install-astralinux18-installer:
     needs: [build-rockylinux-installer]
@@ -199,7 +200,7 @@ jobs:
       os: ubuntu-latest
       container_name: registry.astralinux.ru/library/astra/ubi18-python311:1.8.1
       artifact_name: linux-installer
-      linux_crash_diagnostics: astralinux
+      distro: astralinux
 
   install-archlinux-installer:
     needs: [build-rockylinux-installer]
@@ -208,4 +209,4 @@ jobs:
       os: ubuntu-latest
       container_name: archlinux:latest
       artifact_name: linux-installer
-      linux_crash_diagnostics: archlinux
+      distro: archlinux

@@ -259,7 +259,7 @@ jobs:
         name: linux-installer-symbols
         path: ${{ env.BUILD_DIR }}/linux-installer-symbols.tar.gz
         if-no-files-found: error
-        retention-days: 7
+        retention-days: 2
 
     - name: Build Installer
       run: |
