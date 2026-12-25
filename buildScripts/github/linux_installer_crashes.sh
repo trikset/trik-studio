@@ -32,42 +32,22 @@ setup)
 	done
 
 	printf 'INSTALLER_TEST_SHELL_FLAGS=-ec\n' >> "$GITHUB_ENV"
-	if [[ $2 != ubuntu ]]; then
-		# A job container cannot set the host kernel.core_pattern. Catch the stop in GDB instead.
-		printf '%s\n' 'run' 'if $_isvoid($_exitcode)' 'eval "generate-core-file %s", $dumpfile' \
-			'quit 128 + $_siginfo.si_signo' 'end' 'quit $_exitcode' > "$cores/capture.gdb"
-		wrapper="$cores/2D-model-with-gdb"
-		printf '#!/bin/bash\nexec /bin/bash %q capture "$@"\n' "$(realpath "$0")" > "$wrapper"
-		chmod +x "$wrapper"
-		printf 'INSTALLER_GDB=%s\nINSTALLER_ELF=%s\nTWOD_EXEC_NAME=%s\n' \
-			"$(command -v gdb)" "$TWOD_EXEC_NAME" "$wrapper" >> "$GITHUB_ENV"
-		exit 0
-	fi
-	# On the hosted VM, capture the first crash without a debugger attached.
+	# This setting is shared with the host, including in privileged job containers.
 	sysctl -n kernel.core_pattern > "$cores/previous-pattern"
-	# %E identifies the executable even if a crashing worker has a different thread name.
-	sudo sysctl -w "kernel.core_pattern=$cores/core.%E.%p"
+	# %f is the executable basename, unlike %e which can be the crashing thread's name.
+	sudo sysctl -w "kernel.core_pattern=$cores/core.%f.%p"
 	ulimit -c 1048576
 	printf 'ulimit -c 1048576\n' > "$cores/bash-env"
 	printf 'BASH_ENV=%s\n' "$cores/bash-env" >> "$GITHUB_ENV"
 	;;
-capture)
-	shift
-	# The script tests clear PATH. Use the saved absolute GDB path and keep its
-	# startup shell enabled so GDB's escaping preserves spaces in fixture paths.
-	"$INSTALLER_GDB" -nx --batch -iex 'set auto-load off' -ex 'set disable-randomization off' \
-		-ex 'set auto-solib-add off' \
-		-ex 'handle SIGPIPE nostop noprint pass' -ex "set \$dumpfile = \"$cores/core.2D-model.$$\"" \
-		-x "$cores/capture.gdb" --args "$INSTALLER_ELF" "$@"
-	;;
 report)
 	shopt -s nullglob
-	dumps=("$cores"/core.*\!2D-model.* "$cores"/core.2D-model.*)
+	dumps=("$cores"/core.2D-model.*)
 	for core in "${dumps[@]}"; do
-		name="core.2D-model.${core##*.}"
-		"${INSTALLER_GDB:-gdb}" -nx --batch -iex 'set auto-load off' \
+		name=${core##*/}
+		gdb -nx --batch -iex 'set auto-load off' \
 			-iex "set debug-file-directory $symbols" -ex 'set width 0' \
-			-ex 'thread apply all bt' -ex 'info sharedlibrary' "${INSTALLER_ELF:-$TWOD_EXEC_NAME}" "$core" \
+			-ex 'thread apply all bt' -ex 'info sharedlibrary' "$TWOD_EXEC_NAME" "$core" \
 			> "$diagnostics/$name.txt" 2>&1 || true
 		mv "$core" "$diagnostics/$name"
 	done

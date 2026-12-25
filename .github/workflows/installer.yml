@@ -33,7 +33,7 @@ jobs:
     runs-on: ${{ inputs.os }}
     container:
       image: ${{ inputs.container_name }}
-      options: ${{ inputs.container_name != '' && '--cap-add=SYS_PTRACE' || '' }}
+      options: ${{ inputs.container_name != '' && '--privileged' || '' }}
 
     steps:
 
@@ -69,6 +69,7 @@ jobs:
             yum install -y epel-release
             yum update -y
             yum install -y --setopt=install_weak_deps=False git-core findutils p7zip sudo gcc-toolset-13-gdb binutils
+            echo '/opt/rh/gcc-toolset-13/root/usr/bin' >> "$GITHUB_PATH"
             ;;
           archlinux)
             pacman -Syyu --noconfirm
@@ -147,16 +148,10 @@ jobs:
     - name: Verify installed symbols and enable core dumps
       if: ${{ runner.os == 'Linux' }}
       timeout-minutes: 5
-      env:
-        INSTALLER_DISTRO: ${{ inputs.distro }}
-      run: |
-        if [[ "$INSTALLER_DISTRO" == rockylinux ]]; then
-          export PATH="/opt/rh/gcc-toolset-13/root/usr/bin:$PATH"
-        fi
-        bash buildScripts/github/linux_installer_crashes.sh setup "$INSTALLER_DISTRO"
+      run: bash buildScripts/github/linux_installer_crashes.sh setup
 
     - name: Force a simulator crash to demonstrate core capture (PR #2260)
-      if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 2260 && inputs.distro == 'ubuntu' }}
+      if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 2260 && inputs.distro == 'rockylinux' }}
       timeout-minutes: 2
       run: |
         DEBUGINFOD_URLS= gdb -nx --batch --return-child-result \
