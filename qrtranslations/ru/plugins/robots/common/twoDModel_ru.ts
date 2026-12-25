@@ -1191,7 +1191,7 @@
     <name>twoDModel::view::TwoDModelWidget</name>
     <message>
         <source>Realistic physics was enabled automatically for the gripper.</source>
-        <translation>Режим реалистичной физики автоматически включён для захвата.</translation>
+        <translation>Режим реалистичной физики автоматически включён для схвата.</translation>
     </message>
     <message>
         <source>Warning</source>
