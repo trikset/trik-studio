@@ -32,6 +32,10 @@ on:
         required: false
         type: boolean
         default: false
+      linux_split_debug:
+        required: false
+        type: boolean
+        default: false
       trik_qt_version:
         required: false
         type: string
@@ -233,6 +237,30 @@ jobs:
       if: ${{ inputs.lint_clazy  && steps.linter.outputs.checks-failed > 0 }}
       run: exit 1
 
+    - name: Collect separate Linux debug symbols
+      if: ${{ inputs.build_installer && inputs.linux_split_debug }}
+      working-directory: ${{ env.BUILD_DIR }}
+      run: |
+        mkdir -p debug-symbols/.build-id
+        while IFS= read -r -d '' symbol; do
+          id=$(readelf -n "$symbol" | awk '/Build ID:/ {print $3}')
+          [[ $id =~ ^[0-9a-f]{3,}$ ]]
+          mkdir -p "debug-symbols/.build-id/${id:0:2}"
+          mv "$symbol" "debug-symbols/.build-id/${id:0:2}/${id:2}.debug"
+        done < <(find bin -type f -name '*.debug' -print0)
+        # The installer and checker use *.so* globs, so keep sidecars out of bin.
+        test -n "$(find debug-symbols -name '*.debug' -print -quit)"
+        tar -czf linux-installer-symbols.tar.gz -C debug-symbols .build-id
+
+    - name: Upload Linux debug symbols
+      if: ${{ inputs.build_installer && inputs.linux_split_debug }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: linux-installer-symbols
+        path: ${{ env.BUILD_DIR }}/linux-installer-symbols.tar.gz
+        if-no-files-found: error
+        retention-days: 7
+
     - name: Build Installer
       run: |
          "$GITHUB_WORKSPACE/buildScripts/github/build_installer.sh"
@@ -245,7 +273,7 @@ jobs:
         EXECUTOR: ${{ inputs.executor }}
         BRANCH_NAME: ${{ github.event.pull_request.head.ref }}
         PULLREQUESTNUMBER: ${{ github.event.pull_request.number }}
-        NEED_DEPLOY: ${{ inputs.need_deploy }}
+        NEED_DEPLOY: ${{ inputs.need_deploy && !inputs.linux_split_debug }}
         ssh_key: ${{ secrets.DL_PRIVATE_SSH_KEY }}
         username: ${{ secrets.DL_USERNAME }}
         host: ${{ secrets.DL_HOST }}
