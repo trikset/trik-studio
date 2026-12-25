@@ -35,7 +35,11 @@ record_error() {
 	fi
 }
 
-PYTHONQT_RUN_ONLY_MEMORY_TESTS="true" make check -k -s || record_error $?
+if [[ ${COLLECT_COVERAGE:-false} == true ]]; then
+	PYTHONQT_RUN_ONLY_MEMORY_TESTS=true bash "$repo_root/buildScripts/tests/coverage.sh" "$PWD" || record_error $?
+else
+	PYTHONQT_RUN_ONLY_MEMORY_TESTS=true make check -k -s || record_error $?
+fi
 (cd bin && eval "$TESTS") || record_error $?
 
 if [ ! -r tests_qrs.7z ]; then
