@@ -1283,6 +1283,11 @@ void TwoDModelWidget::applyGripperPort(const PortInfo &port)
 		const QSizeF robotSize = robotModel.info().size();
 		attachmentsConfiguration.addAttachment(port, ServoAttachmentKind::gripper,
 			QPointF(robotSize.width() * 3 / 2, robotSize.height() / 2), 0);
+		if (!mModel.settings().realisticPhysics()) {
+			mModel.settings().setRealisticPhysics(true);
+			mModel.errorReporter()->addInformation(
+				tr("Realistic physics was enabled automatically for the gripper."));
+		}
 	}
 
 	saveWorldModelToRepo();
