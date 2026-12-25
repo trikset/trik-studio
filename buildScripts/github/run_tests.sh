@@ -36,9 +36,24 @@ record_error() {
 }
 
 if [[ ${COLLECT_COVERAGE:-false} == true ]]; then
-	PYTHONQT_RUN_ONLY_MEMORY_TESTS=true bash "$repo_root/buildScripts/tests/coverage.sh" "$PWD" || record_error $?
+	# Exclude counters from build-time tools such as qrxc.
+	find "$PWD" -name '*.gcda' -type f -delete
+fi
+if PYTHONQT_RUN_ONLY_MEMORY_TESTS=true make check -k -s; then
+	if [[ ${COLLECT_COVERAGE:-false} == true ]]; then
+		build_dir="$PWD"
+		mkdir -p "$build_dir/coverage/html"
+		(cd "$repo_root" && gcovr --root . -j 4 \
+			--filter '^(plugins|qrgraph|qrgui|qrkernel|qrmc|qrrepo|qrtext|qrutils|qrxc)/' \
+			--exclude '(.*/)?(thirdparty|generated)/' --exclude '(.*/)?(moc_|qrc_|ui_)' \
+			--gcov-exclude-directories '(.*/)?thirdparty$' \
+			--exclude-throw-branches --exclude-unreachable-branches \
+			--json "$build_dir/coverage/coverage.json" --json-summary "$build_dir/coverage/summary.json" \
+			--html-details "$build_dir/coverage/html/index.html" \
+			--markdown-summary "$build_dir/coverage/summary.md" "$build_dir") || record_error $?
+	fi
 else
-	PYTHONQT_RUN_ONLY_MEMORY_TESTS=true make check -k -s || record_error $?
+	record_error $?
 fi
 (cd bin && eval "$TESTS") || record_error $?
 
