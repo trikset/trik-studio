@@ -157,13 +157,14 @@ jobs:
       container_name: rockylinux:8
       build: true
       build_installer: true
-      qmake_extra: "CONFIG+=tests CONFIG+=noPch CONFIG+=ccache CONFIG+=no-sanitizers CONFIG+=warn_off"
+      need_deploy: false
+      linux_split_debug: true
+      qmake_extra: "CONFIG+=tests CONFIG+=noPch CONFIG+=ccache CONFIG+=no-sanitizers CONFIG+=warn_off CONFIG+=separate_debug_info QMAKE_CFLAGS_RELEASE+=-g QMAKE_CXXFLAGS_RELEASE+=-g"
       gcc_version: 13
       trik_qt_version: 5.15
       trik_python3_version_minor: 11
       linux_installer_environment: true
       shell: bash -l {0}
-    secrets: inherit
 
   install-ubuntu-installer:
     needs: [build-rockylinux-installer]
@@ -171,6 +172,7 @@ jobs:
     with:
       os: ubuntu-latest
       artifact_name: linux-installer
+      linux_crash_diagnostics: ubuntu
 
   install-rockylinux-installer:
     needs: [build-rockylinux-installer]
@@ -179,6 +181,7 @@ jobs:
       os: ubuntu-latest
       container_name: rockylinux:8
       artifact_name: linux-installer
+      linux_crash_diagnostics: rockylinux
 
   install-altlinux-installer:
     needs: [build-rockylinux-installer]
@@ -187,6 +190,7 @@ jobs:
       os: ubuntu-latest
       container_name: alt:latest
       artifact_name: linux-installer
+      linux_crash_diagnostics: altlinux
 
   install-astralinux18-installer:
     needs: [build-rockylinux-installer]
@@ -195,6 +199,7 @@ jobs:
       os: ubuntu-latest
       container_name: registry.astralinux.ru/library/astra/ubi18-python311:1.8.1
       artifact_name: linux-installer
+      linux_crash_diagnostics: astralinux
 
   install-archlinux-installer:
     needs: [build-rockylinux-installer]
@@ -203,3 +208,38 @@ jobs:
       os: ubuntu-latest
       container_name: archlinux:latest
       artifact_name: linux-installer
+      linux_crash_diagnostics: archlinux
+
+  publish-linux-installer:
+    needs:
+      - install-ubuntu-installer
+      - install-rockylinux-installer
+      - install-altlinux-installer
+      - install-astralinux18-installer
+      - install-archlinux-installer
+    if: ${{ github.repository == 'trikset/trik-studio' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-installer
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-checker
+      - name: Publish the tested installer and checker
+        env:
+          DL_KEY: ${{ secrets.DL_PRIVATE_SSH_KEY }}
+          DL_HOST: ${{ secrets.DL_HOST }}
+          DL_USER: ${{ secrets.DL_USERNAME }}
+        run: |
+          branch=${GITHUB_REF_NAME//\//-}
+          shopt -s nullglob
+          installers=(trik-studio*installer*.run)
+          test "${#installers[@]}" -eq 1
+          test -s trik_checker.tar.xz
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$DL_KEY" > "$key"
+          transport="ssh -i $key -o StrictHostKeyChecking=accept-new"
+          rsync -e "$transport" "${installers[0]}" "$DL_USER@$DL_HOST:~/dl/ts/fresh/installer/trik-studio-installer-linux-$branch.run"
+          rsync -e "$transport" trik_checker.tar.xz "$DL_USER@$DL_HOST:~/dl/ts/fresh/checker/checker-linux-release-$branch.tar.xz"

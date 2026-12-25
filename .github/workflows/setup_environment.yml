@@ -243,7 +243,7 @@ jobs:
       run: |
         mkdir -p debug-symbols/.build-id
         while IFS= read -r -d '' symbol; do
-          id=$(readelf -n "$symbol" | awk '/Build ID:/ {print $3}')
+          id=$(readelf -n "${symbol%.debug}" | awk '/Build ID:/ {print $3}')
           [[ $id =~ ^[0-9a-f]{3,}$ ]]
           mkdir -p "debug-symbols/.build-id/${id:0:2}"
           mv "$symbol" "debug-symbols/.build-id/${id:0:2}/${id:2}.debug"
@@ -298,3 +298,11 @@ jobs:
           installer/*.dmg
           installer/*.qs
       if: ${{ inputs.build_installer }}
+
+    - name: Upload Linux checker archive
+      if: ${{ inputs.build_installer && inputs.linux_split_debug }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: linux-checker
+        path: ${{ env.BUILD_DIR }}/bin/trik_checker.tar.xz
+        if-no-files-found: error

@@ -23,8 +23,8 @@ on:
         default: false
       linux_crash_diagnostics:
         required: false
-        type: boolean
-        default: false
+        type: string
+        default: ''
 jobs:
   job:
     defaults:
@@ -32,7 +32,9 @@ jobs:
         shell: ${{ inputs.shell }}
 
     runs-on: ${{ inputs.os }}
-    container: ${{ inputs.container_name }}
+    container:
+      image: ${{ inputs.container_name }}
+      options: ${{ inputs.container_name != '' && inputs.linux_crash_diagnostics != '' && '--cap-add=SYS_PTRACE' || '' }}
 
     steps:
 
@@ -134,11 +136,22 @@ jobs:
 
     - name: Verify installed symbols and enable core dumps
       if: ${{ inputs.linux_crash_diagnostics }}
+      timeout-minutes: 5
+      env:
+        INSTALLER_DISTRO: ${{ inputs.linux_crash_diagnostics }}
       run: |
-        sudo apt-get update
-        sudo apt-get install -y --no-install-recommends gdb
+        case "$INSTALLER_DISTRO" in
+          ubuntu) sudo apt-get update; sudo apt-get install -y --no-install-recommends gdb binutils ;;
+          rockylinux)
+            yum install -y gcc-toolset-13-gdb binutils
+            export PATH="/opt/rh/gcc-toolset-13/root/usr/bin:$PATH"
+            ;;
+          archlinux) pacman --noconfirm -S --needed gdb binutils ;;
+          altlinux|astralinux) apt-get install -y gdb binutils ;;
+          *) exit 2 ;;
+        esac
         bash buildScripts/github/linux_installer_crashes.sh verify
-        bash buildScripts/github/linux_installer_crashes.sh enable
+        bash buildScripts/github/linux_installer_crashes.sh enable "$INSTALLER_DISTRO"
 
     - name: Run minimal tests in diagram mode
       run: |
@@ -153,26 +166,28 @@ jobs:
 
     - name: Run minimal JavaScript interpeter tests in direct script mode
       run: |
-        PATH="" $SHELL -c 'for i in "$GITHUB_WORKSPACE"/tests/*.qrs; do "$TWOD_EXEC_NAME" --generate-path "$i".js --generate-mode javascript --close \
+        PATH="" $SHELL "${INSTALLER_TEST_SHELL_FLAGS:--c}" 'for i in "$GITHUB_WORKSPACE"/tests/*.qrs; do "$TWOD_EXEC_NAME" --generate-path "$i".js --generate-mode javascript --close \
          -s 5 --script-path "$i".js -m script "$i"; done'
       timeout-minutes: 15
 
     - name: Run minimal Python interpeter tests in direct script mode
       run: |
-        PATH="" $SHELL -c 'for i in "$GITHUB_WORKSPACE"/tests/*.qrs; do "$TWOD_EXEC_NAME" --generate-path "$i".py \
+        PATH="" $SHELL "${INSTALLER_TEST_SHELL_FLAGS:--c}" 'for i in "$GITHUB_WORKSPACE"/tests/*.qrs; do "$TWOD_EXEC_NAME" --generate-path "$i".py \
           --generate-mode python --close -s 5 --script-path "$i".py -m script "$i"; done'
       timeout-minutes: 15
 
     - name: Run minimal Javascript interpeter tests as fields in .qrs (For backward compatibility)
       run: |
-        PATH="" $SHELL -c 'for i in "$GITHUB_WORKSPACE"/tests/*.qrs; do "$PATCHER_NAME" -s "$i".js "$i" \
-         && "$TWOD_EXEC_NAME" --close -s 5 -m script "$i"; done'
+        PATH="" $SHELL "${INSTALLER_TEST_SHELL_FLAGS:--c}" 'for i in "$GITHUB_WORKSPACE"/tests/*.qrs; do
+          if "$PATCHER_NAME" -s "$i".js "$i"; then "$TWOD_EXEC_NAME" --close -s 5 -m script "$i";
+          else status=$?; if [ -n "${INSTALLER_TEST_SHELL_FLAGS:-}" ]; then exit "$status"; fi; fi; done'
       timeout-minutes: 5
 
     - name: Run minimal Python interpeter tests as fields in .qrs (For backward compatibility)
       run: |
-        PATH="" $SHELL -c 'for i in "$GITHUB_WORKSPACE"/tests/*.qrs; do "$PATCHER_NAME" -s "$i".py "$i" \
-         && "$TWOD_EXEC_NAME" --close -s 5 -m script "$i"; done'
+        PATH="" $SHELL "${INSTALLER_TEST_SHELL_FLAGS:--c}" 'for i in "$GITHUB_WORKSPACE"/tests/*.qrs; do
+          if "$PATCHER_NAME" -s "$i".py "$i"; then "$TWOD_EXEC_NAME" --close -s 5 -m script "$i";
+          else status=$?; if [ -n "${INSTALLER_TEST_SHELL_FLAGS:-}" ]; then exit "$status"; fi; fi; done'
       timeout-minutes: 5
 
     - name: Run nxt generation tests
@@ -218,7 +233,7 @@ jobs:
       if: ${{ !cancelled() && inputs.linux_crash_diagnostics }}
       uses: actions/upload-artifact@v7
       with:
-        name: linux-installer-crash-diagnostics
+        name: linux-installer-crash-diagnostics-${{ inputs.linux_crash_diagnostics }}
         path: ${{ runner.temp }}/installer-crashes/
         if-no-files-found: ignore
         retention-days: 7
