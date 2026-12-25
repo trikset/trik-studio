@@ -27,6 +27,9 @@ using namespace kitBase::robotModel;
 
 using namespace ::testing;
 
+// GoogleTest's fatal assertions expand to a return of a void expression.
+// clazy:excludeall=returning-void-expression
+
 /// Basic model constructor check.
 TEST_F(CommonRobotModelTest, initializationTest)
 {
@@ -54,6 +57,7 @@ TEST_F(CommonRobotModelTest, lifecycleTest)
 	});
 	QObject::connect(&model, &CommonRobotModel::allDevicesConfigured, [&]() { model.disconnectFromRobot(); });
 
+	EXPECT_CALL(model, name()).WillOnce(Return(QStringLiteral("testRobot")));
 	model.init();
 
 	model.connectToRobot();
@@ -147,7 +151,7 @@ CommonRobotModelTest::CommonRobotModelDescendantMock::CommonRobotModelDescendant
 	if (!immediateConnection) {
 		mConnectionTimer.setInterval(100);
 		mConnectionTimer.setSingleShot(true);
-		QObject::connect(&mConnectionTimer, &QTimer::timeout, [&]() { Q_EMIT connected(true, ""); });
+		QObject::connect(&mConnectionTimer, &QTimer::timeout, this, [this]() { Q_EMIT connected(true, ""); });
 	}
 	EXPECT_CALL(*this, needsConnection()).Times(AtLeast(0));
 }

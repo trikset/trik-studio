@@ -14,6 +14,9 @@
 
 QT += widgets xml svg
 
+# The simulator library and unit tests both compile the item implementations.
+RESOURCES += $$PWD/../../interpreters/interpreterCore/interpreterCore.qrc
+
 DEFINES += TWO_D_MODEL_LIBRARY
 
 links(qrkernel qrutils qrgui-tool-plugin-interface qrgui-controller robots-utils robots-kit-base trikBox2D)
