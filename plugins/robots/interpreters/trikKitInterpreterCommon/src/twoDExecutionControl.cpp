@@ -16,18 +16,15 @@
 
 #include <QApplication>
 #include <QEventLoop>
+#include <QThread>
+#include <QtAlgorithms>
+#include <utility>
 
 #include <kitBase/robotModel/robotParts/random.h>
 #include <kitBase/robotModel/robotModelUtils.h>
 #include <twoDModel/engine/model/timeline.h>
 #include <trikControl/utilities.h>
 #include <QsLog.h>
-
-#define NOTIFY_DISABLED(methodName) \
-	do { \
-		QLOG_WARN() << "Script tried to use disabled method:" << #methodName; \
-		(Q_EMIT textInStdOut(TwoDExecutionControl::tr("'%1' is disabled\n").arg(#methodName))); \
-	} while (0)
 
 TwoDExecutionControl::TwoDExecutionControl(trik::TrikBrick &brick,
 	const QSharedPointer<trik::robotModel::twoD::TrikTwoDRobotModel> &model)
@@ -37,13 +34,25 @@ TwoDExecutionControl::TwoDExecutionControl(trik::TrikBrick &brick,
 	qRegisterMetaType<QVector<int32_t>>("QVector<int32_t>");
 }
 
+TwoDExecutionControl::~TwoDExecutionControl()
+{
+	QMutexLocker locker(&mTimersMutex);
+	mTimers.clear();
+}
+
+void TwoDExecutionControl::notifyDisabled(const QString &methodName)
+{
+	QLOG_WARN() << "Script tried to use disabled method:" << methodName;
+	Q_EMIT textInStdOut(tr("'%1' is disabled\n").arg(methodName));
+}
+
 int TwoDExecutionControl::random(int from, int to) const
 {
 	using namespace kitBase::robotModel;
 	auto r = RobotModelUtils::findDevice<robotParts::Random>(*mTwoDRobotModel, "RandomPort");
 	// maybe store it later, like the others
 	if (!r) {
-		mBrick.error(tr("No cofigured random device"));
+		Q_EMIT mBrick.error(tr("No cofigured random device"));
 		return -1;
 	}
 
@@ -85,24 +94,47 @@ void TwoDExecutionControl::wait(const int &milliseconds)
 
 qint64 TwoDExecutionControl::time() const
 {
-	return mTwoDRobotModel->timeline().timestamp();
+	return static_cast<qint64>(mTwoDRobotModel->timeline().timestamp());
 }
 
 void TwoDExecutionControl::reset()
 {
 	mInEventDrivenMode = false;
 	Q_EMIT stopWaiting();
-	for (auto &&timer : mTimers) {
-		QMetaObject::invokeMethod(timer, &utils::AbstractTimer::stop, Qt::QueuedConnection);
-		timer->deleteLater();
+
+	QHash<QThread*, QList<utils::AbstractTimer*>> timers;
+	{
+		QMutexLocker locker(&mTimersMutex);
+		timers = std::move(mTimers);
 	}
-	mTimers.clear();
+
+	for (auto &list : timers) {
+		for (auto *timer : list) {
+			if (timer) {
+				QMetaObject::invokeMethod(timer, &utils::AbstractTimer::stop, Qt::QueuedConnection);
+				timer->deleteLater();
+			}
+		}
+	}
+}
+
+void TwoDExecutionControl::cleanupTimers()
+{
+	QList<utils::AbstractTimer*> timers;
+	{
+		QMutexLocker locker(&mTimersMutex);
+		timers = mTimers.take(QThread::currentThread());
+	}
+	qDeleteAll(timers);
 }
 
 utils::AbstractTimer *TwoDExecutionControl::timer(int milliseconds)
 {
 	auto result = mTwoDRobotModel->timeline().produceTimer();
-	mTimers.append(result);
+	{
+		QMutexLocker locker(&mTimersMutex);
+		mTimers[QThread::currentThread()].append(result);
+	}
 	result->setSingleShot(false);
 	result->start(milliseconds);
 	return result;
@@ -113,16 +145,16 @@ bool TwoDExecutionControl::isInEventDrivenMode() const
 	return mInEventDrivenMode;
 }
 
-QVector<int32_t> TwoDExecutionControl::getPhoto()
+QVector<int32_t> TwoDExecutionControl::getPhoto(const QString &port)
 {
-	return trikControl::Utilities::rescalePhoto(mBrick.getStillImage());
+	return trikControl::Utilities::rescalePhoto(mBrick.getStillImage(port));
 }
 
 void TwoDExecutionControl::system(const QString &command, bool synchronously)
 {
 	Q_UNUSED(command)
 	Q_UNUSED(synchronously)
-	NOTIFY_DISABLED(system);
+	notifyDisabled(QStringLiteral("system"));
 }
 
 void TwoDExecutionControl::writeToFile(const QString &file, const QString &text)
@@ -130,7 +162,7 @@ void TwoDExecutionControl::writeToFile(const QString &file, const QString &text)
 	QFile out(mBrick.getCurrentDir().absoluteFilePath(file));
 	Q_UNUSED(out)
 	Q_UNUSED(text)
-	NOTIFY_DISABLED(writeToFile);
+	notifyDisabled(QStringLiteral("writeToFile"));
 }
 
 void TwoDExecutionControl::writeData(const QString &file, const QVector<uint8_t> &bytes)
@@ -138,7 +170,7 @@ void TwoDExecutionControl::writeData(const QString &file, const QVector<uint8_t>
 	QFile out(mBrick.getCurrentDir().absoluteFilePath(file));
 	Q_UNUSED(out)
 	Q_UNUSED(bytes)
-	NOTIFY_DISABLED(writeData);
+	notifyDisabled(QStringLiteral("writeData"));
 }
 
 QStringList TwoDExecutionControl::readAll(const QString &file) const
@@ -150,7 +182,7 @@ void TwoDExecutionControl::removeFile(const QString &file)
 {
 	QFile out(mBrick.getCurrentDir().absoluteFilePath(file));
 	Q_UNUSED(out)
-	NOTIFY_DISABLED(removeFile);
+	notifyDisabled(QStringLiteral("removeFile"));
 }
 
 int TwoDExecutionControl::timeInterval(int packedTimeLeft, int packedTimeRight)

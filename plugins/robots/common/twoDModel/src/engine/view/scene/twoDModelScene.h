@@ -16,6 +16,7 @@
 
 #include <QtWidgets/QGraphicsScene>
 #include <QtGui/QPainter>
+#include <QtGui/QPainterPath>
 
 #include <qrutils/graphicsUtils/abstractScene.h>
 #include <qrutils/graphicsUtils/gridDrawer.h>
@@ -85,10 +86,13 @@ public:
 
 	/// Forbid all interaction with specified categories of objects on scene, for "challenge" mode where student
 	/// shall provide program that makes robot do specific task in given unmodifyable world model.
-	/// Categories of items include world model (walls, lines, etc.), sensors, robot position.
+	/// Categories of items include world model (walls, lines, etc.), sensors, robot position, robot setup.
 	void setInteractivityFlags(kitBase::ReadOnlyFlags flags);
 
 	bool worldReadOnly() const;
+
+	/// Replaces the visual-only Box2D outlines, in scene coordinates. An empty path clears them.
+	void setPhysicsOutlines(const QPainterPath &outlines);
 public Q_SLOTS:
 	/// Sets a flag that next user mouse actions should draw a wall on the scene.
 	void addWall();
@@ -202,6 +206,9 @@ private Q_SLOTS:
 	void drawAxes(QPainter *painter);
 
 private:
+	void addAttachment(twoDModel::model::RobotModel *robotModel, const kitBase::robotModel::PortInfo &port);
+	void removeAttachment(twoDModel::model::RobotModel *robotModel, const kitBase::robotModel::PortInfo &port);
+
 	enum DrawingAction {
 		none = 0,
 		wall,
@@ -225,6 +232,8 @@ private:
 	void mouseMoveEvent(QGraphicsSceneMouseEvent *mouseEvent) override;
 
 	void drawBackground(QPainter *painter, const QRectF &rect) override;
+	void drawForeground(QPainter *painter, const QRectF &rect) override;
+	QPainterPath mPhysicsOutlines;
 	void keyPressEvent(QKeyEvent *event) override;
 
 	QPair<QStringList, QList<QPair<model::RobotModel *, kitBase::robotModel::PortInfo>>> parseItemsToID(
@@ -250,6 +259,8 @@ private:
 	void handleMouseInteractionWithSelectedItems();
 
 	bool hasIntersect(const graphicsUtils::AbstractItem *item2, const graphicsUtils::AbstractItem *item1) const;
+	/// True if @a item intersects the robot body or any of its attachments' footprints.
+	bool intersectsWithRobot(const RobotItem *robot, const graphicsUtils::AbstractItem *item) const;
 	bool isCorrectScene(const QList<QGraphicsItem *> &checkItems) const;
 
 	qreal currentZoom() const;
@@ -283,6 +294,7 @@ private:
 	bool mWorldReadOnly = false;
 	bool mRobotReadOnly = false;
 	bool mSensorsReadOnly = false;
+	bool mRobotSetupReadOnly = false;
 	EditorMode mCurrentEditorMode = EditorMode::defaultMode;
 
 	QList<QDomElement> mClipboard;

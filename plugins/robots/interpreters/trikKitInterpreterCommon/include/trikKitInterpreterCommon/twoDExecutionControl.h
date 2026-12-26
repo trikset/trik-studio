@@ -19,6 +19,9 @@
 #include "trikControl/brickInterface.h"
 #include "trikbrick.h"
 
+#include <QHash>
+#include <QMutex>
+#include <QThread>
 #include <utils/abstractTimer.h>
 #include <trikKitInterpreterCommon/robotModel/twoD/trikTwoDRobotModel.h>
 
@@ -29,7 +32,7 @@ public:
 	TwoDExecutionControl(trik::TrikBrick &brick,
 		const QSharedPointer<trik::robotModel::twoD::TrikTwoDRobotModel> &model);
 
-	~TwoDExecutionControl() override = default;
+	~TwoDExecutionControl() override;
 
 	int random(int from, int to) const override;
 
@@ -46,7 +49,7 @@ public:
 
 	bool isInEventDrivenMode() const override;
 
-	QVector<int32_t> getPhoto() override;
+	QVector<int32_t> getPhoto(const QString &port) override;
 
 	void system(const QString &command, bool synchronously) override;
 
@@ -65,9 +68,16 @@ public Q_SLOTS:
 	void run() override;
 	void quit() override;
 
+	/// Stops and deletes all timers on the current thread. Safe to call only
+	/// from the thread that created the timers (ScriptThread).
+	void cleanupTimers() override;
+
 private:
+	void notifyDisabled(const QString &methodName);
+
 	bool mInEventDrivenMode {false};
 	trik::TrikBrick &mBrick;
-	QList<utils::AbstractTimer *> mTimers; // Owns, but in safe manner: timers can be from different threads
+	mutable QMutex mTimersMutex; // Protects mTimers from concurrent access across threads.
+	QHash<QThread*, QList<utils::AbstractTimer*>> mTimers; // Has ownership, keyed by owning thread.
 	QSharedPointer<trik::robotModel::twoD::TrikTwoDRobotModel> mTwoDRobotModel;
 };

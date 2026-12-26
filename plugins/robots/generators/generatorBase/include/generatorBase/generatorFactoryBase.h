@@ -156,18 +156,18 @@ public:
 
 	/// Produces converter for expressions which should have int type
 	/// without taking ownership on it
-	virtual simple::Binding::ConverterInterface *intPropertyConverter(const qReal::Id &block,
+	virtual simple::Binding::ConverterInterface *intPropertyConverter(const qReal::Id &id,
 		const QString &property) const;
 
 	/// Produces converter for expressions which should have float type
 	/// without taking ownership on it
-	virtual simple::Binding::ConverterInterface *floatPropertyConverter(const qReal::Id &block,
+	virtual simple::Binding::ConverterInterface *floatPropertyConverter(const qReal::Id &id,
 		const QString &property) const;
 
 	/// Produces converter for expressions which should have bool type
 	/// without taking ownership on it
-	virtual simple::Binding::ConverterInterface *boolPropertyConverter(const qReal::Id &block,
-		const QString &property, bool needInverting) const;
+	virtual simple::Binding::ConverterInterface *boolPropertyConverter(const qReal::Id &id, const QString &property,
+		bool needInverting) const;
 
 	/// Produces converter for expressions which should have string type
 	/// without taking ownership on it
@@ -207,6 +207,13 @@ public:
 
 	/// Produces converter for variable type specification without taking ownership on it
 	virtual simple::Binding::ConverterInterface *typeConverter() const;
+
+	/// Returns EV3-style suffix for the inferred type of the given variable, or an empty string
+	/// when the target language does not use type suffixes.
+	virtual QString variableTypeSuffix(const QString &variable) const;
+
+	/// Produces converter replacing an output variable with its type suffix without taking ownership on it.
+	virtual simple::Binding::ConverterInterface *variableTypeConverter() const;
 
 	/// Returns a pointer to a converter that makes one composite switch enumeration block from a set
 	/// of their values. Accepts an expression that will be compared to @arg values.

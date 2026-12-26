@@ -174,7 +174,10 @@ void CubeItem::returnToStartPosition()
 
 QPolygonF CubeItem::collidingPolygon() const
 {
-	return boundingRect().adjusted(1, 1, -1, -1).translated(scenePos());
+	// The cube SVG fills its bounding rect, so the Box2D body must match the drawing exactly. The
+	// former 1 px inset made the visible square larger than its body and the gripper claws, which
+	// stop at the body, appeared to sink into the cube.
+	return boundingRect().translated(scenePos());
 }
 
 QPainterPath CubeItem::path() const

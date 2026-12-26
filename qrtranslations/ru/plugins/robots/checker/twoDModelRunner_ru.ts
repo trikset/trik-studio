@@ -8,11 +8,11 @@
         <translation type="vanished">Эмулирует поведение робота на 2D модели TRIK Studio отдельно от редактора программ. Указанный файл сохранения .qrs будет исполнен, как в случае нажатия на кнопку &quot;Запуск&quot; в среде.</translation>
     </message>
     <message>
-        <source>Emulates robot`s behaviour on TRIK Studio 2D model separately from programming environment. Passed .qrs will be interpreted just like when &apos;Run&apos; button was pressed in TRIK Studio. 
-In background mode the session will be terminated just after the execution ended and return code will then contain binary information about program correctness.Example: 
+        <source>Emulates robot`s behaviour on TRIK Studio 2D model separately from programming environment. Passed .qrs will be interpreted just like when &apos;Run&apos; button was pressed in TRIK Studio.
+In background mode the session will be terminated just after the execution ended and return code will then contain binary information about program correctness.Example:
 </source>
-        <translation>Эмулирует поведение робота на 2D модели TRIK Studio отдельно от редактора программ. Указанный файл сохранения .qrs будет исполнен, как в случае нажатия на кнопку &quot;Запуск&quot; в среде. 
-В режиме проверки сессия будет автоматически закрыта по факту завершения исполнения программы, в этом случае код возврата будет содержать бинарную информацию о корректности программы. Пример: 
+        <translation>Эмулирует поведение робота на 2D модели TRIK Studio отдельно от редактора программ. Указанный файл сохранения .qrs будет исполнен, как в случае нажатия на кнопку &quot;Запуск&quot; в среде.
+В режиме проверки сессия будет автоматически закрыта по факту завершения исполнения программы, в этом случае код возврата будет содержать бинарную информацию о корректности программы. Пример:
 </translation>
     </message>
     <message>
@@ -65,7 +65,7 @@ In background mode the session will be terminated just after the execution ended
     </message>
     <message>
         <source>Select &quot;python&quot; or &quot;javascript&quot;.</source>
-        <translation>Выберите &quot;python&quot; или &quot;javascript&quot;.</translation>
+        <translation type="vanished">Выберите &quot;python&quot; или &quot;javascript&quot;.</translation>
     </message>
     <message>
         <source>A path to file where robot`s trajectory will be written. The writing will not be performed not immediately, each trajectory point will be written just when obtained by checker, so FIFOs are recommended to be targets for this option.</source>
@@ -86,6 +86,10 @@ In background mode the session will be terminated just after the execution ended
     <message>
         <source>A path to file where robot`s trajectory will be written. The writing will not be performed not immediately, each trajectory point will be written just when obtained by checker, engine so FIFOs are recommended to be targets for this option.</source>
         <translation type="obsolete">Путь к файлу, куда будует выводиться траектория робота. Записть не будет осуществлена одномоментно, каждый узел траектории будет записан по факту его подсчета проверяющей системой</translation>
+    </message>
+    <message>
+        <source>Select &quot;python&quot;, &quot;javascript&quot;, &quot;nxt&quot; or &quot;ev3&quot;.</source>
+        <translation>Выберите &quot;python&quot;, &quot;javascript&quot;, &quot;nxt&quot; или &quot;ev3&quot;.</translation>
     </message>
 </context>
 <context>

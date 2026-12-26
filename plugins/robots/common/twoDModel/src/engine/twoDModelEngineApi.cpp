@@ -63,8 +63,27 @@ void TwoDModelEngineApi::setNewMotor(int speed, uint degrees, const PortInfo &po
 {
 	const auto &robotModels = mModel.robotModels();
 	auto target = robotModels[0];
-	QMetaObject::invokeMethod(target, [&]() { target->setNewMotor(speed, degrees, port, breakMode); },
+	QMetaObject::invokeMethod(target, [&]() {
+		target->setNewMotor(speed, static_cast<int>(degrees), port, breakMode);
+	}, QThread::currentThread() != target->thread() ? Qt::BlockingQueuedConnection : Qt::DirectConnection);
+}
+
+void TwoDModelEngineApi::setServoPower(const PortInfo &port, int power)
+{
+	const auto &robotModels = mModel.robotModels();
+	auto target = robotModels[0];
+	QMetaObject::invokeMethod(target, [&]() { target->setServoPower(port, power); },
 		QThread::currentThread() != target->thread() ? Qt::BlockingQueuedConnection : Qt::DirectConnection);
+}
+
+int TwoDModelEngineApi::servoPower(const PortInfo &port) const
+{
+	int power = 0;
+	const auto &robotModels = mModel.robotModels();
+	auto target = robotModels[0];
+	QMetaObject::invokeMethod(target, [&]() { power = target->servoPower(port); },
+		QThread::currentThread() != target->thread() ? Qt::BlockingQueuedConnection : Qt::DirectConnection);
+	return power;
 }
 
 int TwoDModelEngineApi::readEncoder(const PortInfo &port) const
@@ -132,8 +151,8 @@ QVector<int> TwoDModelEngineApi::readLidarSensor(const PortInfo &port, int maxDi
 	}, QThread::currentThread() != target->thread() ? Qt::BlockingQueuedConnection : Qt::DirectConnection);
 
 	if (mModel.settings().realisticSensors()) {
-		for (int i = 0; i < res.size(); i++) {
-			res[i] = spoilRangeReading(res[i]);
+		for (int &reading : res) {
+			reading = spoilRangeReading(reading);
 		}
 	}
 	return res;
@@ -214,7 +233,7 @@ uint TwoDModelEngineApi::spoilColor(const uint color) const
 	int r = qRound(((color >> 16) & 0xFF) + noise);
 	int g = qRound(((color >> 8) & 0xFF) + noise);
 	int b = qRound(((color >> 0) & 0xFF) + noise);
-	const int a = (color >> 24) & 0xFF;
+	const int a = static_cast<int>((color >> 24) & 0xFFu);
 
 	r = mathUtils::Math::truncateToInterval(0, 255, r);
 	g = mathUtils::Math::truncateToInterval(0, 255, g);

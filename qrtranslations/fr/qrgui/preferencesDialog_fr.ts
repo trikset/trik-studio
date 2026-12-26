@@ -2,6 +2,29 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="fr_FR">
 <context>
+    <name>FontSettingsWidget</name>
+    <message>
+        <source>Fonts</source>
+        <translation>Polices</translation>
+    </message>
+    <message>
+        <source>%1:</source>
+        <translation>%1 :</translation>
+    </message>
+    <message>
+        <source>Choose Font...</source>
+        <translation>Choisir la police...</translation>
+    </message>
+    <message>
+        <source>Diagram labels</source>
+        <translation>Étiquettes du diagramme</translation>
+    </message>
+    <message>
+        <source>Code editor</source>
+        <translation>Éditeur de code</translation>
+    </message>
+</context>
+<context>
     <name>PreferencesBehaviourPage</name>
     <message>
         <source>User Interface</source>
@@ -108,18 +131,6 @@
 </context>
 <context>
     <name>PreferencesEditorPage</name>
-    <message>
-        <source>Font</source>
-        <translation>Police</translation>
-    </message>
-    <message>
-        <source>Use some of system fonts</source>
-        <translation>Utiliser les polices système</translation>
-    </message>
-    <message>
-        <source>Choose Font</source>
-        <translation>Choisir la police</translation>
-    </message>
     <message>
         <source>Grid</source>
         <translation>Grille</translation>

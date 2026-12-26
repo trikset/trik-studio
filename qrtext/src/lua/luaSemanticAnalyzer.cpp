@@ -207,6 +207,7 @@ void LuaSemanticAnalyzer::analyzeUnaryOperator(const QSharedPointer<core::ast::N
 	} else if (node->is<ast::Length>()) {
 		auto genericTableType = core::wrap(new types::Table(any(), -1));
 		constrain(node, operand, {mString, genericTableType});
+		assign(node, mInteger);
 	} else if (node->is<ast::BitwiseNegation>()) {
 		/// @todo Support coercion, as in http://www.lua.org/work/doc/manual.html#3.4.3
 		constrain(node, operand, {mInteger});
@@ -245,16 +246,17 @@ void LuaSemanticAnalyzer::analyzeBinaryOperator(const QSharedPointer<core::ast::
 		constrain(node, left, {mFloat});
 		constrain(node, right, {mFloat});
 		assign(node, mFloat);
-	} else if (node->is<ast::IntegerDivision>() || node->is<ast::Modulo>()) {
+	} else if (node->is<ast::IntegerDivision>() || node->is<ast::Modulo>()) { // NOLINT(bugprone-branch-clone)
 		constrain(node, left, {mInteger});
 		constrain(node, right, {mInteger});
 		assign(node, mInteger);
-	} else if (node->is<ast::BitwiseAnd>() || node->is<ast::BitwiseXor>() || node->is<ast::BitwiseOr>()
+	} else if (node->is<ast::BitwiseAnd>() || node->is<ast::BitwiseXor>()
+		   || node->is<ast::BitwiseOr>() // NOLINT(bugprone-branch-clone)
 		   || node->is<ast::BitwiseRightShift>() || node->is<ast::BitwiseLeftShift>()) {
 		constrain(node, left, {mInteger});
 		constrain(node, right, {mInteger});
 		assign(node, mInteger);
-	} else if (node->is<ast::Equality>() || node->is<ast::Inequality>()) {
+	} else if (node->is<ast::Equality>() || node->is<ast::Inequality>()) { // NOLINT(bugprone-branch-clone)
 		assign(node, mBoolean);
 	} else if (node->is<ast::LessThan>() || node->is<ast::LessOrEqual>() || node->is<ast::GreaterThan>()
 		   || node->is<ast::GreaterOrEqual>()) {

@@ -58,7 +58,7 @@ public:
 	void saveStartPosition();
 	void returnToStartPosition();
 	void setStartPosition(QPointF startPosition);
-	void setStartRotation(qreal startPosition);
+	void setStartRotation(qreal startRotation);
 	qreal startRotation() const;
 	QPointF startPosition() const;
 
@@ -70,7 +70,7 @@ public:
 	QPainterPath path() const;
 
 private:
-	void setDiameter(const qreal diamter);
+	void setDiameter(const qreal diameter);
 	QPointF mStartPosition;
 	qreal mStartRotation {0.0};
 

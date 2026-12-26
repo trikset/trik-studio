@@ -1,0 +1,100 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root version="20251219">
+    <world>
+        <walls/>
+        <skittles/>
+        <balls/>
+        <cubes>
+            <cube x="95" y="25" id="cargo" rotation="0" startRotation="0" markerX="95" markerY="25"/>
+        </cubes>
+        <colorFields/>
+        <images/>
+        <regions>
+            <region id="start-zone" type="rectangle" filled="true" visible="true" color="#0000ff" x="-20" y="-20" width="135" height="90" text="Start" textX="0" textY="0"/>
+            <region id="carry-zone" type="rectangle" filled="true" visible="true" color="#00aa00" x="120" y="-10" width="160" height="70" text="Carry" textX="0" textY="0"/>
+            <region id="turn-zone" type="rectangle" filled="true" visible="true" color="#ff8800" x="150" y="65" width="90" height="55" text="Turn" textX="0" textY="0"/>
+            <region id="finish-zone" type="rectangle" filled="true" visible="true" color="#ff0000" x="-120" y="-45" width="80" height="95" text="Finish" textX="0" textY="0"/>
+        </regions>
+        <comments/>
+        <robot position="0:0" direction="0">
+            <startPosition x="25" y="25" direction="0"/>
+        </robot>
+        <wheels/>
+    </world>
+    <robots>
+        <robot id="trikKitRobot" position="0:0" direction="0">
+            <sensors>
+                <sensor port="M3###output######" position="75:25" direction="0" type="kitBase::robotModel::robotParts::Motor"/>
+                <sensor port="M4###output######" position="75:25" direction="0" type="kitBase::robotModel::robotParts::Motor"/>
+            </sensors>
+            <attachments>
+                <attachment port="S1###output######" kind="gripper" position="75:25" direction="0" state="50"/>
+            </attachments>
+            <startPosition x="25" y="25" direction="0"/>
+            <wheels left="M3###output######" right="M4###output######"/>
+        </robot>
+    </robots>
+    <settings realisticPhysics="true" realisticSensors="false" realisticMotors="false"/>
+    <constraints>
+        <timelimit value="20000"/>
+        <event id="cargoGrabbed" settedUpInitially="true">
+            <conditions glue="and">
+                <inside objectId="robot1" regionId="start-zone"/>
+                <inside objectId="cargo" regionId="start-zone"/>
+                <greater>
+                    <objectState object="robot1.S1.power"/>
+                    <int value="80"/>
+                </greater>
+            </conditions>
+            <trigger>
+                <setUp id="cargoOnRoute"/>
+            </trigger>
+        </event>
+        <event id="cargoOnRoute">
+            <conditions glue="and">
+                <inside objectId="robot1" regionId="carry-zone"/>
+                <inside objectId="cargo" regionId="carry-zone"/>
+                <not>
+                    <inside objectId="cargo" regionId="start-zone"/>
+                </not>
+            </conditions>
+            <trigger>
+                <setUp id="turnedWithCargo"/>
+            </trigger>
+        </event>
+        <event id="turnedWithCargo">
+            <conditions glue="and">
+                <greater>
+                    <objectState object="robot1.rotation"/>
+                    <int value="90"/>
+                </greater>
+                <inside objectId="cargo" regionId="turn-zone"/>
+            </conditions>
+            <trigger>
+                <setter name="turnedWithCargo">
+                    <int value="1"/>
+                </setter>
+            </trigger>
+        </event>
+        <event id="deliveredAndReleased" settedUpInitially="true">
+            <conditions glue="and">
+                <equals>
+                    <variablevalue name="turnedWithCargo"/>
+                    <int value="1"/>
+                </equals>
+                <greater>
+                    <objectState object="robot1.rotation"/>
+                    <int value="150"/>
+                </greater>
+                <inside objectId="cargo" regionId="finish-zone"/>
+                <equals>
+                    <objectState object="robot1.S1.power"/>
+                    <int value="0"/>
+                </equals>
+            </conditions>
+            <trigger>
+                <success/>
+            </trigger>
+        </event>
+    </constraints>
+</root>

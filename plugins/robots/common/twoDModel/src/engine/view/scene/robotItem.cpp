@@ -14,6 +14,8 @@
 
 #include "robotItem.h"
 
+#include "servoAttachmentItem.h"
+
 #include "twoDModel/engine/model/constants.h"
 #include "src/engine/items/startPosition.h"
 #include "twoDModel/engine/model/twoDModelRobotParameters.h"
@@ -46,6 +48,10 @@ RobotItem::RobotItem(graphicsUtils::AbstractCoordinateSystem *metricSystem, cons
 		&RobotItem::updateSensorPosition);
 	connect(&mRobotModel.configuration(), &model::SensorsConfiguration::rotationChanged, this,
 		&RobotItem::updateSensorRotation);
+	connect(&mRobotModel.attachmentsConfiguration(), &model::ServoAttachmentsConfiguration::positionChanged, this,
+		&RobotItem::updateAttachmentPosition);
+	connect(&mRobotModel.attachmentsConfiguration(), &model::ServoAttachmentsConfiguration::rotationChanged, this,
+		&RobotItem::updateAttachmentRotation);
 
 	connect(&mRobotModel.info(), &twoDModel::robotModel::TwoDRobotModel::settingsChanged, this,
 		&RobotItem::updateImage);
@@ -71,15 +77,16 @@ RobotItem::RobotItem(graphicsUtils::AbstractCoordinateSystem *metricSystem, cons
 	QHash<kitBase::robotModel::PortInfo, kitBase::robotModel::DeviceInfo> sensors =
 		robotModel.info().specialDevices();
 	for (auto it = sensors.begin(); it != sensors.end(); it++) {
-		auto port = it.key();
-		auto device = it.value();
+		const auto &port = it.key();
+		const auto &device = it.value();
 
 		auto *sensorItem = new SensorItem(coordinateSystem(), robotModel.configuration(), port,
-			robotModel.info().sensorImagePath(device), robotModel.info().sensorImageRect(device));
+			robotModel.info().sensorImagePath(device), robotModel.info().sensorImageRect(device),
+			&robotModel.info());
 		addSensor(port, sensorItem);
 
 		const QPair<QPoint, qreal> configuration(robotModel.info().specialDeviceConfiguration(port));
-		QPoint position(configuration.first.x() * boundingRect().width() / 2,
+		QPointF position(configuration.first.x() * boundingRect().width() / 2,
 			configuration.first.y() * boundingRect().height() / 2);
 		sensorItem->setPos(position + boundingRect().center());
 		sensorItem->setRotation(configuration.second);
@@ -105,11 +112,21 @@ void RobotItem::drawItem(QPainter *painter, const QStyleOptionGraphicsItem *opti
 	Q_UNUSED(widget)
 	painter->setRenderHint(QPainter::Antialiasing);
 	painter->setRenderHint(QPainter::SmoothPixmapTransform);
-	mImage.draw(*painter, RectangleImpl::calcRect(x1(), y1(), x2(), y2()).toRect());
+	mImage.draw(*painter, RectangleImpl::calcRect(x1(), y1(), x2(), y2()));
 }
 
 void RobotItem::drawExtractionForItem(QPainter *painter)
 {
+	if (!isSelected()) {
+		for (QGraphicsItem *child : childItems()) {
+			if (auto *item = dynamic_cast<graphicsUtils::AbstractItem *>(child)) {
+				if (item->isHovered()) {
+					return;
+				}
+			}
+		}
+	}
+
 	painter->setPen(QPen(Qt::blue));
 	painter->drawRect(QRectF(QPointF(x1(), y1()), QPointF(x2(), y2())));
 }
@@ -187,6 +204,11 @@ QMap<kitBase::robotModel::PortInfo, SensorItem *> const &RobotItem::sensors() co
 	return mSensors;
 }
 
+QMap<kitBase::robotModel::PortInfo, ServoAttachmentItem *> const &RobotItem::attachments() const
+{
+	return mServoAttachments;
+}
+
 void RobotItem::setPos(QPointF newPos)
 {
 	QGraphicsItem::setPos(newPos);
@@ -219,6 +241,25 @@ void RobotItem::addSensor(const kitBase::robotModel::PortInfo &port, SensorItem 
 	Q_EMIT sensorAdded(sensor);
 }
 
+void RobotItem::addAttachment(const kitBase::robotModel::PortInfo &port, ServoAttachmentItem *attachment)
+{
+	mServoAttachments[port] = attachment;
+	attachment->setParentItem(this);
+	Q_EMIT attachmentAdded(attachment);
+}
+
+void RobotItem::removeAttachment(const kitBase::robotModel::PortInfo &port)
+{
+	if (!mServoAttachments.contains(port) || !mServoAttachments.value(port)) {
+		return;
+	}
+
+	auto *attachment = mServoAttachments.take(port);
+	scene()->removeItem(attachment);
+	delete attachment;
+	Q_EMIT attachmentRemoved(attachment);
+}
+
 void RobotItem::removeSensor(const kitBase::robotModel::PortInfo &port)
 {
 	if (!mSensors.contains(port) || !mSensors.value(port)) {
@@ -249,6 +290,30 @@ void RobotItem::updateSensorRotation(const kitBase::robotModel::PortInfo &port)
 	}
 }
 
+void RobotItem::updateAttachmentPosition(const kitBase::robotModel::PortInfo &port)
+{
+	if (auto *attachment = mServoAttachments.value(port)) {
+		attachment->setPos(mRobotModel.attachmentsConfiguration().position(port));
+		Q_EMIT attachmentUpdated(attachment);
+	}
+}
+
+void RobotItem::updateAttachmentRotation(const kitBase::robotModel::PortInfo &port)
+{
+	if (auto *attachment = mServoAttachments.value(port)) {
+		attachment->setRotation(mRobotModel.attachmentsConfiguration().direction(port));
+		Q_EMIT attachmentUpdated(attachment);
+	}
+}
+
+void RobotItem::updateAttachmentState(const kitBase::robotModel::PortInfo &port)
+{
+	if (auto *attachment = mServoAttachments.value(port)) {
+		attachment->resetToDesignState();
+		Q_EMIT attachmentStateChanged(attachment);
+	}
+}
+
 void RobotItem::setNeededBeep(bool isNeededBeep)
 {
 	mBeepItem.setVisible(isNeededBeep);
@@ -269,7 +334,7 @@ QVariant RobotItem::itemChange(GraphicsItemChange change, const QVariant &value)
 
 void RobotItem::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
 {
-	QGraphicsItem::contextMenuEvent(event); // clazy:exclude=skipped-base-method
+	event->ignore(); // clazy:exclude=skipped-base-method
 }
 
 void RobotItem::recoverDragStartPosition()
@@ -287,6 +352,10 @@ void RobotItem::returnToStartPosition()
 {
 	mRobotModel.returnToStartMarker();
 	Q_EMIT recoverRobotPosition(mRobotModel.position());
+
+	for (auto it = mServoAttachments.cbegin(); it != mServoAttachments.cend(); ++it) {
+		updateAttachmentState(it.key());
+	}
 }
 
 QPolygonF RobotItem::collidingPolygon() const

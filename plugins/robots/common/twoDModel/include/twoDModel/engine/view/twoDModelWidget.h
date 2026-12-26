@@ -231,6 +231,8 @@ private:
 	template<class T>
 	bool setSelectedValue(QComboBox *const comboBox, const T &port);
 	void updateWheelComboBoxes();
+	void updateGripperComboBox();
+	void applyGripperPort(const kitBase::robotModel::PortInfo &port);
 	void connectMetricComboBoxes();
 
 	void onRobotListChange(RobotItem *robotItem);
@@ -265,6 +267,9 @@ private:
 	CursorType mCursorType {CursorType::noDrag}; // current cursorType
 
 	bool mFollowRobot {};
+	/// Guards against re-entrancy: centering the view can trigger a mouse move that reshapes an item,
+	/// which changes the robot position and re-centers again (infinite recursion / stack overflow).
+	bool mCenteringRobot {};
 	bool mDetailsAreVisible {};
 	bool mFirstShow {true};
 

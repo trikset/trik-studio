@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="60mm" viewBox="-30 -30 60 60"
+     stroke-linejoin="round" stroke-linecap="round">
+  <!-- Solid plate. The four mounting holes are represented as silver bolt heads (rivets) seen from above. -->
+  <path fill="#c8c8c8" stroke="#5f5f5f" stroke-width="0.5"
+        d="M -21.900 -17.500
+           A 7 7 0 0 1 -12.575 -24.103
+           A 35 35 0 0 0 11.378 -24.359
+           A 10 10 0 0 1 23.560 -10.000
+           A 20 20 0 0 0 23.560 10.000
+           A 10 10 0 0 1 11.378 24.359
+           A 35 35 0 0 0 -12.575 24.103
+           A 7 7 0 0 1 -21.900 17.500
+           Z"/>
+  <!-- Rivet heads: left mounting pair (R2) and right mounting pair (R2.5). -->
+  <g stroke="#8a9096" stroke-width="0.35" fill="#cfd4d9">
+    <circle cx="-14.900" cy="-17.500" r="2.000"/>
+    <circle cx="-14.900" cy="17.500" r="2.000"/>
+    <circle cx="14.900" cy="-15.000" r="2.500"/>
+    <circle cx="14.900" cy="15.000" r="2.500"/>
+  </g>
+  <!-- Rivet highlights for a domed metallic look. -->
+  <g stroke="none" fill="#eef1f3">
+    <circle cx="-15.350" cy="-17.950" r="0.650"/>
+    <circle cx="-15.350" cy="17.050" r="0.650"/>
+    <circle cx="14.400" cy="-15.550" r="0.800"/>
+    <circle cx="14.400" cy="14.450" r="0.800"/>
+  </g>
+</svg>

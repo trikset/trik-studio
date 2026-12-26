@@ -17,6 +17,7 @@
 #include <QtCore/QScopedPointer>
 #include <QtCore/QString>
 #include <QtCore/QRect>
+#include <QtCore/QRectF>
 #include <QtCore/QSizeF>
 
 #include <qrutils/imagesCache.h>
@@ -50,6 +51,9 @@ public:
 	/// Then 100 mm in the file is 100 mm in the 2D model.
 	QSizeF preferedSize() const;
 
+	/// Returns the SVG viewBox in user units, or a null rect for a non-SVG image.
+	QRectF viewBox() const;
+
 	/// Saves this image into a given XML-element.
 	void serialize(QDomElement &target) const;
 
@@ -65,8 +69,9 @@ public:
 	/// Loads from file.
 	void loadFrom(const QString &path);
 
-	/// Draws image with \a painter inside the \a rect considering \a zoom.
-	void draw(QPainter &painter, QRect rect, qreal zoom = 1.0) const;
+	/// Draws image with @a painter inside the @a rect considering @a zoom. The rect may be fractional,
+	/// which is important for vector images placed with sub-pixel precision.
+	void draw(QPainter &painter, const QRectF &rect, qreal zoom = 1.0) const;
 
 	/// Returns imageId for this image.
 	QString imageId() const;

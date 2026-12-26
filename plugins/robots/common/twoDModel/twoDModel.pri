@@ -14,6 +14,9 @@
 
 QT += widgets xml svg
 
+# The simulator library and unit tests both compile the item implementations.
+RESOURCES += $$PWD/../../interpreters/interpreterCore/interpreterCore.qrc
+
 DEFINES += TWO_D_MODEL_LIBRARY
 
 links(qrkernel qrutils qrgui-tool-plugin-interface qrgui-controller robots-utils robots-kit-base trikBox2D)
@@ -76,6 +79,7 @@ HEADERS += \
 	$$PWD/src/engine/view/scene/fakeScene.h \
 	$$PWD/src/engine/view/scene/robotItem.h \
 	$$PWD/src/engine/view/scene/sensorItem.h \
+	$$PWD/src/engine/view/scene/portItem.h \
 	$$PWD/src/engine/view/scene/rangeSensorItem.h \
 	$$PWD/src/engine/view/scene/lidarSensorItem.h \
 	$$PWD/src/engine/view/parts/palette.h \
@@ -143,6 +147,14 @@ HEADERS += \
 	$$PWD/src/engine/model/physics/box2DPhysicsEngine.h \
 	$$PWD/src/engine/model/physics/parts/box2DItem.h \
 	$$PWD/src/engine/view/scene/twoDSceneItem.h \
+	$$PWD/include/twoDModel/engine/model/geometry.h \
+	$$PWD/include/twoDModel/engine/model/gripperGeometry.h \
+	$$PWD/include/twoDModel/engine/model/servoAttachmentsConfiguration.h \
+	$$PWD/include/twoDModel/engine/model/gripperParameters.h \
+	$$PWD/include/twoDModel/robotModel/parts/servoMotor.h \
+	$$PWD/src/engine/view/scene/gripperItem.h \
+	$$PWD/src/engine/view/scene/servoAttachmentItem.h \
+	$$PWD/src/engine/model/physics/parts/box2DGripper.h
 
 SOURCES += \
 	$$PWD/include/twoDModel/robotModel/parts/colorSensorAmbient.cpp \
@@ -160,6 +172,7 @@ SOURCES += \
 	$$PWD/src/engine/view/scene/fakeScene.cpp \
 	$$PWD/src/engine/view/scene/robotItem.cpp \
 	$$PWD/src/engine/view/scene/sensorItem.cpp \
+	$$PWD/src/engine/view/scene/portItem.cpp \
 	$$PWD/src/engine/view/scene/rangeSensorItem.cpp \
 	$$PWD/src/engine/view/scene/lidarSensorItem.cpp \
 	$$PWD/src/engine/view/parts/palette.cpp \
@@ -252,6 +265,13 @@ SOURCES += \
 	$$PWD/src/blocks/markerUpBlock.cpp \
 	$$PWD/src/engine/model/physics/box2DPhysicsEngine.cpp \
 	$$PWD/src/engine/model/physics/parts/box2DItem.cpp \
+	$$PWD/src/engine/view/scene/gripperItem.cpp \
+	$$PWD/src/engine/view/scene/servoAttachmentItem.cpp \
+	$$PWD/src/engine/model/geometry.cpp \
+	$$PWD/src/engine/model/gripperGeometry.cpp \
+	$$PWD/src/engine/model/servoAttachmentsConfiguration.cpp \
+	$$PWD/src/engine/model/physics/parts/box2DGripper.cpp \
+	$$PWD/src/robotModel/parts/servoMotor.cpp
 
 FORMS += \
 	$$PWD/src/engine/view/twoDModelWidget.ui \

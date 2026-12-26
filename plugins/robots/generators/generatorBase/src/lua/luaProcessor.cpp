@@ -31,19 +31,19 @@ LuaProcessor::LuaProcessor(qReal::ErrorReporterInterface &errorReporter, qrtext:
 {
 }
 
-QString LuaProcessor::translate(const QString &data, const Id &id, const QString &propertyName,
+QString LuaProcessor::translate(const QString &luaCode, const Id &id, const QString &propertyName,
 	const simple::Binding::ConverterInterface *reservedVariablesConverter)
 {
-	const QSharedPointer<qrtext::core::ast::Node> tree = parse(data, id, propertyName);
+	const QSharedPointer<qrtext::core::ast::Node> tree = parse(luaCode, id, propertyName);
 	return lua::LuaPrinter(pathsToRoot(), mTextLanguage, precedenceConverter(), reservedVariablesConverter)
 	        .print(tree);
 }
 
-QString LuaProcessor::castTo(const QSharedPointer<qrtext::core::types::TypeExpression> &type, const QString &data,
+QString LuaProcessor::castTo(const QSharedPointer<qrtext::core::types::TypeExpression> &type, const QString &luaCode,
 	const Id &id, const QString &propertyName,
 	const simple::Binding::ConverterInterface *reservedVariablesConverter)
 {
-	const QSharedPointer<qrtext::core::ast::Node> tree = parse(data, id, propertyName);
+	const QSharedPointer<qrtext::core::ast::Node> tree = parse(luaCode, id, propertyName);
 	return lua::LuaPrinter(pathsToRoot(), mTextLanguage, precedenceConverter(), reservedVariablesConverter)
 	        .castTo(type, tree);
 }
@@ -51,7 +51,7 @@ QString LuaProcessor::castTo(const QSharedPointer<qrtext::core::types::TypeExpre
 QSharedPointer<qrtext::core::ast::Node> LuaProcessor::parse(const QString &data, const qReal::Id &id,
 	const QString &propertyName) const
 {
-	const QSharedPointer<qrtext::core::ast::Node> tree = mTextLanguage.parse(id, propertyName, data);
+	QSharedPointer<qrtext::core::ast::Node> tree = mTextLanguage.parse(id, propertyName, data);
 	if (!mTextLanguage.diagnosticMessages().isEmpty()) {
 		mParserErrorReporter.reportErrors(id, propertyName);
 	}
@@ -65,6 +65,12 @@ QSharedPointer<qrtext::core::ast::Node> LuaProcessor::parse(const QString &data,
 qrtext::LanguageToolboxInterface &LuaProcessor::toolbox() const
 {
 	return mTextLanguage;
+}
+
+QString LuaProcessor::variableTypeSuffix(const QString &variable) const
+{
+	Q_UNUSED(variable)
+	return {};
 }
 
 PrecedenceConverterInterface &LuaProcessor::precedenceConverter()

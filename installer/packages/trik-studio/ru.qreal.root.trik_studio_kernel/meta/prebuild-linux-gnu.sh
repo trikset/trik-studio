@@ -28,4 +28,5 @@ rm -rf "$PWD"/../data/plugins/
 rsync -a --remove-source-files "$PWD"/../data/help/ "$PWD"/../data/resources/help/
 rsync -a --remove-source-files "$PWD"/../data/images/ "$PWD"/../data/resources/images/
 rsync -a --remove-source-files "$PWD"/../data/templates/ "$PWD"/../data/resources/templates/
+rsync -a --remove-source-files "$PWD"/../data/fonts/ "$PWD"/../data/resources/fonts/
 mv "$PWD"/../data/splashscreen.png "$PWD"/../data/bin/

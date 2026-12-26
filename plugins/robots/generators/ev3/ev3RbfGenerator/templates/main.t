@@ -43,12 +43,24 @@ subcall atan2wrap_EV3_KERNEL_util
 	OUT_F z
 
 	DATAF yDividedByX
+	JR_EQF(x, 0.0F, xIsZero)
 	DIVF(y, x, yDividedByX)
 	MATH(ATAN, yDividedByX, z)
 	DIVF(z, 57.29577951308232F, z)
 	JR_GTF(x, 0.0F, endLabel)
 	JR_GTEQF(y, 0.0F, yGreatEqualZero)
 	SUBF(z, pi, z)
+	JR(endLabel)
+xIsZero:
+	JR_GTF(y, 0.0F, yPositive)
+	JR_LTF(y, 0.0F, yNegative)
+	MOVEF_F(0.0F, z)
+	JR(endLabel)
+yPositive:
+	DIVF(pi, 2.0F, z)
+	JR(endLabel)
+yNegative:
+	DIVF(pi, -2.0F, z)
 	JR(endLabel)
 yGreatEqualZero:
 	ADDF(z, pi, z)
@@ -132,6 +144,16 @@ subcall writeFArray_EV3_KERNEL_util
 	ARRAY_WRITE(array, pos, value)
 }
 
+subcall write8Array_EV3_KERNEL_util
+{
+	IN_H array
+	IN_32 pos
+	IN_8 value
+
+	CALL(writeArray_EV3_KERNEL_util, array, pos)
+	ARRAY_WRITE(array, pos, value)
+}
+
 subcall writeArray_EV3_KERNEL_util
 {
 	IN_H  array
@@ -140,8 +162,10 @@ subcall writeArray_EV3_KERNEL_util
 	DATA32 size
 	ARRAY(SIZE, array, size)
 	JR_LT32(pos, size, endLabel)
+	DATA32 needed
 	DATA32 newSize
-	CALL(clp2_EV3_KERNEL_util, size, newSize)
+	ADD32(pos, 1, needed)
+	CALL(clp2_EV3_KERNEL_util, needed, newSize)
 	ARRAY(RESIZE, array, newSize)
 endLabel:
 }

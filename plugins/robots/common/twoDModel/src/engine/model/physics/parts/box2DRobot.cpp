@@ -11,16 +11,25 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License. */
+
+/// @file
+/// @brief Implements the Box2D representation of the 2D model robot.
+
 #include "box2DRobot.h"
 
+#include <algorithm>
+
 #include <box2d/box2d.h>
+#include <QtGui/QTransform>
+
 #include "src/engine/model/physics/box2DPhysicsEngine.h"
-#include "src/engine/view/scene/rangeSensorItem.h"
 #include "twoDModel/engine/model/robotModel.h"
-#include "twoDModel/engine/model/constants.h"
 #include "twoDModel/engine/model/twoDModelRobotParameters.h"
 #include "box2DWheel.h"
 #include "box2DItem.h"
+#include "box2DGripper.h"
+#include "src/engine/view/scene/gripperItem.h"
+#include "src/engine/view/scene/servoAttachmentItem.h"
 
 using namespace twoDModel::model::physics;
 using namespace parts;
@@ -65,7 +74,9 @@ Box2DRobot::Box2DRobot(Box2DPhysicsEngine *engine, twoDModel::model::RobotModel 
 	}
 }
 
-static void filterJointFactory(b2WorldId worldId, b2BodyId firstBodyId, b2BodyId secondBodyId)
+namespace {
+
+void filterJointFactory(b2WorldId worldId, b2BodyId firstBodyId, b2BodyId secondBodyId)
 {
 	b2FilterJointDef filterJoint = b2DefaultFilterJointDef();
 	filterJoint.base.bodyIdA = firstBodyId;
@@ -73,13 +84,26 @@ static void filterJointFactory(b2WorldId worldId, b2BodyId firstBodyId, b2BodyId
 	b2CreateFilterJoint(worldId, &filterJoint);
 }
 
-void Box2DRobot::turnOffCollisionsBetweenWheelAndSensor(b2BodyId sensorId)
+}
+
+void Box2DRobot::filterCollisionsWithRobotParts(b2BodyId bodyId)
 {
+	filterJointFactory(mWorldId, bodyId, mBodyId);
 	for (auto &&wheel : mWheels) {
-		filterJointFactory(mWorldId, sensorId, wheel->getBodyId());
+		filterJointFactory(mWorldId, bodyId, wheel->getBodyId());
 	}
 	for (auto &&sensor : mSensors) {
-		filterJointFactory(mWorldId, sensorId, sensor.second->getBodyId());
+		filterJointFactory(mWorldId, bodyId, sensor.second->getBodyId());
+	}
+	for (auto &&attachment : mAttachments) {
+		if (!attachment.second) {
+			continue;
+		}
+		for (const b2BodyId attachmentBodyId : attachment.second->bodyIds()) {
+			if (b2Body_IsValid(attachmentBodyId)) {
+				filterJointFactory(mWorldId, bodyId, attachmentBodyId);
+			}
+		}
 	}
 }
 
@@ -91,8 +115,7 @@ Box2DRobot::~Box2DRobot()
 
 void Box2DRobot::stop()
 {
-	b2Body_SetLinearVelocity(mBodyId, b2Vec2 {0, 0});
-	b2Body_SetAngularVelocity(mBodyId, 0);
+	stopBody(mBodyId);
 
 	for (auto &&wheel : mWheels) {
 		wheel->stop();
@@ -117,7 +140,7 @@ bool Box2DRobot::isStopping() const
 void Box2DRobot::addSensor(const twoDModel::view::SensorItem *sensor)
 {
 	auto box2DSensorItem = std::make_unique<Box2DItem>(mEngine, sensor, b2Vec2 {0, 0}, 0.0f);
-	turnOffCollisionsBetweenWheelAndSensor(box2DSensorItem->getBodyId());
+	filterCollisionsWithRobotParts(box2DSensorItem->getBodyId());
 	mSensors.emplace(sensor, std::move(box2DSensorItem));
 	reinitSensor(sensor);
 }
@@ -127,17 +150,61 @@ void Box2DRobot::removeSensor(const twoDModel::view::SensorItem *sensor)
 	mSensors.erase(sensor);
 }
 
+Box2DGripper *Box2DRobot::addAttachment(view::ServoAttachmentItem *attachment)
+{
+	if (!attachment) {
+		return nullptr;
+	}
+
+	const auto pose = attachmentPose(attachment);
+
+	std::unique_ptr<Box2DGripper> part;
+	switch (attachment->kind()) {
+	case model::ServoAttachmentKind::gripper: {
+		auto *gripper = dynamic_cast<view::GripperItem *>(attachment);
+		part = std::make_unique<Box2DGripper>(mEngine, gripper, gripper->collidingPolygon(),
+			gripper->gripperParameters(), mBodyId, pose.first, pose.second);
+		break;
+	}
+	case model::ServoAttachmentKind::unknown:
+		return nullptr;
+	}
+
+	const auto bodies = part->bodyIds();
+	for (const b2BodyId bodyId : bodies) {
+		if (!b2Body_IsValid(bodyId)) {
+			continue;
+		}
+		filterCollisionsWithRobotParts(bodyId);
+	}
+	for (std::size_t i = 0; i < bodies.size(); ++i) {
+		for (std::size_t j = i + 1; j < bodies.size(); ++j) {
+			filterJointFactory(mWorldId, bodies[i], bodies[j]);
+		}
+	}
+
+	auto *const added = part.get();
+	mAttachments.emplace(attachment, std::move(part));
+	resetAttachmentState(attachment);
+	return added;
+}
+
+void Box2DRobot::removeAttachment(view::ServoAttachmentItem *attachment)
+{
+	mAttachments.erase(attachment);
+}
+
 void Box2DRobot::moveToPoint(b2Vec2 destination)
 {
 	// it is just a parallel transport, there is no need to reinit joints and etc
-	const b2Vec2 oldPosition = b2Body_GetPosition(mBodyId);
+	const auto oldPosition = b2Body_GetPosition(mBodyId);
 	if (oldPosition == destination) {
 		return;
 	}
 
 	auto rotation = b2Body_GetRotation(mBodyId);
 	b2Body_SetTransform(mBodyId, destination, rotation);
-	const b2Vec2 shift = destination - oldPosition;
+	const auto shift = destination - oldPosition;
 
 	for (auto &&wheel : mWheels) {
 		b2BodyId wheelBodyID = wheel->getBodyId();
@@ -149,6 +216,12 @@ void Box2DRobot::moveToPoint(b2Vec2 destination)
 	for (auto &&sensor : mSensors) {
 		b2BodyId sensorBody = sensor.second->getBodyId();
 		b2Body_SetTransform(sensorBody, b2Body_GetPosition(sensorBody) + shift, b2Body_GetRotation(sensorBody));
+	}
+
+	for (auto &&attachment : mAttachments) {
+		if (attachment.second) {
+			attachment.second->translate(shift);
+		}
 	}
 }
 
@@ -183,6 +256,7 @@ void Box2DRobot::setRotation(float angle)
 		});
 	}
 
+	reinitAttachments();
 	reinitSensors();
 }
 
@@ -195,8 +269,7 @@ void Box2DRobot::reinitSensor(const twoDModel::view::SensorItem *sensor)
 
 	auto box2dSensor = mSensors.find(sensor);
 	auto bodyId = box2dSensor->second->getBodyId();
-	b2Body_SetLinearVelocity(bodyId, {0, 0});
-	b2Body_SetAngularVelocity(bodyId, 0);
+	stopBody(bodyId);
 
 	auto jointCapacity = b2Body_GetJointCount(bodyId);
 	std::vector<b2JointId> joints(jointCapacity);
@@ -212,25 +285,16 @@ void Box2DRobot::reinitSensor(const twoDModel::view::SensorItem *sensor)
 	});
 
 	QPolygonF collidingPolygon = sensor->collidingPolygon();
-	QPointF localCenter = collidingPolygon.boundingRect().center();
+	const QPointF localCenter = sensor->isCircle() ? QPointF() : collidingPolygon.boundingRect().center();
 
-	QPointF deltaToCenter = mModel->robotCenter() - mModel->position();
-	QPointF localPos = sensor->pos() - deltaToCenter;
-	QTransform transform;
-	QPointF dif = mModel->robotCenter();
-	transform.translate(-dif.x(), -dif.y());
-	transform.rotate(mModel->rotation());
-	localPos = transform.map(localPos);
-	transform.reset();
-	transform.translate(dif.x(), dif.y());
-	localPos = transform.map(localPos);
-
-	const b2Vec2 pos = mEngine->positionToBox2D(localPos - localCenter + mModel->robotCenter());
-	// IMPORTANT: we connect every sensor with box2d circle item.
-	// So rotation of sensor doesn't matter, we set rotation corresponding to robot.
-	// if in future it will be changed, you'll see some strange behavior, because of joints. See connectSensor method.
-	auto angle = b2Body_GetRotation(mBodyId);
-	b2Body_SetTransform(bodyId, pos, angle);
+	const QPointF sensorScenePos = mModel->robotsTransform().map(sensor->pos());
+	const qreal sensorRotation = mModel->rotation() + sensor->rotation();
+	QTransform centerRotation;
+	centerRotation.rotate(sensorRotation);
+	const QPointF worldCenter = sensorScenePos + centerRotation.map(localCenter);
+	const auto angle = mEngine->angleToBox2D(sensorRotation);
+	const auto pos = mEngine->positionToBox2D(worldCenter);
+	b2Body_SetTransform(bodyId, pos, b2MakeRot(angle));
 	connectSensor(*mSensors[sensor]);
 }
 
@@ -239,6 +303,42 @@ void Box2DRobot::reinitSensors()
 	for (auto &&sensor : mSensors) {
 		reinitSensor(sensor.first);
 	}
+}
+
+void Box2DRobot::reinitAttachments()
+{
+	for (auto &&attachment : mAttachments) {
+		reinitAttachment(attachment.first);
+	}
+}
+
+void Box2DRobot::reinitAttachment(view::ServoAttachmentItem *attachment)
+{
+	auto it = mAttachments.find(attachment);
+	if (it == mAttachments.end() || !it->second) {
+		return;
+	}
+
+	const auto pose = attachmentPose(attachment);
+	it->second->repositionToLocalPose(pose.first, pose.second);
+	it->second->updateViewItem();
+}
+
+QPair<QPointF, qreal> Box2DRobot::attachmentPose(const view::ServoAttachmentItem *attachment) const
+{
+	return {attachment->pos() - mModel->parameters()->robotCenter(), attachment->rotation()};
+}
+
+void Box2DRobot::resetAttachmentState(view::ServoAttachmentItem *attachment)
+{
+	auto it = mAttachments.find(attachment);
+	if (it == mAttachments.end() || !it->second) {
+		return;
+	}
+
+	const kitBase::robotModel::PortInfo port = attachment->port();
+	it->second->resetToPower(mModel->servoPower(port));
+	it->second->updateViewItem();
 }
 
 void Box2DRobot::applyForceToCenter(b2Vec2 force, bool wake)
@@ -271,7 +371,7 @@ void Box2DRobot::connectWheels()
 {
 	QPointF leftUpCorner =
 		QPointF(-mModel->parameters()->size().width() / 2, -mModel->parameters()->size().height() / 2);
-	///@todo: adapt it for more than 2 wheels
+	/// @todo Adapt this for more than two wheels.
 	QPointF posLeftWheelFromRobot = mModel->parameters()->wheelsPosition().first();
 	QPointF posRightWheelFromRobot = mModel->parameters()->wheelsPosition().last();
 	b2Vec2 posLeftWheel =
@@ -311,7 +411,7 @@ void Box2DRobot::connectSensor(const Box2DItem &sensor)
 	jointDef.base.localFrameA.p = b2Body_GetLocalCenterOfMass(mBodyId);
 	jointDef.base.localFrameA.q = b2MakeRot(0.0f);
 	jointDef.base.localFrameB.p = b2Body_GetLocalPoint(sensor.getBodyId(), b2Body_GetWorldCenterOfMass(mBodyId));
-	jointDef.base.localFrameB.q = b2MakeRot(0.0f);
+	jointDef.base.localFrameB.q = b2InvMulRot(b2Body_GetRotation(sensor.getBodyId()), b2Body_GetRotation(mBodyId));
 	jointDef.linearDampingRatio = 1.0f;
 	jointDef.angularDampingRatio = 1.0f;
 	b2CreateWeldJoint(mWorldId, &jointDef);

@@ -1,2 +1,10 @@
-UI_DRAW(LINE, FG_COLOR, @@X1CoordinateLine@@, @@Y1CoordinateLine@@, @@X2CoordinateLine@@, @@Y2CoordinateLine@@)
+DATA16 _x1_16@@RANDOM_ID_1@@
+DATA16 _y1_16@@RANDOM_ID_2@@
+DATA16 _x2_16@@RANDOM_ID_3@@
+DATA16 _y2_16@@RANDOM_ID_4@@
+MOVE32_16(@@X1CoordinateLine@@, _x1_16@@RANDOM_ID_1@@)
+MOVE32_16(@@Y1CoordinateLine@@, _y1_16@@RANDOM_ID_2@@)
+MOVE32_16(@@X2CoordinateLine@@, _x2_16@@RANDOM_ID_3@@)
+MOVE32_16(@@Y2CoordinateLine@@, _y2_16@@RANDOM_ID_4@@)
+UI_DRAW(LINE, FG_COLOR, _x1_16@@RANDOM_ID_1@@, _y1_16@@RANDOM_ID_2@@, _x2_16@@RANDOM_ID_3@@, _y2_16@@RANDOM_ID_4@@)
 @@REDRAW@@

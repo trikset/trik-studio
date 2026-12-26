@@ -166,12 +166,12 @@ QString TrikTwoDRobotModel::robotImage() const
 
 PortInfo TrikTwoDRobotModel::defaultLeftWheelPort() const
 {
-	return PortInfo(mLeftWheelPort, output);
+	return {mLeftWheelPort, output};
 }
 
 PortInfo TrikTwoDRobotModel::defaultRightWheelPort() const
 {
-	return PortInfo(mRightWheelPort, output);
+	return {mRightWheelPort, output};
 }
 
 twoDModel::engine::TwoDModelDisplayWidget *TrikTwoDRobotModel::displayWidget() const
@@ -183,14 +183,13 @@ QString TrikTwoDRobotModel::sensorImagePath(const DeviceInfo &deviceType) const
 {
 	if (deviceType.isA<kitBase::robotModel::robotParts::LightSensor>()) {
 		return ":icons/twoDColorEmpty.svg";
-	} else if (deviceType.isA<robotModel::parts::TrikInfraredSensor>()) {
+	} else if (deviceType.isA<robotModel::parts::TrikInfraredSensor>()
+		   || deviceType.isA<robotParts::LidarSensor>()) {
 		return ":icons/twoDIrRangeSensor.svg";
 	} else if (deviceType.isA<robotModel::parts::TrikSonarSensor>()) {
 		return ":icons/twoDUsRangeSensor.svg";
 	} else if (deviceType.isA<robotModel::parts::TrikVideoCamera>()) {
 		return ":icons/twoDVideoModule.svg";
-	} else if (deviceType.isA<robotParts::LidarSensor>()) {
-		return ":icons/twoDIrRangeSensor.svg";
 	}
 
 	return {};
@@ -208,17 +207,54 @@ QRect TrikTwoDRobotModel::sensorImageRect(const kitBase::robotModel::DeviceInfo 
 		return {-12, -5, 25, 10};
 	} else if (deviceType.isA<robotParts::LightSensor>()) {
 		return {-6, -6, 12, 12};
-	} else if (deviceType.isA<robotModel::parts::TrikInfraredSensor>()) {
-		return {-18, -18, 36, 36};
-	} else if (deviceType.isA<robotModel::parts::TrikSonarSensor>()) {
+	} else if (deviceType.isA<robotModel::parts::TrikInfraredSensor>()
+		   || deviceType.isA<robotModel::parts::TrikSonarSensor>()
+		   || deviceType.isA<robotParts::LidarSensor>()) {
 		return {-18, -18, 36, 36};
 	} else if (deviceType.isA<robotModel::parts::TrikVideoCamera>()) {
 		return {-9, -9, 18, 18};
-	} else if (deviceType.isA<robotParts::LidarSensor>()) {
-		return {-18, -18, 36, 36};
 	}
 
 	return {};
+}
+
+QPolygonF TrikTwoDRobotModel::sensorCollidingPolygon(const kitBase::robotModel::DeviceInfo &deviceType) const
+{
+	if (deviceType.isA<robotModel::parts::TrikInfraredSensor>() || deviceType.isA<robotParts::LidarSensor>()) {
+		// Body of twoDIrRangeSensor.svg (viewBox 0 0 150 150) rendered into {-18, -18, 36, 36},
+		// excluding the light cone on the right: SVG x 6.17..48.82, y 44.17..105.45.
+		return {QRectF(-16.52, -7.40, 10.24, 14.71)};
+	}
+
+	if (deviceType.isA<robotModel::parts::TrikSonarSensor>()) {
+		// Body of twoDUsRangeSensor.svg rendered into {-18, -18, 36, 36},
+		// excluding the waves on the right: SVG x 5.25..47.82, y 34.83..117.48.
+		return {QRectF(-16.74, -9.64, 10.22, 19.84)};
+	}
+
+	if (deviceType.isA<robotModel::parts::TrikVideoCamera>()) {
+		// Body of twoDVideoModule.svg rendered into {-9, -9, 18, 18}.
+		return {QRectF(-8.24, -8.19, 16.53, 16.53)};
+	}
+
+	if (deviceType.isA<robotParts::LightSensor>()) {
+		return {QRectF(-5.5, -5.5, 11, 11)};
+	}
+
+	if (deviceType.isA<robotParts::TouchSensor>()) {
+		// Main body of the touch sensor image; exclude the short protrusion on the right.
+		return {QRectF(-12, -5, 18.6, 10)};
+	}
+
+	return TwoDRobotModel::sensorCollidingPolygon(deviceType);
+}
+
+bool TrikTwoDRobotModel::sensorIsCircle(const kitBase::robotModel::DeviceInfo &deviceType) const
+{
+	return !deviceType.isA<robotModel::parts::TrikInfraredSensor>() && !deviceType.isA<robotParts::LidarSensor>()
+	       && !deviceType.isA<robotModel::parts::TrikSonarSensor>()
+	       && !deviceType.isA<robotModel::parts::TrikVideoCamera>() && !deviceType.isA<robotParts::LightSensor>()
+	       && !deviceType.isA<robotParts::TouchSensor>();
 }
 
 QHash<kitBase::robotModel::PortInfo, kitBase::robotModel::DeviceInfo> TrikTwoDRobotModel::specialDevices() const
@@ -254,7 +290,19 @@ qreal TrikTwoDRobotModel::onePercentAngularVelocity() const
 
 QList<QPointF> TrikTwoDRobotModel::wheelsPosition() const
 {
-	return {QPointF(10, 3), QPointF(10, 47)};
+	// Wheel centers from trik-robot.svg (viewBox 58 84.4 627 670) rendered into 50x50.
+	return {QPointF(10.9, 4.0), QPointF(10.9, 46.0)};
+}
+
+QSizeF TrikTwoDRobotModel::wheelSize() const
+{
+	// Wheel body from trik-robot.svg: 225.5 x 97.7 in the 627 x 670 viewBox.
+	return {17.98, 7.29};
+}
+
+bool TrikTwoDRobotModel::wheelIsCapsule() const
+{
+	return true;
 }
 
 QHash<QString, int> TrikTwoDRobotModel::buttonCodes() const

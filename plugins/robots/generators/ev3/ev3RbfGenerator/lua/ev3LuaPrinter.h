@@ -26,6 +26,10 @@ namespace qrtext {
 class LanguageToolboxInterface;
 }
 
+namespace qReal {
+class ErrorReporterInterface;
+}
+
 namespace ev3 {
 namespace rbf {
 namespace lua {
@@ -67,7 +71,7 @@ class Ev3LuaPrinter : public qrtext::lua::LuaAstVisitorInterface, public generat
 {
 public:
 	Ev3LuaPrinter(const QStringList &pathsToTemplates, const qrtext::LanguageToolboxInterface &textLanguage,
-		generatorBase::parts::Variables &variables);
+		generatorBase::parts::Variables &variables, qReal::ErrorReporterInterface &errorReporter);
 
 	~Ev3LuaPrinter() override;
 
@@ -91,6 +95,9 @@ public:
 
 	/// Returns code that initializes all known arrays.
 	QString arraysEvaluation();
+
+	/// Returns EV3 type suffix for the inferred type of the given variable.
+	QString variableTypeSuffix(const QString &variable) const;
 
 private:
 	void visit(const QSharedPointer<qrtext::lua::ast::Number> &node,
@@ -174,8 +181,8 @@ private:
 	void visit(const QSharedPointer<qrtext::lua::ast::IndexingExpression> &node,
 		const QSharedPointer<qrtext::core::ast::Node> &parent) override;
 
-	void processUnary(const QSharedPointer<qrtext::core::ast::UnaryOperator> &node,
-		const QString &templateFileName);
+	void processUnary(const QSharedPointer<qrtext::core::ast::UnaryOperator> &node, const QString &templateFileName,
+		Ev3RbfType operandType = Ev3RbfType::other);
 	void processBinary(const QSharedPointer<qrtext::core::ast::BinaryOperator> &node, Ev3RbfType operandsType,
 		Ev3RbfType resultType, const QString &templateFileName);
 	void processBinary(const QSharedPointer<qrtext::core::ast::BinaryOperator> &node, Ev3RbfType resultType,
@@ -204,9 +211,12 @@ private:
 	Ev3RbfType elementType(Ev3RbfType arrayType) const;
 	QString newRegister(const QSharedPointer<qrtext::lua::ast::Node> &node);
 	QString newRegister(Ev3RbfType type);
+	void reportError(const QString &message) const;
+	void reportWarning(const QString &message) const;
 
 	const qrtext::LanguageToolboxInterface &mTextLanguage;
 	generatorBase::parts::Variables &mVariables;
+	qReal::ErrorReporterInterface &mErrorReporter;
 	QMap<qrtext::lua::ast::Node *, QString> mGeneratedCode;
 	QMap<qrtext::lua::ast::Node *, QStringList> mAdditionalCode;
 	qReal::Id mId;

@@ -63,6 +63,9 @@ public:
 	/// Returns code that initializes all known arrays.
 	QString arraysInitialization() const;
 
+	/// Returns EV3 type suffix for the inferred type of the given variable.
+	QString variableTypeSuffix(const QString &variable) const override;
+
 private:
 	void preparePrinter();
 

@@ -25,12 +25,14 @@ DetailsTab::DetailsTab(QWidget *parent)
 	, mDisplayRoot(new QTreeWidgetItem(this))
 	, mDevicesRoot(new QTreeWidgetItem(this))
 	, mMotorsRoot(new QTreeWidgetItem(this))
+	, mGripperRoot(new QTreeWidgetItem(this))
 	, mPhysicsRoot(new QTreeWidgetItem(this))
 	, mParamsRoot(new QTreeWidgetItem(this))
 	, mMetricRoot(new QTreeWidgetItem(this))
 	, mDisplayItem(new QTreeWidgetItem(mDisplayRoot))
 	, mDevicesItem(new QTreeWidgetItem(mDevicesRoot))
 	, mMotorsItem(new QTreeWidgetItem(mMotorsRoot))
+	, mGripperItem(new QTreeWidgetItem(mGripperRoot))
 	, mPhysicsItem(new QTreeWidgetItem(mPhysicsRoot))
 	, mParamsItem(new QTreeWidgetItem(mParamsRoot))
 	, mMetricItem(new QTreeWidgetItem(mMetricRoot))
@@ -38,6 +40,7 @@ DetailsTab::DetailsTab(QWidget *parent)
 	initItem(mDisplayRoot, tr("Display"), true);
 	initItem(mDevicesRoot, tr("Ports configuration"), true);
 	initItem(mMotorsRoot, tr("Motors"), false);
+	initItem(mGripperRoot, tr("Gripper"), false);
 	initItem(mPhysicsRoot, tr("Physics"), false);
 	initItem(mParamsRoot, tr("Model parameters"), false);
 	initItem(mMetricRoot, tr("Metric system"), false);
@@ -83,6 +86,12 @@ void DetailsTab::setMotorsConfigurer(QWidget *widget)
 	setItemWidget(mMotorsItem, 0, widget);
 }
 
+void DetailsTab::setGripperConfigurer(QWidget *widget)
+{
+	mGripper = widget;
+	setItemWidget(mGripperItem, 0, widget);
+}
+
 void DetailsTab::setPhysicsSettings(QWidget *widget)
 {
 	mPhysics = widget;
@@ -109,6 +118,11 @@ void DetailsTab::setDevicesSectionsVisible(bool visible)
 void DetailsTab::setMotorsSectionsVisible(bool visible)
 {
 	mMotorsRoot->setHidden(!visible);
+}
+
+void DetailsTab::setGripperSectionsVisible(bool visible)
+{
+	mGripperRoot->setHidden(!visible);
 }
 
 void DetailsTab::setMetricSectionsVisible(bool visible)

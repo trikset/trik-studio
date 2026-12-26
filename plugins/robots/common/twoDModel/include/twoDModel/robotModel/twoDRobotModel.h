@@ -115,6 +115,12 @@ public:
 	/// Returns a point (pixels) list of wheels coordinates on robot.
 	virtual QList<QPointF> wheelsPosition() const = 0;
 
+	/// Returns the wheel footprint size in pixels (length along the robot axis and thickness).
+	virtual QSizeF wheelSize() const;
+
+	/// Returns true if the wheel physics shape shall be a capsule instead of a polygon.
+	virtual bool wheelIsCapsule() const;
+
 	/// Returns an average number of degrees that motor rotates per one second on power 1.
 	virtual qreal onePercentAngularVelocity() const = 0;
 
@@ -132,6 +138,23 @@ public:
 		Q_UNUSED(deviceType)
 
 		return {};
+	}
+
+	/// Provides colliding polygon of the sensor in its local coordinates.
+	/// @todo: NXT and EV3 still use the legacy circular collision shape; migrate them to kit-specific polygons.
+	virtual QPolygonF sensorCollidingPolygon(const kitBase::robotModel::DeviceInfo &deviceType) const
+	{
+		Q_UNUSED(deviceType)
+
+		return {QRectF(-7, -7, 15, 15)};
+	}
+
+	/// Returns true if the sensor colliding shape shall be treated as a circle.
+	virtual bool sensorIsCircle(const kitBase::robotModel::DeviceInfo &deviceType) const
+	{
+		Q_UNUSED(deviceType)
+
+		return true;
 	}
 
 	/// Returns ports and info of devices that are specific to a particular robot model and non-configurable.

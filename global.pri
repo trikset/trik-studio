@@ -31,7 +31,7 @@ CONFIG = $$unique(CONFIG)
 macx:QT_CONFIG -= no-pkg-config
 QMAKE_CXXFLAGS_RELEASE_WITH_DEBUGINFO += -Og
 
-unix:debug {
+unix:if(debug|coverage) {
 		QMAKE_CXXFLAGS += -coverage
 		QMAKE_LFLAGS += -coverage
 }
@@ -140,7 +140,7 @@ win32: QMAKE_LFLAGS *= -Wl,--dynamicbase,--high-entropy-va,--nxcompat
 
 		# This hack allows to avoid runtime dependency.
 	        win32:isEmpty(TRIK_SANITIZE_UNDEFINED_FLAGS):TRIK_SANITIZE_UNDEFINED_FLAGS = -fsanitize-undefined-trap-on-error
-                
+
                 QMAKE_SANITIZE_UNDEFINED_CFLAGS *= $$TRIK_SANITIZE_UNDEFINED_FLAGS
 		QMAKE_SANITIZE_UNDEFINED_CXXFLAGS *= $$TRIK_SANITIZE_UNDEFINED_FLAGS
 		QMAKE_SANITIZE_UNDEFINED_LFLAGS *= $$TRIK_SANITIZE_UNDEFINED_FLAGS

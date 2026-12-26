@@ -40,10 +40,10 @@ void Ev3LuaProcessor::configure(generatorBase::parts::Variables *variables, Ev3R
 {
 	mVariables = variables;
 	mFactory = factory;
-	mPrinter.reset(new Ev3LuaPrinter(pathsToRoot(), mTextLanguage, *mVariables));
+	mPrinter.reset(new Ev3LuaPrinter(pathsToRoot(), mTextLanguage, *mVariables, mErrorReporter));
 }
 
-QString Ev3LuaProcessor::translate(const QString &data, const Id &id, const QString &propertyName,
+QString Ev3LuaProcessor::translate(const QString &luaCode, const Id &id, const QString &propertyName,
 	const generatorBase::simple::Binding::ConverterInterface *reservedVariablesConverter)
 {
 	if (!mVariables) {
@@ -53,14 +53,14 @@ QString Ev3LuaProcessor::translate(const QString &data, const Id &id, const QStr
 	}
 
 	mTextLanguage.setNeedGeneralization(false);
-	const QSharedPointer<qrtext::core::ast::Node> tree = parse(data, id, propertyName);
+	const QSharedPointer<qrtext::core::ast::Node> tree = parse(luaCode, id, propertyName);
 	mPrinter->configure(reservedVariablesConverter);
-	const QString result = mPrinter->print(tree, id);
+	QString result = mPrinter->print(tree, id);
 	mFactory->addAdditionalCode(id, mPrinter->additionalCode(tree));
 	return result;
 }
 
-QString Ev3LuaProcessor::castTo(const QSharedPointer<qrtext::core::types::TypeExpression> &type, const QString &data,
+QString Ev3LuaProcessor::castTo(const QSharedPointer<qrtext::core::types::TypeExpression> &type, const QString &luaCode,
 	const Id &id, const QString &propertyName,
 	const generatorBase::simple::Binding::ConverterInterface *reservedVariablesConverter)
 {
@@ -70,9 +70,9 @@ QString Ev3LuaProcessor::castTo(const QSharedPointer<qrtext::core::types::TypeEx
 		return {};
 	}
 
-	const QSharedPointer<qrtext::core::ast::Node> tree = parse(data, id, propertyName);
+	const QSharedPointer<qrtext::core::ast::Node> tree = parse(luaCode, id, propertyName);
 	mPrinter->configure(reservedVariablesConverter);
-	const QString result = mPrinter->castTo(type, tree, id);
+	QString result = mPrinter->castTo(type, tree, id);
 	mFactory->addAdditionalCode(id, mPrinter->additionalCode(tree));
 	return result;
 }
@@ -85,4 +85,9 @@ QString Ev3LuaProcessor::constantsValuation() const
 QString Ev3LuaProcessor::arraysInitialization() const
 {
 	return mPrinter->arraysEvaluation();
+}
+
+QString Ev3LuaProcessor::variableTypeSuffix(const QString &variable) const
+{
+	return mPrinter ? mPrinter->variableTypeSuffix(variable) : QString();
 }

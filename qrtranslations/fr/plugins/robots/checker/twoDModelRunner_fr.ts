@@ -4,8 +4,8 @@
 <context>
     <name>QObject</name>
     <message>
-        <source>Emulates robot`s behaviour on TRIK Studio 2D model separately from programming environment. Passed .qrs will be interpreted just like when &apos;Run&apos; button was pressed in TRIK Studio. 
-In background mode the session will be terminated just after the execution ended and return code will then contain binary information about program correctness.Example: 
+        <source>Emulates robot`s behaviour on TRIK Studio 2D model separately from programming environment. Passed .qrs will be interpreted just like when &apos;Run&apos; button was pressed in TRIK Studio.
+In background mode the session will be terminated just after the execution ended and return code will then contain binary information about program correctness.Example:
 </source>
         <translation>Émule le comportement du robot sur le modèle 2D TRIK Studio séparément de l&apos;environnement de programmation. Le fichier .qrs sera interprété comme si le bouton &apos;Executer&apos; était appuyé dans TRIK Studio.</translation>
     </message>
@@ -55,7 +55,7 @@ In background mode the session will be terminated just after the execution ended
     </message>
     <message>
         <source>Select &quot;python&quot; or &quot;javascript&quot;.</source>
-        <translation>Sélectionnez &quot;python&quot; ou &quot;javascript&quot;.</translation>
+        <translation type="vanished">Sélectionnez &quot;python&quot; ou &quot;javascript&quot;.</translation>
     </message>
     <message>
         <source>Use this option set to &quot;minimal&quot; to disable connection to X server</source>
@@ -80,6 +80,10 @@ In background mode the session will be terminated just after the execution ended
     <message>
         <source>Shows robot&apos;s console.</source>
         <translation>Affiche la console du robot.</translation>
+    </message>
+    <message>
+        <source>Select &quot;python&quot;, &quot;javascript&quot;, &quot;nxt&quot; or &quot;ev3&quot;.</source>
+        <translation>Sélectionnez &quot;python&quot;, &quot;javascript&quot;, &quot;nxt&quot; ou &quot;ev3&quot;.</translation>
     </message>
 </context>
 <context>

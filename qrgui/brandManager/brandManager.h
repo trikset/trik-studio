@@ -44,10 +44,10 @@ public:
 	static QString applicationName();
 
 	/// Returns application`s logo image in wide format
-	static const QImage applicationLogo();
+	static QImage applicationLogo();
 
 	/// Returns small application`s icon
-	static const QIcon applicationIcon();
+	static QIcon applicationIcon();
 
 private:
 	BrandManager();

@@ -14,14 +14,14 @@
 
 #include "editorView.h"
 
-#include <QtCore/QDir>
 #include <QtCore/QTimeLine>
-#include <QtGui/QFontDatabase>
 
 #include <qrkernel/settingsListener.h>
 #include <qrutils/mathUtils/math.h>
 #include <qrgui/models/models.h>
 #include <qrutils/widgets/searchLinePanel.h>
+
+#include "brandManager/brandManager.h"
 
 using namespace qReal;
 using namespace qReal::gui::editor;
@@ -41,8 +41,8 @@ EditorView::EditorView(const models::Models &models, Controller &controller,
 {
 	setRenderHint(QPainter::Antialiasing, true);
 
-	connect(&mScene, SIGNAL(zoomIn()), this, SLOT(zoomIn()));
-	connect(&mScene, SIGNAL(zoomOut()), this, SLOT(zoomOut()));
+	connect(&mScene, &EditorViewScene::zoomIn, this, &EditorView::zoomIn);
+	connect(&mScene, &EditorViewScene::zoomOut, this, &EditorView::zoomOut);
 	connect(&mScene, &EditorViewScene::sceneRectChanged, this,
 		static_cast<void (EditorView::*)(const QRectF &)>(&EditorView::setSceneRect));
 
@@ -60,10 +60,15 @@ EditorView::EditorView(const models::Models &models, Controller &controller,
 
 	setAlignment(Qt::AlignCenter);
 
-	connect(&mTouchManager, SIGNAL(gestureStarted()), &mScene, SLOT(deleteGesture()));
+	connect(&mTouchManager, &view::details::TouchSupportManager::gestureStarted, &mScene,
+		&EditorViewScene::deleteGesture);
 	SettingsListener::listen("IndexGrid", &mScene, &EditorViewScene::redraw);
 	SettingsListener::listen("GridWidth", &mScene, &EditorViewScene::redraw);
-	SettingsListener::listen("CurrentFont", this, &EditorView::setSceneFont);
+	connect(BrandManager::fonts(), &Fonts::fontChanged, this, [this](FontRole role) {
+		if (role == FontRole::SceneLabels) {
+			setSceneFont();
+		}
+	});
 
 	addAction(&mScene.deleteAction());
 }
@@ -97,14 +102,14 @@ void EditorView::toggleAntialiasing(bool checked)
 void EditorView::zoomIn()
 {
 	if (!mWheelPressed) {
-		startAnimation(SLOT(zoomInTime()));
+		startAnimation(&EditorView::zoomInTime);
 	}
 }
 
 void EditorView::zoomOut()
 {
 	if (!mWheelPressed) {
-		startAnimation(SLOT(zoomOutTime()));
+		startAnimation(&EditorView::zoomOutTime);
 	}
 }
 
@@ -115,13 +120,13 @@ void EditorView::checkGrid()
 	}
 }
 
-void EditorView::startAnimation(char const *slot)
+void EditorView::startAnimation(void (EditorView::*slot)())
 {
 	auto *anim = new QTimeLine(zoomAnimationTimes * zoomAnimationInterval, this);
 	anim->setUpdateInterval(zoomAnimationInterval);
 
-	connect(anim, SIGNAL(valueChanged(qreal)), this, slot);
-	connect(anim, SIGNAL(finished()), this, SLOT(animFinished()));
+	connect(anim, &QTimeLine::valueChanged, this, slot);
+	connect(anim, &QTimeLine::finished, this, &EditorView::animFinished);
 	anim->start();
 }
 
@@ -138,7 +143,7 @@ void EditorView::mouseMoveEvent(QMouseEvent *event)
 			const qreal scaleFactor = transform().m11();
 			const qreal dx = (event->localPos().x() - mMouseOldPosition.x()) / scaleFactor;
 			const qreal dy = (event->localPos().y() - mMouseOldPosition.y()) / scaleFactor;
-			viewport()->scroll(dx, dy);
+			viewport()->scroll(qRound(dx), qRound(dy));
 			scene()->update();
 		}
 
@@ -222,7 +227,8 @@ bool EditorView::viewportEvent(QEvent *event)
 	case QEvent::TouchUpdate:
 	case QEvent::TouchEnd:
 		// For some reason touch viewport events can`t be processed in manual event
-		// filters, so catching them here
+		// filters, so catching them here. The switch cases above guarantee the type.
+		// NOLINTNEXTLINE(cppcoreguidelines-pro-type-static-cast-downcast)
 		return mTouchManager.processTouchEvent(static_cast<QTouchEvent *>(event));
 	default:
 		break;
@@ -356,17 +362,6 @@ void EditorView::find()
 
 void EditorView::setSceneFont()
 {
-	if (SettingsManager::value("CustomFont").toBool()) {
-		QFont font;
-		font.fromString(SettingsManager::value("CurrentFont").toString());
-		scene()->setFont(font);
-		scene()->update();
-	} else {
-		/// @todo: use brand manager here
-		scene()->setFont(QFont(QFontDatabase::applicationFontFamilies(
-					       QFontDatabase::addApplicationFont(QDir::currentPath() + "/times.ttf"))
-					       .at(0),
-			9));
-		scene()->update();
-	}
+	scene()->setFont(BrandManager::fonts()->sceneLabelsFont());
+	scene()->update();
 }

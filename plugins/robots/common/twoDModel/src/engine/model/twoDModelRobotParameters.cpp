@@ -50,7 +50,7 @@ void TwoDRobotModelParameters::reinit()
 }
 
 namespace {
-static bool valueChanged(const qreal defaultValue, const qreal actualValue)
+bool valueChanged(const qreal defaultValue, const qreal actualValue)
 {
 	constexpr auto precision = 1e-5;
 	return std::abs(defaultValue - actualValue) > precision;
@@ -206,6 +206,13 @@ QList<QPointF> TwoDRobotModelParameters::wheelsPosition() const
 		list << QPointF {point.x() * widthScale, point.y() * heightScale};
 	}
 	return list;
+}
+
+QSizeF TwoDRobotModelParameters::wheelSize() const
+{
+	const auto &defaultWheelSize = mRobotModel.wheelSize();
+	return {defaultWheelSize.width() * mWidth / mRobotModel.size().width(),
+		defaultWheelSize.height() * mHeight / mRobotModel.size().height()};
 }
 
 QPointF TwoDRobotModelParameters::rotationCenter() const

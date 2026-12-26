@@ -30,7 +30,10 @@ public:
 		return std::bind(
 			[](const twoDModel::model::WorldModel &worldModel,
 				const QList<twoDModel::model::RobotModel *> &robots) {
-			return new PhysicsEngineMock(worldModel, robots);
+			auto *const engine = new PhysicsEngineMock(worldModel, robots);
+			// These fixtures exercise model state, not physics-engine registration.
+			EXPECT_CALL(*engine, addRobot(testing::NotNull())).Times(testing::AnyNumber());
+			return engine;
 		},
 			std::placeholders::_1, std::placeholders::_2);
 	}

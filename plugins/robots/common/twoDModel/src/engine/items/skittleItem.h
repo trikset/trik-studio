@@ -54,7 +54,7 @@ public:
 	QDomElement serialize(QDomElement &element) const override;
 	void deserialize(const QDomElement &element) override;
 	void setStartPosition(QPointF startPosition);
-	void setStartRotation(qreal startPosition);
+	void setStartRotation(qreal startRotation);
 	qreal startRotation() const;
 	QPointF startPosition() const;
 	void saveStartPosition();

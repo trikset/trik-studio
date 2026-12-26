@@ -172,6 +172,10 @@
         <source>LineSensor on port %1 not supportred in 2D</source>
         <translation>Cảm biến dòng trên cổng %1 không được hỗ trợ trong mô hình 2D</translation>
     </message>
+    <message>
+        <source>Video translation is not supported in 2D model</source>
+        <translation>Truyền video không được hỗ trợ trong mô hình 2D</translation>
+    </message>
 </context>
 <context>
     <name>trik::TrikKitInterpreterPluginBase</name>
