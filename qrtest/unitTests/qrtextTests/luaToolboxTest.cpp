@@ -97,6 +97,20 @@ TEST_F(LuaToolboxTest, tables)
 	EXPECT_EQ(15, result);
 }
 
+TEST_F(LuaToolboxTest, compareElementWithMinimumAfterEmptyTableInitialization)
+{
+	mToolbox->interpret("i = 0; a = {}");
+	ASSERT_TRUE(mToolbox->diagnosticMessages().isEmpty());
+	mToolbox->interpret("a[i] = 12; i = i + 1; a[i] = 3");
+	ASSERT_TRUE(mToolbox->diagnosticMessages().isEmpty());
+	mToolbox->interpret("m = a[0]");
+	ASSERT_TRUE(mToolbox->diagnosticMessages().isEmpty());
+
+	const auto result = mToolbox->interpret<bool>("a[i] < m");
+	EXPECT_TRUE(mToolbox->diagnosticMessages().isEmpty());
+	EXPECT_TRUE(result);
+}
+
 TEST_F(LuaToolboxTest, concatenation)
 {
 	mToolbox->interpret<int>("s = \"a = \" .. \"1\"");

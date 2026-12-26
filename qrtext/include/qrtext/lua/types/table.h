@@ -14,7 +14,7 @@
 
 #pragma once
 
-#include "qrtext/core/types/typeExpression.h"
+#include "qrtext/core/types/typeVariable.h"
 
 namespace qrtext {
 namespace lua {
@@ -32,8 +32,15 @@ public:
 	{
 	}
 
-	/// Returns type of table element.
-	QSharedPointer<core::types::TypeExpression> const &elementType() const
+	/// Returns the current element type for type comparisons and code generation.
+	QSharedPointer<core::types::TypeExpression> elementType() const
+	{
+		const auto variable = mElementType.dynamicCast<core::types::TypeVariable>();
+		return variable ? variable->finalType() : mElementType;
+	}
+
+	/// Keeps indexed expressions bound to the same variable when the element type is inferred.
+	QSharedPointer<core::types::TypeExpression> const &elementTypeExpression() const
 	{
 		return mElementType;
 	}
