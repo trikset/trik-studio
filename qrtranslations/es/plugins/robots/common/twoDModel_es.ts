@@ -831,6 +831,10 @@
 <context>
     <name>twoDModel::view::TwoDModelWidget</name>
     <message>
+        <source>Realistic physics was enabled automatically for the gripper.</source>
+        <translation>Se activó automáticamente la física realista para la pinza.</translation>
+    </message>
+    <message>
         <source>cm</source>
         <translation type="vanished">cm</translation>
     </message>

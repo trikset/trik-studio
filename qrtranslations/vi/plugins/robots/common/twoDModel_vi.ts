@@ -831,6 +831,10 @@
 <context>
     <name>twoDModel::view::TwoDModelWidget</name>
     <message>
+        <source>Realistic physics was enabled automatically for the gripper.</source>
+        <translation>Chế độ vật lý thực tế đã được tự động bật cho tay gắp.</translation>
+    </message>
+    <message>
         <source>cm</source>
         <translation type="vanished">cm</translation>
     </message>
