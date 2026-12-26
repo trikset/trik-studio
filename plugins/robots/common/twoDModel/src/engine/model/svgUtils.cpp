@@ -7,7 +7,6 @@
 
 #include <QtCore/QHash>
 #include <QtCore/QRegularExpression>
-#include <QtCore/QXmlStreamReader>
 
 #include "twoDModel/engine/model/metricSystem.h"
 
@@ -40,9 +39,8 @@ qreal readPhysicalLengthInScenePixels(const QString &attribute)
 
 }
 
-QSizeF twoDModel::svgUtils::convertSvgSizeToScenePx(const QByteArray &svg)
+QSizeF twoDModel::svgUtils::convertSvgSizeToScenePx(QXmlStreamReader &reader)
 {
-	QXmlStreamReader reader(svg);
 	if (!reader.readNextStartElement() || reader.name() != QStringLiteral("svg")) {
 		return {};
 	}

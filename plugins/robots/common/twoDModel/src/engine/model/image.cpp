@@ -65,7 +65,8 @@ QSharedPointer<Image> Image::deserialize(const QDomElement &element)
 			image->mIsSvg = true;
 			image->mSvgBytes = std::move(content);
 			image->mSvgRenderer.reset(new QSvgRenderer(image->mSvgBytes));
-			image->mSvgSizeInScenePx = twoDModel::svgUtils::convertSvgSizeToScenePx(image->mSvgBytes);
+			QXmlStreamReader reader(image->mSvgBytes);
+			image->mSvgSizeInScenePx = twoDModel::svgUtils::convertSvgSizeToScenePx(reader);
 		} else {
 			auto bytes = QByteArray::fromBase64(content);
 			QBuffer buffer(&bytes);
@@ -176,7 +177,8 @@ void Image::loadFrom(const QString &path)
 		mSvgRenderer.reset(new QSvgRenderer(path));
 		QFile file(path);
 		if (file.open(QFile::ReadOnly)) {
-			mSvgSizeInScenePx = twoDModel::svgUtils::convertSvgSizeToScenePx(file.readAll());
+			QXmlStreamReader reader(&file);
+			mSvgSizeInScenePx = twoDModel::svgUtils::convertSvgSizeToScenePx(reader);
 		}
 	} else {
 		mImage.reset(new QImage(path));
