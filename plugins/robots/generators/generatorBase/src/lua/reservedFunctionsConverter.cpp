@@ -44,6 +44,10 @@ QString ReservedFunctionsConverter::convert(const QString &name, const QStringLi
 		return readTemplate("functions/time.t");
 	}
 
+	if (name == "batteryVoltage") {
+		return readTemplate("functions/batteryVoltage.t");
+	}
+
 	if (name == "sensor") {
 		/// @todo: Display an error if wrong arguments count
 		return readTemplate("sensors/scalar.t").replace("@@PORT@@", !args.empty() ? args[0] : QString());
