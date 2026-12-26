@@ -90,30 +90,31 @@ void SizeUnit::setSizeUnit(twoDModel::model::SizeUnit::Unit unit)
 
 qreal SizeUnit::countFactor() const
 {
-	if (mSizeUnit == Unit::Meters) {
-		return mPixelsInCm * 100.0f;
-	}
-	if (mSizeUnit == Unit::Millimeters) {
-		return mPixelsInCm * 0.1f;
-	}
-	if (mSizeUnit == Unit::Centimeters) {
+	constexpr qreal cmPerInch = 2.54;
+	switch (mSizeUnit) {
+	case Unit::Pixels:
+		return 1.0;
+	case Unit::Centimeters:
 		return mPixelsInCm;
+	case Unit::Meters:
+		return mPixelsInCm * 100.0;
+	case Unit::Millimeters:
+		return mPixelsInCm / 10.0;
+	case Unit::Inches:
+		return mPixelsInCm * cmPerInch;
+	case Unit::Points:
+		return mPixelsInCm * cmPerInch / 72.0;
+	case Unit::Picas:
+		return mPixelsInCm * cmPerInch / 6.0;
+	case Unit::QuarterMillimeters:
+		return mPixelsInCm / 40.0;
 	}
-	return 1.0f;
+	return 1.0;
 }
 
 qreal SizeUnit::toPx(const qreal size) const
 {
-	if (mSizeUnit == Unit::Meters) {
-		return size * mPixelsInCm * 100.0f;
-	}
-	if (mSizeUnit == Unit::Millimeters) {
-		return size * mPixelsInCm * 0.1f;
-	}
-	if (mSizeUnit == Unit::Centimeters) {
-		return size * mPixelsInCm;
-	}
-	return size;
+	return size * countFactor();
 }
 
 QString SizeUnit::toStr() const
