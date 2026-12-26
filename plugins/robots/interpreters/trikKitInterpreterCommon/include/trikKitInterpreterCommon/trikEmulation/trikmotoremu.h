@@ -26,7 +26,7 @@ class TrikMotorEmu : public trikControl::MotorInterface
 
 	// DeviceInterface interface
 public:
-	TrikMotorEmu(kitBase::robotModel::robotParts::Motor *motor);
+	explicit TrikMotorEmu(kitBase::robotModel::robotParts::Motor *motor);
 
 	Status status() const override
 	{
@@ -44,12 +44,15 @@ public:
 		return 100;
 	}
 
+	Q_INVOKABLE int power() const override;
+
+	Q_INVOKABLE int period() const;
+
 public Q_SLOTS:
 	void setPower(int power, bool constrain) override;
-	int power() const override;
 	void powerOff() override;
-	void brake(int durationMs = 500) override;
-	void setPeriod(int uSec = 20000) override;
+	void brake(int durationMs = 500) override; // NOLINT(google-default-arguments)
+	void setPeriod(int uSec = 20000) override; // NOLINT(google-default-arguments)
 
 private:
 	kitBase::robotModel::robotParts::Motor *mMotor;
