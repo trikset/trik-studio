@@ -19,6 +19,8 @@
 #include <twoDModel/engine/model/model.h>
 #include <twoDModel/engine/model/robotModel.h>
 #include <twoDModel/engine/model/twoDModelRobotParameters.h>
+#include <twoDModel/engine/model/image.h>
+#include <twoDModel/engine/model/constants.h>
 #include "src/engine/items/wallItem.h"
 #include "src/engine/items/startPosition.h"
 #include "src/engine/items/skittleItem.h"
@@ -295,4 +297,41 @@ TEST_F(ModelParserTests, cmConfugurationDefaultParametersTest)
 	EXPECT_FLOAT_EQ(parameters->linearDamping(), 1.0f);
 	EXPECT_FLOAT_EQ(parameters->angularDamping(), 1.0f);
 	EXPECT_FLOAT_EQ(parameters->mass(), 1.05f);
+}
+
+namespace {
+QSharedPointer<twoDModel::model::Image> embeddedSvg(const QString &svg)
+{
+	QDomDocument doc;
+	auto element = doc.createElement("image");
+	element.setAttribute("path", "field.svg");
+	element.setAttribute("external", "false");
+	element.appendChild(doc.createTextNode(svg));
+	return twoDModel::model::Image::deserialize(element);
+}
+}
+
+TEST(ImageSizeTests, svgInMillimetersKeepsRealSize)
+{
+	const auto image = embeddedSvg(R"(<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="50mm" )"
+				       R"(viewBox="0 0 100 50"><rect width="100" height="50"/></svg>)");
+	const auto size = image->preferedSize();
+	EXPECT_NEAR(size.width() / twoDModel::pixelsInCm, 10.0, 1e-6);
+	EXPECT_NEAR(size.height() / twoDModel::pixelsInCm, 5.0, 1e-6);
+}
+
+TEST(ImageSizeTests, svgInOtherAbsoluteUnitsKeepsRealSize)
+{
+	const auto image = embeddedSvg(R"(<svg xmlns="http://www.w3.org/2000/svg" width="1in" height="2.5cm"/>)");
+	const auto size = image->preferedSize();
+	EXPECT_NEAR(size.width() / twoDModel::pixelsInCm, 2.54, 1e-6);
+	EXPECT_NEAR(size.height() / twoDModel::pixelsInCm, 2.5, 1e-6);
+}
+
+TEST(ImageSizeTests, svgInPixelsKeepsPixelSize)
+{
+	const auto image = embeddedSvg(R"(<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80px"/>)");
+	const auto size = image->preferedSize();
+	EXPECT_DOUBLE_EQ(size.width(), 120);
+	EXPECT_DOUBLE_EQ(size.height(), 80);
 }

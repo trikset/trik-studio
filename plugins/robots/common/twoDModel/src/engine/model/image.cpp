@@ -28,9 +28,11 @@
 #include <qrkernel/logging.h>
 #include <qrutils/imagesCache.h>
 
+#include "twoDModel/engine/model/svgUtils.h"
+
 using namespace twoDModel::model;
 
-const quint64 maxSvgSize = 1000;
+constexpr qreal maxSvgSize = 1000.0;
 
 Image::~Image() = default;
 
@@ -50,9 +52,9 @@ Image::Image(const QString &path, bool memorize)
 
 QSharedPointer<Image> Image::deserialize(const QDomElement &element)
 {
-	const bool external = element.attribute("external") == "true";
-	const QString path = element.attribute("path");
-	QByteArray content = element.text().toLatin1();
+	const auto external = element.attribute("external") == "true";
+	const auto path = element.attribute("path");
+	auto content = element.text().toLatin1();
 	auto image = QSharedPointer<Image>::create(element.attribute("imageId", QUuid::createUuid().toString()));
 	image->setExternal(external);
 	if (external) {
@@ -63,6 +65,8 @@ QSharedPointer<Image> Image::deserialize(const QDomElement &element)
 			image->mIsSvg = true;
 			image->mSvgBytes = std::move(content);
 			image->mSvgRenderer.reset(new QSvgRenderer(image->mSvgBytes));
+			QXmlStreamReader reader(image->mSvgBytes);
+			image->mSvgSizeInScenePx = twoDModel::svgUtils::convertSvgSizeToScenePx(reader);
 		} else {
 			auto bytes = QByteArray::fromBase64(content);
 			QBuffer buffer(&bytes);
@@ -120,9 +124,9 @@ bool Image::isValid() const
 	return !mPath.isEmpty();
 }
 
-QSize Image::preferedSize() const
+QSizeF Image::preferedSize() const
 {
-	return mIsSvg ? preferedSvgSize() : mImage->size();
+	return mIsSvg ? preferedSvgSize() : QSizeF(mImage->size());
 }
 
 QRectF Image::viewBox() const
@@ -130,17 +134,19 @@ QRectF Image::viewBox() const
 	return (mIsSvg && mSvgRenderer) ? mSvgRenderer->viewBoxF() : QRectF();
 }
 
-QSize Image::preferedSvgSize() const
+QSizeF Image::preferedSvgSize() const
 {
-	const QSize svgSize = mSvgRenderer->defaultSize();
-	const quint64 maxDimension = qMax(svgSize.width(), svgSize.height());
+	if (!mSvgSizeInScenePx.isEmpty()) {
+		return mSvgSizeInScenePx;
+	}
+
+	const auto svgSize = QSizeF(mSvgRenderer->defaultSize());
+	const auto maxDimension = qMax(svgSize.width(), svgSize.height());
 	if (maxDimension <= maxSvgSize) {
 		return svgSize;
 	}
 
-	// SVG viewbox may be too large. Cropping it here.
-	return {static_cast<int>(svgSize.width() * maxSvgSize / maxDimension),
-		static_cast<int>(svgSize.height() * maxSvgSize / maxDimension)};
+	return svgSize * (maxSvgSize / maxDimension);
 }
 
 bool Image::external() const
@@ -164,8 +170,14 @@ void Image::loadFrom(const QString &path)
 	mIsSvg = path.endsWith(".svg");
 	mImage.reset();
 	mSvgRenderer.reset();
+	mSvgSizeInScenePx = QSizeF();
 	if (mIsSvg) {
 		mSvgRenderer.reset(new QSvgRenderer(path));
+		QFile file(path);
+		if (file.open(QFile::ReadOnly)) {
+			QXmlStreamReader reader(&file);
+			mSvgSizeInScenePx = twoDModel::svgUtils::convertSvgSizeToScenePx(reader);
+		}
 	} else {
 		mImage.reset(new QImage(path));
 	}

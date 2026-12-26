@@ -28,7 +28,7 @@ class TWO_D_MODEL_EXPORT SizeUnit
 {
 public:
 	/// Possible units of measurement
-	enum class Unit { Pixels, Centimeters, Meters, Millimeters };
+	enum class Unit { Pixels, Centimeters, Meters, Millimeters, Inches, Points, Picas, QuarterMillimeters };
 
 	SizeUnit() = default;
 
