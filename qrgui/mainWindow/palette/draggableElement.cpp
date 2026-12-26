@@ -47,14 +47,14 @@ using namespace gui;
 
 const int gestureTipSize = 30;
 
-DraggableElement::DraggableElement(MainWindow &mainWindow, const PaletteElement &data, bool iconsOnly,
-	const EditorManagerInterface &editorManagerProxy, QWidget *parent)
+DraggableElement::DraggableElement(MainWindow &mainWindow, PaletteTree &palette, const PaletteElement &data,
+	bool iconsOnly, const EditorManagerInterface &editorManagerProxy, QWidget *parent)
 	: QWidget(parent)
 	, mData(data)
 	, mEditorManagerProxy(editorManagerProxy)
 	, mMainWindow(mainWindow)
+	, mPalette(palette)
 {
-	readyForDelete = true;
 	auto *layout = new QHBoxLayout(this);
 	layout->setContentsMargins(0, 4, 0, 4);
 
@@ -96,11 +96,6 @@ DraggableElement::DraggableElement(MainWindow &mainWindow, const PaletteElement 
 	setObjectName(mData.name());
 }
 
-bool DraggableElement::getReadyForDelete() const
-{
-	return readyForDelete;
-}
-
 QIcon DraggableElement::icon() const
 {
 	return mData.icon();
@@ -139,7 +134,7 @@ QMimeData *DraggableElement::mimeData(const Id &elementId) const
 
 void DraggableElement::changePropertiesPaletteActionTriggered()
 {
-	auto *action = static_cast<QAction *>(sender());
+	auto *action = qobject_cast<QAction *>(sender());
 	Id id = action->data().value<Id>();
 	auto *propDialog = new PropertiesDialog(mEditorManagerProxy, mMainWindow.models().mutableLogicalRepoApi(), id,
 		&mMainWindow);
@@ -149,7 +144,7 @@ void DraggableElement::changePropertiesPaletteActionTriggered()
 
 void DraggableElement::changeDynamicPropertiesPaletteActionTriggered()
 {
-	const auto *const action = static_cast<const QAction *>(sender());
+	const auto *const action = qobject_cast<const QAction *>(sender());
 	const Id id = action->data().value<Id>();
 	auto *const dynamicPropertiesDialog =
 		new DynamicPropertiesDialog(id, mMainWindow.models().logicalModelAssistApi(),
@@ -161,7 +156,7 @@ void DraggableElement::changeDynamicPropertiesPaletteActionTriggered()
 
 void DraggableElement::changeAppearancePaletteActionTriggered()
 {
-	const QAction *const action = static_cast<QAction *>(sender());
+	const QAction *const action = qobject_cast<QAction *>(sender());
 	const Id id = action->data().value<Id>();
 	const QString propertyValue = mEditorManagerProxy.shape(id);
 	mMainWindow.openShapeEditor(id, propertyValue, &mEditorManagerProxy, false);
@@ -169,7 +164,7 @@ void DraggableElement::changeAppearancePaletteActionTriggered()
 
 void DraggableElement::deleteElementPaletteActionTriggered()
 {
-	auto *action = static_cast<QAction *>(sender());
+	auto *action = qobject_cast<QAction *>(sender());
 	mDeletedElementId = action->data().value<Id>();
 	QMessageBox messageBox(tr("Deleting an element: ") + mEditorManagerProxy.friendlyName(mDeletedElementId),
 		tr("Do you really want to delete this item and all its graphical"
@@ -357,7 +352,6 @@ void DraggableElement::mousePressEvent(QMouseEvent *event)
 			menu->exec(QCursor::pos());
 		}
 	} else {
-		readyForDelete = false;
 		auto *drag = new QDrag(this);
 		drag->setMimeData(mimeData(elementId));
 
@@ -367,9 +361,7 @@ void DraggableElement::mousePressEvent(QMouseEvent *event)
 			drag->setPixmap(pixmap);
 		}
 
-		drag->exec(Qt::CopyAction);
-		readyForDelete = true;
-		Q_EMIT signalReadyForDelete();
+		mPalette.execDrag(drag, Qt::CopyAction);
 	}
 }
 
