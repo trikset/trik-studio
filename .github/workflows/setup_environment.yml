@@ -36,6 +36,10 @@ on:
         required: false
         type: boolean
         default: false
+      linux_split_debug:
+        required: false
+        type: boolean
+        default: false
       trik_qt_version:
         required: false
         type: string
@@ -261,6 +265,30 @@ jobs:
     - name: Clang-tidy exit
       if: ${{ inputs.lint_clazy  && steps.linter.outputs.checks-failed > 0 }}
       run: exit 1
+
+    - name: Collect separate Linux debug symbols
+      if: ${{ inputs.build_installer && inputs.linux_split_debug }}
+      working-directory: ${{ env.BUILD_DIR }}
+      run: |
+        mkdir -p debug-symbols/.build-id
+        while IFS= read -r -d '' symbol; do
+          id=$(readelf -n "${symbol%.debug}" | awk '/Build ID:/ {print $3}')
+          [[ $id =~ ^[0-9a-f]{3,}$ ]]
+          mkdir -p "debug-symbols/.build-id/${id:0:2}"
+          mv "$symbol" "debug-symbols/.build-id/${id:0:2}/${id:2}.debug"
+        done < <(find bin -type f -name '*.debug' -print0)
+        # The installer and checker use *.so* globs, so keep sidecars out of bin.
+        test -n "$(find debug-symbols -name '*.debug' -print -quit)"
+        tar -czf linux-installer-symbols.tar.gz -C debug-symbols .build-id
+
+    - name: Upload Linux debug symbols
+      if: ${{ inputs.build_installer && inputs.linux_split_debug }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: linux-installer-symbols
+        path: ${{ env.BUILD_DIR }}/linux-installer-symbols.tar.gz
+        if-no-files-found: error
+        retention-days: 2
 
     - name: Build Installer
       run: |

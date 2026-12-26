@@ -83,6 +83,7 @@ jobs:
     with:
       os: macos-15
       artifact_name: macos-installer
+      distro: macos
 
   build-ubuntu-release-tests:
     needs: lint
@@ -158,7 +159,8 @@ jobs:
       container_name: rockylinux:8
       build: true
       build_installer: true
-      qmake_extra: "CONFIG+=tests CONFIG+=noPch CONFIG+=ccache CONFIG+=no-sanitizers CONFIG+=warn_off"
+      linux_split_debug: true
+      qmake_extra: "CONFIG+=tests CONFIG+=noPch CONFIG+=ccache CONFIG+=no-sanitizers CONFIG+=warn_off CONFIG+=separate_debug_info QMAKE_CFLAGS_RELEASE+=-g QMAKE_CXXFLAGS_RELEASE+=-g"
       gcc_version: 13
       trik_qt_version: 5.15
       trik_python3_version_minor: 11
@@ -172,6 +174,7 @@ jobs:
     with:
       os: ubuntu-latest
       artifact_name: linux-installer
+      distro: ubuntu
 
   install-rockylinux-installer:
     needs: [build-rockylinux-installer]
@@ -180,6 +183,7 @@ jobs:
       os: ubuntu-latest
       container_name: rockylinux:8
       artifact_name: linux-installer
+      distro: rockylinux
 
   install-altlinux-installer:
     needs: [build-rockylinux-installer]
@@ -188,6 +192,7 @@ jobs:
       os: ubuntu-latest
       container_name: alt:latest
       artifact_name: linux-installer
+      distro: altlinux
 
   install-astralinux18-installer:
     needs: [build-rockylinux-installer]
@@ -196,6 +201,7 @@ jobs:
       os: ubuntu-latest
       container_name: registry.astralinux.ru/library/astra/ubi18-python311:1.8.1
       artifact_name: linux-installer
+      distro: astralinux
 
   install-archlinux-installer:
     needs: [build-rockylinux-installer]
@@ -204,3 +210,4 @@ jobs:
       os: ubuntu-latest
       container_name: archlinux:latest
       artifact_name: linux-installer
+      distro: archlinux
