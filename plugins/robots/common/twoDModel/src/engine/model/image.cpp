@@ -32,7 +32,7 @@
 
 using namespace twoDModel::model;
 
-const quint64 maxSvgSize = 1000;
+constexpr qreal maxSvgSize = 1000.0;
 
 Image::~Image() = default;
 
@@ -140,15 +140,13 @@ QSizeF Image::preferedSvgSize() const
 		return mSvgSizeInScenePx;
 	}
 
-	const auto svgSize = mSvgRenderer->defaultSize();
-	const quint64 maxDimension = qMax(svgSize.width(), svgSize.height());
+	const auto svgSize = QSizeF(mSvgRenderer->defaultSize());
+	const auto maxDimension = qMax(svgSize.width(), svgSize.height());
 	if (maxDimension <= maxSvgSize) {
 		return svgSize;
 	}
 
-	// SVG viewbox may be too large. Cropping it here.
-	return QSize(static_cast<int>(svgSize.width() * maxSvgSize / maxDimension),
-		static_cast<int>(svgSize.height() * maxSvgSize / maxDimension));
+	return svgSize * (maxSvgSize / maxDimension);
 }
 
 bool Image::external() const
