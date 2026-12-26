@@ -19,8 +19,6 @@
 #include <QtCore/QFile>
 #include <QtCore/QUuid>
 #include <QtCore/QBuffer>
-#include <QtCore/QRegularExpression>
-#include <QtCore/QXmlStreamReader>
 #include <QtGui/QPainter>
 #include <QtSvg/QSvgRenderer>
 #include <QtXml/QDomElement>
@@ -30,64 +28,11 @@
 #include <qrkernel/logging.h>
 #include <qrutils/imagesCache.h>
 
-#include "twoDModel/engine/model/constants.h"
+#include "twoDModel/engine/model/svgUtils.h"
 
 using namespace twoDModel::model;
 
 const quint64 maxSvgSize = 1000;
-
-namespace {
-qreal svgLengthToCm(const QString &length)
-{
-	static const QRegularExpression lengthRegExp(
-		R"(^\s*([+]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*(mm|cm|in|pt|pc|q)\s*$)",
-		QRegularExpression::CaseInsensitiveOption);
-	const auto match = lengthRegExp.match(length);
-	if (!match.hasMatch()) {
-		return -1;
-	}
-
-	const qreal value = match.captured(1).toDouble();
-	const QString unit = match.captured(2).toLower();
-	const qreal cmInInch = 2.54;
-	if (unit == "mm") {
-		return value / 10;
-	}
-	if (unit == "cm") {
-		return value;
-	}
-	if (unit == "in") {
-		return value * cmInInch;
-	}
-	if (unit == "pt") {
-		return value * cmInInch / 72;
-	}
-	if (unit == "pc") {
-		return value * cmInInch / 6;
-	}
-	const qreal quarterMillimetersInCm = 40;
-	return value / quarterMillimetersInCm;
-}
-
-QSizeF svgSizeInCm(const QByteArray &svg)
-{
-	QXmlStreamReader reader(svg);
-	while (!reader.atEnd()) {
-		if (reader.readNext() == QXmlStreamReader::StartElement) {
-			const auto attributes = reader.attributes();
-			const qreal width = svgLengthToCm(attributes.value("width").toString());
-			const qreal height = svgLengthToCm(attributes.value("height").toString());
-			if (width > 0 && height > 0) {
-				return {width, height};
-			}
-
-			return {};
-		}
-	}
-
-	return {};
-}
-}
 
 Image::~Image() = default;
 
@@ -107,9 +52,9 @@ Image::Image(const QString &path, bool memorize)
 
 QSharedPointer<Image> Image::deserialize(const QDomElement &element)
 {
-	const bool external = element.attribute("external") == "true";
-	const QString path = element.attribute("path");
-	QByteArray content = element.text().toLatin1();
+	const auto external = element.attribute("external") == "true";
+	const auto path = element.attribute("path");
+	auto content = element.text().toLatin1();
 	auto image = QSharedPointer<Image>::create(element.attribute("imageId", QUuid::createUuid().toString()));
 	image->setExternal(external);
 	if (external) {
@@ -120,7 +65,7 @@ QSharedPointer<Image> Image::deserialize(const QDomElement &element)
 			image->mIsSvg = true;
 			image->mSvgBytes = std::move(content);
 			image->mSvgRenderer.reset(new QSvgRenderer(image->mSvgBytes));
-			image->mSvgSizeInCm = svgSizeInCm(image->mSvgBytes);
+			image->mSvgSizeInScenePx = twoDModel::svgUtils::convertSvgSizeToScenePx(image->mSvgBytes);
 		} else {
 			auto bytes = QByteArray::fromBase64(content);
 			QBuffer buffer(&bytes);
@@ -190,11 +135,11 @@ QRectF Image::viewBox() const
 
 QSizeF Image::preferedSvgSize() const
 {
-	if (!mSvgSizeInCm.isEmpty()) {
-		return mSvgSizeInCm * twoDModel::pixelsInCm;
+	if (!mSvgSizeInScenePx.isEmpty()) {
+		return mSvgSizeInScenePx;
 	}
 
-	const QSize svgSize = mSvgRenderer->defaultSize();
+	const auto svgSize = mSvgRenderer->defaultSize();
 	const quint64 maxDimension = qMax(svgSize.width(), svgSize.height());
 	if (maxDimension <= maxSvgSize) {
 		return svgSize;
@@ -226,12 +171,12 @@ void Image::loadFrom(const QString &path)
 	mIsSvg = path.endsWith(".svg");
 	mImage.reset();
 	mSvgRenderer.reset();
-	mSvgSizeInCm = QSizeF();
+	mSvgSizeInScenePx = QSizeF();
 	if (mIsSvg) {
 		mSvgRenderer.reset(new QSvgRenderer(path));
 		QFile file(path);
 		if (file.open(QFile::ReadOnly)) {
-			mSvgSizeInCm = svgSizeInCm(file.readAll());
+			mSvgSizeInScenePx = twoDModel::svgUtils::convertSvgSizeToScenePx(file.readAll());
 		}
 	} else {
 		mImage.reset(new QImage(path));

@@ -86,7 +86,7 @@ private:
 	QScopedPointer<QImage> mImage;
 	QByteArray mSvgBytes;
 	QScopedPointer<QSvgRenderer> mSvgRenderer;
-	QSizeF mSvgSizeInCm;
+	QSizeF mSvgSizeInScenePx;
 	const QSharedPointer<utils::ImagesCache> mImagesCache;
 };
 
