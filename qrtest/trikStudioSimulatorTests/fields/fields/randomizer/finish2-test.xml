@@ -34,6 +34,7 @@
 			<wheels left="M3###output######" right="M4###output######"/>
 		</robot>
 	</robots>
+	<settings/>
 	<constraints>
 		<!-- Лимит времени -->
 		<timelimit value="7000"/>
