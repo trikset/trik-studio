@@ -28,6 +28,7 @@ if ! [ -d solutions ]; then
 fi
 
 status=0
+python=python3${TRIK_PYTHON3_VERSION_MINOR:+.${TRIK_PYTHON3_VERSION_MINOR}}
 
 # Script-mode runs leave lastCode.js/lastCode.py next to the QRS fixtures.
 shopt -s nullglob
@@ -40,14 +41,19 @@ fi
 for solution in "${solutions[@]}"; do
 	name=${solution##*/}
 	echo "Running tests on: $name..."
-	if ! (. ./check-solution.sh "$solution"); then
-		echo "Test $name failed, failed log is:"
-		cat report
-		echo "$name" >> failed-tests
-		cat report >> failed-tests
-		echo "==================" >> failed-tests
-		status=1
+	if (. ./check-solution.sh "$solution"); then
+		if failure=$("$python" ./check-field-reports.py "$solution" 2>&1); then
+			continue
+		fi
+	else
+		failure=$(cat report 2>/dev/null || echo "Checker failed without a report.")
 	fi
+	{
+		echo "Test $name failed, failed log is:"
+		printf '%s\n' "$failure"
+		echo "=================="
+	} | tee -a failed-tests
+	status=1
 done
 
 if [ $status -ne 0 ]; then
