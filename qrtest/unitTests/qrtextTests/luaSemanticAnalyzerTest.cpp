@@ -256,6 +256,37 @@ TEST_F(LuaSemanticAnalyzerTest, tableIndexingExpression)
 	EXPECT_TRUE(mAnalyzer->type(index)->is<types::Integer>());
 }
 
+TEST_F(LuaSemanticAnalyzerTest, inferIndependentEmptyTableElementTypes)
+{
+	mAnalyzer->analyze(parse("a = {}; b = {}; a[0] = 1; a[1] = 1.5; b[0] = 'text'"));
+	ASSERT_TRUE(mErrors.isEmpty());
+
+	const auto variables = mAnalyzer->variableTypes();
+	const auto numbers = variables.value("a").dynamicCast<types::Table>();
+	const auto strings = variables.value("b").dynamicCast<types::Table>();
+	ASSERT_TRUE(numbers);
+	ASSERT_TRUE(strings);
+	EXPECT_TRUE(numbers->elementType()->is<types::Float>());
+	EXPECT_TRUE(strings->elementType()->is<types::String>());
+
+	mAnalyzer->analyze(parse("a = {}; a[0] = 2"));
+	EXPECT_TRUE(mErrors.isEmpty());
+}
+
+TEST_F(LuaSemanticAnalyzerTest, rejectIncompatibleWriteToInferredTable)
+{
+	mAnalyzer->analyze(parse("a = {}; a[0] = 1"));
+	ASSERT_TRUE(mErrors.isEmpty());
+	mAnalyzer->analyze(parse("a[1] = 'text'"));
+	EXPECT_FALSE(mErrors.isEmpty());
+}
+
+TEST_F(LuaSemanticAnalyzerTest, rejectRecursiveInferredTable)
+{
+	mAnalyzer->analyze(parse("a = {}; b = {a}; a[0] = b"));
+	EXPECT_FALSE(mErrors.isEmpty());
+}
+
 TEST_F(LuaSemanticAnalyzerTest, complexByteOperationsExpression)
 {
 	auto tree = parse("a2 = 7 | 15 & 40");

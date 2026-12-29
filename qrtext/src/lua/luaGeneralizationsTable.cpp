@@ -50,8 +50,13 @@ bool LuaGeneralizationsTable::isStructurallyEquivalent(const QSharedPointer<Type
 	} else if (type1->is<String>() && type2->is<String>()) {
 		return true;
 	} else if (type1->is<Table>() && type2->is<Table>()) {
-		return isGeneralization(type1.dynamicCast<Table>()->elementType(),
-			type2.dynamicCast<Table>()->elementType());
+		const auto specific = type1.dynamicCast<Table>();
+		const auto general = type2.dynamicCast<Table>();
+		// A fresh empty constructor can initialize a table of any element type.
+		// A plain Any in the expected table type is a wildcard (e.g. the length operator).
+		return (specific->elementTypeExpression()->is<TypeVariable>() && specific->elementType()->is<Any>())
+		       || general->elementTypeExpression()->is<Any>()
+		       || isGeneralization(specific->elementType(), general->elementType());
 	} else if (type1->is<Function>() && type2->is<Function>()) {
 		/// @todo: Actually compare function types.
 		return true;
