@@ -125,7 +125,7 @@ jobs:
     - name: Run minimal tests in diagram mode
       run: |
         status=0
-        bash "$GITHUB_WORKSPACE/buildScripts/github/run-installer-field-tests.sh" diagram || status=$?
+        bash "$GITHUB_WORKSPACE/buildScripts/github/run-installer-tests.sh" diagram || status=$?
         rm -rf tests.7z testing_small
         exit "$status"
       timeout-minutes: 15
@@ -141,62 +141,38 @@ jobs:
     - name: Run minimal JavaScript interpeter tests in direct script mode
       if: ${{ !cancelled() && steps.download-script-tests.outcome == 'success' }}
       run: |
-        bash "$GITHUB_WORKSPACE/buildScripts/github/run-installer-field-tests.sh" javascript
+        bash "$GITHUB_WORKSPACE/buildScripts/github/run-installer-tests.sh" javascript
       timeout-minutes: 15
 
     - name: Run minimal Python interpeter tests in direct script mode
       if: ${{ !cancelled() && steps.download-script-tests.outcome == 'success' }}
       run: |
-        bash "$GITHUB_WORKSPACE/buildScripts/github/run-installer-field-tests.sh" python
+        bash "$GITHUB_WORKSPACE/buildScripts/github/run-installer-tests.sh" python
       timeout-minutes: 15
 
     - name: Run minimal Javascript interpeter tests as fields in .qrs (For backward compatibility)
       if: ${{ !cancelled() && steps.download-script-tests.outcome == 'success' }}
       run: |
-        bash "$GITHUB_WORKSPACE/buildScripts/github/run-installer-field-tests.sh" embedded-js
+        bash "$GITHUB_WORKSPACE/buildScripts/github/run-installer-tests.sh" embedded-js
       timeout-minutes: 5
 
     - name: Run minimal Python interpeter tests as fields in .qrs (For backward compatibility)
       if: ${{ !cancelled() && steps.download-script-tests.outcome == 'success' }}
       run: |
-        bash "$GITHUB_WORKSPACE/buildScripts/github/run-installer-field-tests.sh" embedded-py
+        bash "$GITHUB_WORKSPACE/buildScripts/github/run-installer-tests.sh" embedded-py
       timeout-minutes: 5
 
     - name: Run nxt generation tests
       if: ${{ !cancelled() && steps.prepare-tests.outcome == 'success' }}
       run: |
-        set -ex
+        set -e
         curl --fail --location --output nxt_tests.7z "https://dl.trikset.com/edu/.solutions20200701/nxt_generation.7z"
         7z x nxt_tests.7z || 7za x nxt_tests.7z
-        shopt -s nullglob
-        projects=("$GITHUB_WORKSPACE"/nxt/*.qrs)
-        if ((${#projects[@]} == 0)); then
-          printf 'No NXT generation fixtures found\n' >&2
-          exit 1
-        fi
-        for i in "${projects[@]}"; do
-          rm -f "$i.c"
-          "$TWOD_EXEC_NAME" --generate-mode nxt --generate-path "$i".c --only-generate "$i"
-          test -s "$i.c"
-          ls "$GITHUB_WORKSPACE"/nxt/
-          cat "$i".c
-        done
+        bash "$GITHUB_WORKSPACE/buildScripts/github/run-installer-tests.sh" nxt
       timeout-minutes: 5
 
     - name: Run ev3 generation tests
       if: ${{ !cancelled() && steps.prepare-tests.outcome == 'success' && !startsWith(inputs.os, 'windows') }}
       run: |
-        set -eux
-        qrs="$GITHUB_WORKSPACE/buildScripts/tests/ev3_mega.qrs"
-        lms="$qrs.lms"
-        rbf="$qrs.rbf"
-        rm -f "$lms" "$rbf"
-        "$TWOD_EXEC_NAME" --generate-mode ev3 --generate-path "$lms" --only-generate "$qrs"
-        test -s "$lms"
-        lmsasm="$(find "$APP_DIR" -name lmsasm -type f -print -quit)"
-        test -n "$lmsasm"
-        "$lmsasm" -output "$rbf" "$lms"
-        test -s "$rbf"
-        ls -l "$lms" "$rbf"
-        rm -f "$lms" "$rbf"
+        bash "$GITHUB_WORKSPACE/buildScripts/github/run-installer-tests.sh" ev3
       timeout-minutes: 5
