@@ -43,10 +43,10 @@ void replace(const MessageReplacements &replaces, const QString &prefix, const Q
 	}
 }
 }
-Trigger TriggersFactory::message(const QString &message, MessageReplacements replaces,
-	MessageReplacements additionalReplaces) const
+Trigger TriggersFactory::message(const QString &message, const MessageReplacements &replaces,
+	MessageReplacements &&additionalReplaces) const
 {
-	return [this, message, replaces = std::move(replaces), additionalReplaces = std::move(additionalReplaces)]() {
+	return [this, message, replaces, additionalReplaces]() {
 		auto resMessage = message;
 		replace(replaces, "%", "%", resMessage);
 		replace(additionalReplaces, "${", "}", resMessage);
@@ -54,10 +54,10 @@ Trigger TriggersFactory::message(const QString &message, MessageReplacements rep
 	};
 }
 
-Trigger TriggersFactory::log(const QString &message, MessageReplacements replaces,
-	MessageReplacements additionalReplaces) const
+Trigger TriggersFactory::log(const QString &message, const MessageReplacements &replaces,
+	MessageReplacements &&additionalReplaces) const
 {
-	return [this, message, replaces = std::move(replaces), additionalReplaces = std::move(additionalReplaces)]() {
+	return [this, message, replaces, additionalReplaces]() {
 		auto resMessage = message;
 		replace(replaces, "%", "%", resMessage);
 		replace(additionalReplaces, "${", "}", resMessage);

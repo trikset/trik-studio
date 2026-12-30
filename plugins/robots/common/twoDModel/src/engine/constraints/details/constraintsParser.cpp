@@ -600,8 +600,7 @@ Trigger ConstraintsParser::parseMessageTag(const QDomElement &element)
 		map[replace.attribute("var")] = parseValue(replace.firstChildElement());
 	}
 
-	return mTriggers.message(element.attribute("text"), std::move(map),
-		parseMessageText(element.attribute("text")));
+	return mTriggers.message(element.attribute("text"), map, parseMessageText(element.attribute("text")));
 }
 
 Trigger ConstraintsParser::parseLogTag(const QDomElement &element)
@@ -616,7 +615,7 @@ Trigger ConstraintsParser::parseLogTag(const QDomElement &element)
 		map[replace.attribute("var")] = parseValue(replace.firstChildElement());
 	}
 
-	return mTriggers.log(element.attribute("text"), std::move(map), parseMessageText(element.attribute("text")));
+	return mTriggers.log(element.attribute("text"), map, parseMessageText(element.attribute("text")));
 }
 
 Trigger ConstraintsParser::parseSuccessTag(const QDomElement &element)
