@@ -21,6 +21,9 @@ on:
         required: false
         type: boolean
         default: false
+      distro:
+        required: true
+        type: string
 jobs:
   job:
     defaults:
@@ -28,7 +31,9 @@ jobs:
         shell: ${{ inputs.shell }}
 
     runs-on: ${{ inputs.os }}
-    container: ${{ inputs.container_name }}
+    container:
+      image: ${{ inputs.container_name }}
+      options: ${{ inputs.container_name != '' && '--privileged' || '' }}
 
     steps:
 
@@ -40,38 +45,51 @@ jobs:
       if: startsWith(inputs.shell, 'msys')
 
     - name: Install dependencies
+      env:
+        INSTALLER_DISTRO: ${{ inputs.distro }}
       run: |
-        apt-get update && apt-get -y dist-upgrade && apt-get install -y glibc git-core p7zip curl sudo
-        sed -i 's/^# \(WHEEL_USERS.*\)/\1/' /etc/sudoers
-      if: startsWith(inputs.container_name, 'alt')
-
-    - name: Install dependencies
-      run: |
-        apt-get update && apt-get install -y --no-install-recommends git-core p7zip-full curl sudo locales
-        sed -i 's/^# \(WHEEL_USERS.*\)/\1/' /etc/sudoers
-      if: contains(inputs.container_name, 'astra')
-
-    - name: Install dependencies
-      run: yum update -y ca-certificates openssl curl && yum install -y epel-release && yum update -y && yum install -y --setopt=install_weak_deps=False git-core findutils p7zip sudo
-      if: startsWith(inputs.container_name, 'rocky')
-
-    - name: Install dependencies
-      run: pacman --verbose --noconfirm -S rsync openssh
-      if: startsWith(inputs.os, 'windows')
-
-    - name: Install dependencies
-      run: pacman -Syyu --noconfirm && pacman -S git p7zip sudo --noconfirm
-      if: startsWith(inputs.container_name, 'arch')
-
-    - name: Install dependencies
-      run: HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_AUTO_UPDATE=1 brew install p7zip || brew upgrade p7zip
-      if: startsWith(inputs.os, 'mac')
+        case "$INSTALLER_DISTRO" in
+          ubuntu)
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends gdb binutils
+            ;;
+          altlinux)
+            apt-get update
+            apt-get -y dist-upgrade
+            apt-get install -y glibc git-core p7zip curl sudo gdb binutils
+            sed -i 's/^# \(WHEEL_USERS.*\)/\1/' /etc/sudoers
+            ;;
+          astralinux)
+            apt-get update
+            apt-get install -y --no-install-recommends git-core p7zip-full curl sudo locales gdb binutils
+            sed -i 's/^# \(WHEEL_USERS.*\)/\1/' /etc/sudoers
+            ;;
+          rockylinux)
+            yum update -y ca-certificates openssl curl
+            yum install -y epel-release
+            yum update -y
+            yum install -y --setopt=install_weak_deps=False git-core findutils p7zip sudo gcc-toolset-13-gdb binutils
+            echo '/opt/rh/gcc-toolset-13/root/usr/bin' >> "$GITHUB_PATH"
+            ;;
+          archlinux)
+            pacman -Syyu --noconfirm
+            pacman -S --noconfirm git p7zip sudo gdb binutils
+            ;;
+          windows)
+            pacman --verbose --noconfirm -S rsync openssh
+            ;;
+          macos)
+            HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_AUTO_UPDATE=1 brew install p7zip || brew upgrade p7zip
+            ;;
+          *) printf 'Unknown installer distro: %s\n' "$INSTALLER_DISTRO" >&2; exit 2 ;;
+        esac
 
     - name: Checkout repository
       uses: actions/checkout@v7
       with:
         submodules: recursive
         fetch-depth: 1
+        persist-credentials: ${{ runner.os != 'Linux' }}
 
     - name: Set locale
       run: echo "LANG=C.UTF-8" >> $GITHUB_ENV
@@ -98,7 +116,7 @@ jobs:
         echo "${{ secrets.DL_PRIVATE_SSH_KEY }}" >  $HOME/.ssh/id_rsa
         rsync -v --rsh="ssh -o StrictHostKeyChecking=no -vvv -i $HOME/.ssh/id_rsa" trik-studio.zip ${{ secrets.DL_USERNAME }}@${{ secrets.DL_HOST }}:~/dl/ts/fresh/installer/trik-studio-"$BRANCH_NAME"-x86_64.zip
       timeout-minutes: 15
-      
+
     - name: Reinstall trik-studio and dll search
       run: |
         export UNINSTALL_SCRIPT_PATH=$GITHUB_WORKSPACE/trik_studio_uninstallscript.qs
@@ -110,7 +128,7 @@ jobs:
       run: |
         curl --output tests.7z "https://dl.trikset.com/edu/.solutions20200701/testing_small_with_nxt.7z"
         7z x tests.7z || 7za x tests.7z
-        
+
     - name: Prepare environment variable
       run: |
         echo "QT_QPA_PLATFORM=offscreen" >> $GITHUB_ENV
@@ -119,40 +137,67 @@ jobs:
           TRIK_PYTHONPATH=.:"${TRIK_PYTHONPATH_BUNDLE_DIR}/base_library.zip:${TRIK_PYTHONPATH_BUNDLE_DIR}/lib-dynload:${TRIK_PYTHONPATH_BUNDLE_DIR}"
           echo "TRIK_PYTHONPATH=$TRIK_PYTHONPATH" >> $GITHUB_ENV
         fi
-        
+
+    - name: Download Linux debug symbols
+      if: ${{ runner.os == 'Linux' }}
+      uses: actions/download-artifact@v8
+      with:
+        name: linux-installer-symbols
+        path: ${{ runner.temp }}/installer-symbols
+
+    - name: Verify installed symbols and enable core dumps
+      if: ${{ runner.os == 'Linux' }}
+      timeout-minutes: 5
+      run: bash buildScripts/github/linux_installer_crashes.sh setup
+
+    - name: Force a simulator crash to demonstrate core capture (PR #2260)
+      if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 2260 && inputs.distro == 'rockylinux' }}
+      timeout-minutes: 2
+      run: |
+        DEBUGINFOD_URLS= gdb -nx --batch --return-child-result \
+          -iex 'set auto-load off' -iex "set debug-file-directory $RUNNER_TEMP/installer-symbols" \
+          -ex 'set disable-randomization off' -ex 'set breakpoint pending on' \
+          -ex 'break twoDModel::model::Model::Model' -ex run -ex 'signal SIGABRT' \
+          --args "$TWOD_EXEC_NAME" --close -s 5 \
+          "$GITHUB_WORKSPACE/qrtest/trikStudioSimulatorTests/solutions/gripperDelivery.qrs"
+        # Even an unexpected zero from GDB must not hide a failed crash demonstration.
+        exit 1
+
     - name: Run minimal tests in diagram mode
       run: |
         for i in "$GITHUB_WORKSPACE"/testing_small/*; do "$TWOD_EXEC_NAME" --close -s 5 "$i"; done
         rm -rf tests.7z testing_small
       timeout-minutes: 15
-        
+
     - name: Downloads minimal tests for script mode
       run: |
         curl --output tests.7z "https://dl.trikset.com/edu/.solutions20200706-patched/solutions.7z"
         7z x tests.7z || 7za x tests.7z
-        
+
     - name: Run minimal JavaScript interpeter tests in direct script mode
       run: |
-        PATH="" $SHELL -c 'for i in "$GITHUB_WORKSPACE"/tests/*.qrs; do "$TWOD_EXEC_NAME" --generate-path "$i".js --generate-mode javascript --close \
+        PATH="" $SHELL "${INSTALLER_TEST_SHELL_FLAGS:--c}" 'for i in "$GITHUB_WORKSPACE"/tests/*.qrs; do "$TWOD_EXEC_NAME" --generate-path "$i".js --generate-mode javascript --close \
          -s 5 --script-path "$i".js -m script "$i"; done'
       timeout-minutes: 15
-       
+
     - name: Run minimal Python interpeter tests in direct script mode
       run: |
-        PATH="" $SHELL -c 'for i in "$GITHUB_WORKSPACE"/tests/*.qrs; do "$TWOD_EXEC_NAME" --generate-path "$i".py \
+        PATH="" $SHELL "${INSTALLER_TEST_SHELL_FLAGS:--c}" 'for i in "$GITHUB_WORKSPACE"/tests/*.qrs; do "$TWOD_EXEC_NAME" --generate-path "$i".py \
           --generate-mode python --close -s 5 --script-path "$i".py -m script "$i"; done'
       timeout-minutes: 15
-      
+
     - name: Run minimal Javascript interpeter tests as fields in .qrs (For backward compatibility)
       run: |
-        PATH="" $SHELL -c 'for i in "$GITHUB_WORKSPACE"/tests/*.qrs; do "$PATCHER_NAME" -s "$i".js "$i" \
-         && "$TWOD_EXEC_NAME" --close -s 5 -m script "$i"; done'
+        PATH="" $SHELL "${INSTALLER_TEST_SHELL_FLAGS:--c}" 'for i in "$GITHUB_WORKSPACE"/tests/*.qrs; do
+          if "$PATCHER_NAME" -s "$i".js "$i"; then "$TWOD_EXEC_NAME" --close -s 5 -m script "$i";
+          else status=$?; if [ -n "${INSTALLER_TEST_SHELL_FLAGS:-}" ]; then exit "$status"; fi; fi; done'
       timeout-minutes: 5
-      
+
     - name: Run minimal Python interpeter tests as fields in .qrs (For backward compatibility)
       run: |
-        PATH="" $SHELL -c 'for i in "$GITHUB_WORKSPACE"/tests/*.qrs; do "$PATCHER_NAME" -s "$i".py "$i" \
-         && "$TWOD_EXEC_NAME" --close -s 5 -m script "$i"; done'
+        PATH="" $SHELL "${INSTALLER_TEST_SHELL_FLAGS:--c}" 'for i in "$GITHUB_WORKSPACE"/tests/*.qrs; do
+          if "$PATCHER_NAME" -s "$i".py "$i"; then "$TWOD_EXEC_NAME" --close -s 5 -m script "$i";
+          else status=$?; if [ -n "${INSTALLER_TEST_SHELL_FLAGS:-}" ]; then exit "$status"; fi; fi; done'
       timeout-minutes: 5
 
     - name: Run nxt generation tests
@@ -185,3 +230,20 @@ jobs:
         ls -l "$lms" "$rbf"
         rm -f "$lms" "$rbf"
       timeout-minutes: 5
+
+    - name: Symbolize installer test crashes
+      if: ${{ !cancelled() && runner.os == 'Linux' }}
+      run: bash buildScripts/github/linux_installer_crashes.sh report
+
+    - name: Restore Linux core dump settings
+      if: ${{ always() && runner.os == 'Linux' }}
+      run: bash buildScripts/github/linux_installer_crashes.sh restore
+
+    - name: Upload installer crash diagnostics
+      if: ${{ !cancelled() && runner.os == 'Linux' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: linux-installer-crash-diagnostics-${{ inputs.distro }}
+        path: ${{ runner.temp }}/installer-crashes/
+        if-no-files-found: ignore
+        retention-days: 2
