@@ -34,7 +34,7 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
-  
+
 jobs:
   build:
     runs-on: windows-latest
@@ -56,9 +56,9 @@ jobs:
 
     outputs:
       set-artifact: ${{ steps.set-artifact.outputs.set-artifact }}
-      
+
     steps:
-    
+
       - name: Setup msys2
         uses: msys2/setup-msys2@v2
         with:
@@ -173,9 +173,7 @@ jobs:
 
       - name: Download tests
         run: |
-            curl --output tests.7z "https://dl.trikset.com/edu/.solutions20200701/testing_small.7z"
-            7z x tests.7z
-            ls $GITHUB_WORKSPACE/testing_small
+            bash "$GITHUB_WORKSPACE/buildScripts/github/download-diagram-tests.sh" tests.7z && 7z x tests.7z
 
       - name: Tests
         id: tests
@@ -208,7 +206,7 @@ jobs:
             installer/trik-studio*installer*.exe
             installer/trik_studio*.qs
             installer/reinstall*
-  
+
       - name: Set a flag when uploading an artifact
         id: set-artifact
         run: echo "set-artifact=true" >> "$GITHUB_OUTPUT"

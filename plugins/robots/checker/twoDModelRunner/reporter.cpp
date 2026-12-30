@@ -19,6 +19,8 @@
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonArray>
 
+#include <algorithm>
+
 #include <qrutils/outFile.h>
 
 using namespace twoDModel;
@@ -32,9 +34,10 @@ Reporter::Reporter(const QString &messagesFile, const QString &trajectoryFile, Q
 
 Reporter::~Reporter() = default;
 
-bool Reporter::lastMessageIsError()
+bool Reporter::hasErrors() const
 {
-	return !mMessages.isEmpty() && mMessages.last().first == Level::error;
+	return std::any_of(mMessages.cbegin(), mMessages.cend(),
+		[](const auto &message) { return message.first == Level::error; });
 }
 
 void Reporter::addInformation(const QString &message)
@@ -106,7 +109,7 @@ void Reporter::reportMessages()
 	}
 
 	QJsonArray messages;
-	for (const QPair<Level, QString> &message : mMessages) {
+	for (const QPair<Level, QString> &message : qAsConst(mMessages)) {
 		auto document = QJsonDocument::fromJson(message.second.toUtf8());
 		if (!document.isNull() && document.isObject()) {
 			auto &&rootObject = document.object();

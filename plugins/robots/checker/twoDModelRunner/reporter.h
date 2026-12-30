@@ -52,8 +52,8 @@ public:
 
 	~Reporter() override;
 
-	/// Returns true if last reported to user message was an error.
-	bool lastMessageIsError();
+	/// Returns true if at least one error has been reported.
+	bool hasErrors() const;
 
 public Q_SLOTS:
 	/// Reports informational message reported to user during the interpretation process.
