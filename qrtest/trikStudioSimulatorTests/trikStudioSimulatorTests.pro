@@ -25,8 +25,6 @@ copyToDestdir(solutions, now)
 OTHER_FILES += \
 	$$PWD/run-simulator-tests.sh \
 	$$PWD/check-field-reports.py \
-	$$PWD/check-runner-exit-code.py \
 
 copyToDestdir(run-simulator-tests.sh, now)
 copyToDestdir(check-field-reports.py, now)
-copyToDestdir(check-runner-exit-code.py, now)

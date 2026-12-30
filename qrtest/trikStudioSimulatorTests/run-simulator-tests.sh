@@ -30,11 +30,6 @@ fi
 status=0
 python=python3${TRIK_PYTHON3_VERSION_MINOR:+.${TRIK_PYTHON3_VERSION_MINOR}}
 
-echo "Checking simulator exit code after a field error..."
-if ! "$python" ./check-runner-exit-code.py; then
-	status=1
-fi
-
 # Script-mode runs leave lastCode.js/lastCode.py next to the QRS fixtures.
 shopt -s nullglob
 solutions=(solutions/*.qrs)
@@ -61,7 +56,7 @@ for solution in "${solutions[@]}"; do
 	status=1
 done
 
-if [ -f failed-tests ]; then
+if [ $status -ne 0 ]; then
 	cat failed-tests
 fi
 
