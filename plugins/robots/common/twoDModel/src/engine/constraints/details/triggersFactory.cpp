@@ -36,15 +36,15 @@ Trigger TriggersFactory::fail(const QString &message) const
 }
 
 namespace {
-void replace(const QMap<QString, Value> &replaces, const QString &prefix, const QString &postfix, QString &message)
+void replace(const MessageReplacements &replaces, const QString &prefix, const QString &postfix, QString &message)
 {
-	for (auto it = replaces.begin(), end = replaces.end(); it != end; ++it) {
-		message.replace(prefix + it.key() + postfix, it.value()().toString());
+	for (const auto &entry : replaces) {
+		message.replace(prefix + entry.first + postfix, entry.second().toString());
 	}
 }
 }
-Trigger TriggersFactory::message(const QString &message, const QMap<QString, Value> &replaces,
-	QMap<QString, Value> &&additionalReplaces) const
+Trigger TriggersFactory::message(const QString &message, const MessageReplacements &replaces,
+	MessageReplacements &&additionalReplaces) const
 {
 	return [this, message, replaces, additionalReplaces]() {
 		auto resMessage = message;
@@ -54,8 +54,8 @@ Trigger TriggersFactory::message(const QString &message, const QMap<QString, Val
 	};
 }
 
-Trigger TriggersFactory::log(const QString &message, const QMap<QString, Value> &replaces,
-	QMap<QString, Value> &&additionalReplaces) const
+Trigger TriggersFactory::log(const QString &message, const MessageReplacements &replaces,
+	MessageReplacements &&additionalReplaces) const
 {
 	return [this, message, replaces, additionalReplaces]() {
 		auto resMessage = message;

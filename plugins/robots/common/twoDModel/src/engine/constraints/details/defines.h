@@ -15,6 +15,7 @@
 #pragma once
 
 #include <functional>
+#include <map>
 #include <QtCore/QMap>
 #include <QtCore/QVariant>
 #include <QSharedPointer>
@@ -63,6 +64,9 @@ enum class Glue {
 typedef std::function<bool()> Condition;
 typedef std::function<void()> Trigger;
 typedef std::function<QVariant()> Value;
+
+// Qt 5 QMap can misalign nodes holding std::function on libc++ builds.
+using MessageReplacements = std::map<QString, Value>;
 
 typedef QMap<QString, QVariant> Variables;
 typedef QMap<QString, QSharedPointer<Event>> Events;

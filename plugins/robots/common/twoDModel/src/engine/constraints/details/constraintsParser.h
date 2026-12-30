@@ -109,7 +109,7 @@ private:
 
 	QString id(const QDomElement &element) const;
 	/// Parses the text attribute of the message tag to support the special syntax ${}
-	QMap<QString, Value> parseMessageText(const QString &text);
+	MessageReplacements parseMessageText(const QString &text);
 	Value parseSpecialValue(const QString &text);
 	Value autoParseValue(const QString &text);
 	int intAttribute(const QDomElement &element, const QString &attributeName, int defaultValue = -1);

@@ -573,16 +573,16 @@ Value ConstraintsParser::parseSpecialValue(const QString &text)
 	return autoParseValue(text);
 }
 
-QMap<QString, Value> ConstraintsParser::parseMessageText(const QString &text)
+MessageReplacements ConstraintsParser::parseMessageText(const QString &text)
 {
 	static const QRegularExpression paramRegex(R"(\$\{([^}]+)\})");
 
-	QMap<QString, Value> map;
+	MessageReplacements map;
 	QRegularExpressionMatchIterator it = paramRegex.globalMatch(text);
 	while (it.hasNext()) {
 		const auto &match = it.next();
 		const auto &paramName = match.captured(1);
-		map.insert(paramName, mValues.specialSyntaxValue(paramName));
+		map[paramName] = mValues.specialSyntaxValue(paramName);
 	}
 
 	return map;
@@ -594,10 +594,10 @@ Trigger ConstraintsParser::parseMessageTag(const QDomElement &element)
 		return mTriggers.doNothing();
 	}
 
-	QMap<QString, Value> map;
+	MessageReplacements map;
 	for (QDomElement replace = element.firstChildElement("replace"); !replace.isNull();
 		replace = replace.nextSiblingElement("replace")) {
-		map.insert(replace.attribute("var"), parseValue(replace.firstChildElement()));
+		map[replace.attribute("var")] = parseValue(replace.firstChildElement());
 	}
 
 	return mTriggers.message(element.attribute("text"), map, parseMessageText(element.attribute("text")));
@@ -609,10 +609,10 @@ Trigger ConstraintsParser::parseLogTag(const QDomElement &element)
 		return mTriggers.doNothing();
 	}
 
-	QMap<QString, Value> map;
+	MessageReplacements map;
 	for (QDomElement replace = element.firstChildElement("replace"); !replace.isNull();
 		replace = replace.nextSiblingElement("replace")) {
-		map.insert(replace.attribute("var"), parseValue(replace.firstChildElement()));
+		map[replace.attribute("var")] = parseValue(replace.firstChildElement());
 	}
 
 	return mTriggers.log(element.attribute("text"), map, parseMessageText(element.attribute("text")));
