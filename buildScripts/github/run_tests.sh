@@ -58,7 +58,7 @@ fi
 (cd bin && eval "$TESTS") || record_error $?
 
 if [ ! -r tests_qrs.7z ]; then
-	curl -Lo tests_qrs.7z https://dl.trikset.com/edu/.solutions20200701/testing_small.7z || record_error $?
+	curl -fLo tests_qrs.7z https://dl.trikset.com/edu/.solutions20200701/testing_small.7z || record_error $?
 fi
 
 archive_ok=0

@@ -114,6 +114,8 @@ rm -f "$failedFieldFile"
 mkdir -p "$(pwd)/reports/$fileNameWithoutExtension"
 mkdir -p "$(pwd)/trajectories/$fileNameWithoutExtension"
 
+status=0
+
 if [ ! -f "$mainFolderWithFields/no-check-self" ]; then
 	log "Running save with its own field"
 
@@ -146,6 +148,7 @@ if [ ! -f "$mainFolderWithFields/no-check-self" ]; then
 	cat "$(pwd)/trajectories/$fileNameWithoutExtension/_$fileNameWithoutExtension" > "$trajectoryFile"
 
 	if [ $exitCode -ne 0 ]; then
+		status=1
 		log "Solution failed on its own field, aborting"
 		echo "$solutionFailedOnOwnFieldMessage"
 		sync
@@ -162,15 +165,14 @@ if [ -d "$mainFolderWithFields" ]; then
 	log "Found $mainFolderWithFields folder"
 
 	solutionCopy=$fileNameWithoutExtension-copy.qrs
-	cp -f $fileWithPath ./$solutionCopy
+	cp -f "$fileWithPath" "./$solutionCopy" || exit 1
 
-	for i in $( ls "$mainFolderWithFields" ); do
-		if [ "$i" == "no-check-self" ] || [[ $i != *.xml ]]; then
-			continue
-		fi
+	for field in "$mainFolderWithFields"/*.xml; do
+		[ -f "$field" ] || continue
+		i=${field##*/}
 
 		log "Field: $i, running $patcher $solutionCopy $mainFolderWithFields/$i..."
-		$patcher "$solutionCopy" -f "$mainFolderWithFields/$i" -s "$scriptFile"
+		"$patcher" "$solutionCopy" -f "$field" -s "$scriptFile"
 		if [ $? -ne 0 ]; then
 			echo "$internalErrorMessage"
 			log "Patching failed, aborting"
@@ -188,6 +190,7 @@ if [ -d "$mainFolderWithFields" ]; then
 		exitCode=$?
 
 		if [ $exitCode -eq 137 ]; then
+			status=1
 			log "Field was exited by timeout"
 			echo "$timeoutError"
 			continue
@@ -205,6 +208,7 @@ if [ -d "$mainFolderWithFields" ]; then
 		fi
 
 		if [ $exitCode -ne 0 ]; then
+			status=1
 			echo "$solutionFailedOnOtherFieldMessage"
 			log "Test $currentField failed, aborting"
 			cat "$(pwd)/reports/$fileNameWithoutExtension/$currentField" > "$reportFile"
@@ -227,5 +231,5 @@ else
 fi
 
 sync
-cat "$reportFile"
-exit 0
+cat "$reportFile" || status=1
+exit "$status"
