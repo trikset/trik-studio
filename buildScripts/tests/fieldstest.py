@@ -10,9 +10,13 @@ def get_files(dir_path: str) -> Iterable[str]:
 if __name__=='__main__':
 	sys.stdout.reconfigure(encoding='utf-8')
 	bin_path = sys.argv[1]
+	fields = [f for f in get_files(sys.argv[2]) if f.lower().endswith('.qrs')]
+	if not fields:
+		print(f"No QRS fixtures found in {sys.argv[2]}", file=sys.stderr)
+		sys.exit(1)
 	num_failed_tests = 0
 	print("Start test")
-	for f in get_files(sys.argv[2]):
+	for f in fields:
 		begin_time = datetime.datetime.now()
 		print(f"Test {f}", flush=True)
 		output = subprocess.run([bin_path, '-b', '-s', '5', f], capture_output=True,

@@ -242,7 +242,7 @@ void Runner::attachNewConsoleTo(view::TwoDModelWidget *twoDModelWindow)
 
 void Runner::close()
 {
-	mMainWindow->emulateClose(mReporter->lastMessageIsError() ? 1 : 0);
+	mMainWindow->emulateClose(mReporter->hasErrors() ? 1 : 0);
 	while (!mRobotConsoles.empty()) {
 		mRobotConsoles.first()->deleteLater();
 		mRobotConsoles.removeFirst();
