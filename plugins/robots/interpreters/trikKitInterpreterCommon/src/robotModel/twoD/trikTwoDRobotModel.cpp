@@ -290,14 +290,17 @@ qreal TrikTwoDRobotModel::onePercentAngularVelocity() const
 
 QList<QPointF> TrikTwoDRobotModel::wheelsPosition() const
 {
+	// Keep the legacy 44 px track for compatibility with existing diagrams.
 	// Wheel centers from trik-robot.svg (viewBox 58 84.4 627 670) rendered into 50x50.
-	return {QPointF(10.9, 4.0), QPointF(10.9, 46.0)};
+	// return {QPointF(10.9, 4.0), QPointF(10.9, 46.0)};
+	return {QPointF(10, 3), QPointF(10, 47)};
 }
 
 QSizeF TrikTwoDRobotModel::wheelSize() const
 {
 	// Wheel body from trik-robot.svg: 225.5 x 97.7 in the 627 x 670 viewBox.
-	return {17.98, 7.29};
+	// return {17.98, 7.29};
+	return TwoDRobotModel::wheelSize();
 }
 
 bool TrikTwoDRobotModel::wheelIsCapsule() const
