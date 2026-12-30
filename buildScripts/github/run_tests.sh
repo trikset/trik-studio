@@ -57,25 +57,24 @@ else
 fi
 (cd bin && eval "$TESTS") || record_error $?
 
-if [ ! -r tests_qrs.7z ]; then
-	curl -fLo tests_qrs.7z https://dl.trikset.com/edu/.solutions20200701/testing_small.7z || record_error $?
-fi
-
+diagram_archive=testing_small_with_nxt.7z
 archive_ok=0
-if [ -r tests_qrs.7z ]; then
+if [ -r "$diagram_archive" ] || bash "$repo_root/buildScripts/github/download-diagram-tests.sh" "$diagram_archive"; then
 	if which 7z &> /dev/null; then
-		if 7z -y x tests_qrs.7z; then
+		if 7z -y x "$diagram_archive"; then
 			archive_ok=1
 		else
 			record_error $?
 		fi
 	else
-		if 7za x tests_qrs.7z; then
+		if 7za -y x "$diagram_archive"; then
 			archive_ok=1
 		else
 			record_error $?
 		fi
 	fi
+else
+	record_error $?
 fi
 
 if [ "$archive_ok" -eq 1 ]; then
