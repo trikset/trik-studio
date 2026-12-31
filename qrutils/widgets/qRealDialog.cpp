@@ -14,14 +14,17 @@
 
 #include "qRealDialog.h"
 
+#include <QtGui/QScreen>
+#include <QtWidgets/QStyle>
+
 #include <qrkernel/settingsManager.h>
 
 using namespace utils;
 using namespace qReal;
 
-QRealDialog::QRealDialog(const QString &id, QWidget *parent)
+QRealDialog::QRealDialog(QString id, QWidget *parent)
 	: QDialog(parent)
-	, mId(id)
+	, mId(std::move(id))
 {
 	deserializeParameters();
 }
@@ -68,6 +71,37 @@ void QRealDialog::deserializeParameters()
 			move(SettingsManager::value(positionKey()).toPoint());
 			resize(SettingsManager::value(sizeKey()).toSize());
 		}
+
+		fitIntoScreen();
+	}
+}
+
+void QRealDialog::fitIntoScreen()
+{
+	const QScreen *const currentScreen = screen();
+	if (!currentScreen) {
+		return;
+	}
+
+	const QRect available = currentScreen->availableGeometry();
+	QSize frame = frameGeometry().size() - size();
+	if (frame.width() <= 0 && frame.height() <= 0) {
+		// The window frame is not known before the dialog is shown for the first time.
+		frame = QSize(0, style()->pixelMetric(QStyle::PM_TitleBarHeight, nullptr, this));
+	}
+
+	const QSize fittedSize = size().boundedTo(available.size() - frame);
+	if (fittedSize != size()) {
+		resize(fittedSize);
+	}
+
+	const QSize frameSize = size() + frame;
+	const int maxX = qMax(available.left(), available.right() - frameSize.width() + 1);
+	const int maxY = qMax(available.top(), available.bottom() - frameSize.height() + 1);
+	const int x = qBound(available.left(), pos().x(), maxX);
+	const int y = qBound(available.top(), pos().y(), maxY);
+	if (QPoint(x, y) != pos()) {
+		move(x, y);
 	}
 }
 
