@@ -64,6 +64,32 @@ bool VersionsConverterManager::validateCurrentProject()
 	return true;
 }
 
+bool VersionsConverterManager::validateSaveFileVersion(const QString &saveFile)
+{
+	mConverted = false;
+	mErrorMessage = QString();
+
+	const QHash<QString, QVariant> metaInformation = mModels.repoControlApi().savedMetaInformation(saveFile);
+	const EditorManagerInterface &editorManager = mModels.logicalModelAssistApi().editorManagerInterface();
+	QMap<Id, Version> savedVersions;
+	QMap<Id, Version> installedVersions;
+	for (const Id &editor : editorManager.editors()) {
+		const QString key = editor.editor() + "Version";
+		if (metaInformation.contains(key)) {
+			savedVersions[editor] = Version::fromString(metaInformation[key].toString());
+			installedVersions[editor] = editorManager.version(editor);
+		}
+	}
+
+	const Version newerVersion = newerSaveVersion(savedVersions, installedVersions);
+	if (newerVersion.isValid()) {
+		displayTooOldEnviromentError(newerVersion);
+		return false;
+	}
+
+	return true;
+}
+
 bool VersionsConverterManager::convertProject(const Version &enviromentVersion, const Version &saveVersion,
 	QList<ProjectConverter> const &converters)
 {

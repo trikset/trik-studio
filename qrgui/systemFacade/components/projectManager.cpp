@@ -155,6 +155,10 @@ bool ProjectManager::openProject(const QString &fileName)
 	try {
 		mModels.repoControlApi().open(fileName);
 	} catch (qrRepo::QrRepoException &) {
+		if (!checkSaveFileVersion(fileName)) {
+			return false;
+		}
+
 		showMessage(tr("Error"), tr("Cannot open file, please try with another one."));
 		return false;
 	}
@@ -162,6 +166,11 @@ bool ProjectManager::openProject(const QString &fileName)
 	try {
 		mModels.reinit();
 	} catch (qReal::Exception &error) {
+		if (!checkSaveFileVersion(fileName)) {
+			QLOG_ERROR() << error.message();
+			return false;
+		}
+
 		showMessage(tr("Error"), error.message());
 		QLOG_ERROR() << error.message();
 		return false;
@@ -256,6 +265,16 @@ void ProjectManager::checkNeededPluginsRecursive(const details::ModelsAssistInte
 	for (const Id &child : api.children(id)) {
 		checkNeededPluginsRecursive(api, child, result);
 	}
+}
+
+bool ProjectManager::checkSaveFileVersion(const QString &fileName)
+{
+	if (fileName.isEmpty() || mVersionsConverter.validateSaveFileVersion(fileName)) {
+		return true;
+	}
+
+	showMessage(QObject::tr("Can`t open project file"), mVersionsConverter.errorMessage());
+	return false;
 }
 
 bool ProjectManager::checkVersions()

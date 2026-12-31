@@ -24,6 +24,9 @@ namespace details {
 class FolderCompressor
 {
 public:
+	/// Creating is prohibited, utility class instances can not be created.
+	FolderCompressor() = delete;
+
 	/// A recursive function that scans all files inside the source folder
 	/// and serializes all files in a row of file names and compressed
 	/// binary data in a single file
@@ -35,10 +38,9 @@ public:
 	/// @returns true if operation was successful.
 	static void decompressFolder(const QString &sourceFile, const QString &destinationFolder);
 
-private:
-	/// Creating is prohibited, utility class instances can not be created.
-	FolderCompressor() = delete;
+	static bool decompressFile(const QString &sourceFile, const QString &fileName, const QString &destinationFolder);
 
+private:
 	static void decompressFolderOld(const QString &sourceFile, const QString &destinationFolder);
 };
 

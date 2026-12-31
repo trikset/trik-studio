@@ -49,12 +49,15 @@ public:
 	/// Decompresses given file into working directory.
 	void decompressFile(const QString &fileName);
 
+	void decompressMetaInfoOrWholeFile(const QString &fileName);
+
+	void loadMetaInfo(QHash<QString, QVariant> &metaInfo) const;
+
 private:
 	void loadFromDisk(const QString &currentPath, QHash<qReal::Id, Object *> &objectsHash);
 	void loadModel(const QDir &dir, QHash<qReal::Id, Object *> &objectsHash);
 
 	void saveMetaInfo(const QHash<QString, QVariant> &metaInfo) const;
-	void loadMetaInfo(QHash<QString, QVariant> &metaInfo) const;
 
 	QString pathToElement(const qReal::Id &id) const;
 	QString createDirectory(const qReal::Id &id, bool logical) const;

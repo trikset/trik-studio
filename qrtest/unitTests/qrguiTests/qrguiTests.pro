@@ -30,3 +30,5 @@ include(modelsTests/modelsTests.pri)
 include(fontsTests/fontsTests.pri)
 
 include(helpers/helpers.pri)
+
+SOURCES += 	$$PWD/systemFacadeTests/versionsConverterManagerTest.cpp 

@@ -445,6 +445,20 @@ bool RepoApi::isSubprogramsSave(const QString &fileName) const
 	}
 }
 
+QHash<QString, QVariant> RepoApi::savedMetaInformation(const QString &fileName) const
+{
+	QHash<QString, QVariant> result;
+	try {
+		Serializer serializer(fileName);
+		serializer.decompressMetaInfoOrWholeFile(fileName);
+		serializer.loadMetaInfo(result);
+	} catch (...) {
+		result.clear();
+	}
+
+	return result;
+}
+
 void RepoApi::importFromDisk(const QString &importedFile)
 {
 	mRepository->importFromDisk(importedFile);
