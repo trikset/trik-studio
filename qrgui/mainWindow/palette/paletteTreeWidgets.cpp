@@ -39,12 +39,12 @@ PaletteTreeWidgets::PaletteTreeWidgets(PaletteTree &parent, MainWindow *mainWind
 }
 
 PaletteTreeWidgets::PaletteTreeWidgets(PaletteTree &parent, MainWindow *mainWindow,
-	EditorManagerInterface &editorManagerProxy, const Id &editor, const Id &diagram)
+	EditorManagerInterface &editorManagerProxy, Id editor, Id diagram)
 	: QSplitter(Qt::Vertical)
 	, mParentPalette(&parent)
 	, mMainWindow(mainWindow)
-	, mEditor(editor)
-	, mDiagram(diagram)
+	, mEditor(std::move(editor))
+	, mDiagram(std::move(diagram))
 	, mEditorTree(new PaletteTreeWidget(parent, *mainWindow, editorManagerProxy, false))
 	, mUserTree(new PaletteTreeWidget(parent, *mainWindow, editorManagerProxy, true))
 {
@@ -111,13 +111,29 @@ void PaletteTreeWidgets::initUserTree()
 {
 	refreshUserPalette();
 	connect(&mMainWindow->models().exploser(), &models::Exploser::explosionsSetCouldChange, this,
-		[&]() { refreshUserPaletteHandler(true); });
+			&PaletteTreeWidgets::refreshUserPaletteWhenNoDrag);
+	connect(mParentPalette, &PaletteTree::dragFinished, this, [this]() {
+		if (mUserPaletteRefreshPending) {
+			mUserPaletteRefreshPending = false;
+			refreshUserPalette(true);
+		}
+	});
+}
+
+void PaletteTreeWidgets::refreshUserPaletteWhenNoDrag()
+{
+	if (mParentPalette->isDragInProgress()) {
+		mUserPaletteRefreshPending = true;
+	} else {
+		refreshUserPalette(true);
+	}
 }
 
 void PaletteTreeWidgets::addTopItemType(const PaletteElement &data, QTreeWidget *tree)
 {
 	auto *item = new QTreeWidgetItem;
-	auto *element = new DraggableElement(*mMainWindow, data, mParentPalette->iconsView(), *mEditorManager);
+	auto *element =
+		new DraggableElement(*mMainWindow, *mParentPalette, data, mParentPalette->iconsView(), *mEditorManager);
 
 	mPaletteElements.insert(data.id(), element);
 
@@ -208,7 +224,7 @@ void PaletteTreeWidgets::setElementVisible(const Id &metatype, bool visible)
 
 void PaletteTreeWidgets::setVisibleForAllElements(bool visible)
 {
-	for (QWidget *const element : mPaletteElements.values()) {
+	for (QWidget *const element : qAsConst(mPaletteElements)) {
 		element->setVisible(visible);
 	}
 
@@ -226,7 +242,7 @@ void PaletteTreeWidgets::setElementEnabled(const Id &metatype, bool enabled)
 
 void PaletteTreeWidgets::setEnabledForAllElements(bool enabled)
 {
-	for (QWidget *const element : mPaletteElements.values()) {
+	for (QWidget *const element : qAsConst(mPaletteElements)) {
 		element->setEnabled(enabled);
 	}
 
@@ -237,15 +253,6 @@ void PaletteTreeWidgets::customizeExplosionTitles(const QString &userGroupTitle,
 {
 	mUserGroupTitle = userGroupTitle;
 	mUserGroupDescription = userGroupDescription;
-}
-
-void PaletteTreeWidgets::refreshUserPaletteHandler(bool force)
-{
-	if (mUserTree->readyToRefresh()) {
-		refreshUserPalette(force);
-		return;
-	}
-	connect(mUserTree, &PaletteTreeWidget::signalReadyToRefresh, this, [=]() { refreshUserPalette(force); });
 }
 
 void PaletteTreeWidgets::refreshUserPalette(bool force)

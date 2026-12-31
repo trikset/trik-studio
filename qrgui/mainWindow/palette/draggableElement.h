@@ -33,14 +33,16 @@
 namespace qReal {
 namespace gui {
 
+class PaletteTree;
+
 /// Class for representing editor element on palette.
 class DraggableElement : public QWidget
 {
 	Q_OBJECT
 
 public:
-	DraggableElement(MainWindow &mainWindow, const PaletteElement &paletteElement, bool iconsOnly,
-		const EditorManagerInterface &editorManager, QWidget *parent = nullptr);
+	DraggableElement(MainWindow &mainWindow, PaletteTree &palette, const PaletteElement &paletteElement,
+		bool iconsOnly, const EditorManagerInterface &editorManager, QWidget *parent = nullptr);
 
 	/// Icon of an element on palette.
 	QIcon icon() const;
@@ -62,11 +64,6 @@ public:
 	/// Returns a mime data instance binded with object during drag-and-drop.
 	QMimeData *mimeData(const Id &elementId) const;
 
-	bool getReadyForDelete() const;
-
-Q_SIGNALS:
-	void signalReadyForDelete();
-
 private Q_SLOTS:
 	void changePropertiesPaletteActionTriggered();
 	void changeDynamicPropertiesPaletteActionTriggered();
@@ -87,9 +84,9 @@ private:
 	QLabel *mLabel {};
 	const EditorManagerInterface &mEditorManagerProxy; // Does not have ownership.
 	MainWindow &mMainWindow;
+	PaletteTree &mPalette;
 	Id mDeletedElementId;
 	bool mIsRootDiagramNode {};
-	bool readyForDelete;
 };
 
 }

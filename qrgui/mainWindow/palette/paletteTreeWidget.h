@@ -70,11 +70,6 @@ public:
 	/// Returns set that may let quickly determine should we update palette or no.
 	const QSet<PaletteElement> &elementsSet() const;
 
-	bool readyToRefresh();
-
-Q_SIGNALS:
-	void signalReadyToRefresh();
-
 protected:
 	void mousePressEvent(QMouseEvent *event) override;
 
@@ -123,7 +118,6 @@ private:
 	QHash<Id, DraggableElement *> mPaletteElements; // Takes ownership.
 	QHash<Id, QTreeWidgetItem *> mPaletteItems; // Takes ownership.
 	QHash<QTreeWidgetItem *, bool> mItemsVisible;
-	QList<DraggableElement *> mDraggableElements; // Takes ownership
 };
 
 }
