@@ -106,6 +106,7 @@
         <file>templates/functions/sin.t</file>
         <file>templates/functions/sqrt.t</file>
         <file>templates/functions/time.t</file>
+        <file>templates/functions/batteryVoltage.t</file>
         <file>templates/functions/min.t</file>
         <file>templates/functions/max.t</file>
         <file>templates/functions/atan2.t</file>
